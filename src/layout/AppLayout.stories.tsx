@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Cog, LayoutDashboard, Radio } from 'lucide-react';
+import { Cog, ExternalLink, LayoutDashboard, Radio } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
-import { PageLayout } from './PageLayout';
 import { AppLayout } from './AppLayout';
+import { PageLayout } from './PageLayout';
+
+const avatarUrl = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%237c3aed'/%3E%3C/svg%3E`;
 
 const meta = {
   title: 'Layout/AppLayout',
@@ -24,8 +26,8 @@ const meta = {
     ),
   },
   decorators: [
-    (Story) => (
-      <MemoryRouter initialEntries={['/']}>
+    (Story, context) => (
+      <MemoryRouter initialEntries={[String(context.parameters.initialEntry ?? '/')]}>
         <div className="h-[640px] bg-bg-app">{Story()}</div>
       </MemoryRouter>
     ),
@@ -37,3 +39,47 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const WithSubNavigationAndFooterLinks: Story = {
+  parameters: { initialEntry: '/settings/sources' },
+  args: {
+    items: [
+      { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+      {
+        path: '/settings',
+        label: 'Settings',
+        icon: Cog,
+        sub: [
+          { path: '/settings/sources', label: 'Sources', icon: Radio },
+          { path: '/settings/advanced', label: 'Advanced' },
+        ],
+      },
+    ],
+    userAvatar: avatarUrl,
+    footerLinks: [
+      {
+        href: 'https://example.com/docs',
+        label: 'Documentation',
+        icon: <ExternalLink size={16} />,
+        title: 'Open documentation',
+      },
+    ],
+    children: (
+      <PageLayout title="Sources" subtitle="Nested route inside the shared layout">
+        <p className="text-sm text-fg-muted">Sub-navigation and footer links are active here.</p>
+      </PageLayout>
+    ),
+  },
+};
+
+export const HiddenNav: Story = {
+  parameters: { initialEntry: '/login' },
+  args: {
+    hideNavOn: ['/login'],
+    children: (
+      <PageLayout title="Login">
+        <p className="text-sm text-fg-muted">The sidebar is hidden on this route.</p>
+      </PageLayout>
+    ),
+  },
+};

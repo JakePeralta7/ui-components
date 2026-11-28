@@ -26,5 +26,11 @@ export { Tooltip } from './ui/Tooltip';
 export { UpdateTimestamp } from './ui/UpdateTimestamp';
 
 export { AppLayout, type AppLayoutProps } from './layout/AppLayout';
-export { Nav, type NavItem, type NavProps } from './layout/Nav';
+export {
+  Nav,
+  type NavFooterLink,
+  type NavItem,
+  type NavProps,
+  type NavSubItem,
+} from './layout/Nav';
 export { PageLayout, type PageLayoutProps } from './layout/PageLayout';

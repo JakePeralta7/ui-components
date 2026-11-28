@@ -1,9 +1,10 @@
+import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { CommandPalette, type PaletteItem } from '../ui/CommandPalette';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
-import { Nav, type NavItem } from './Nav';
+import { Nav, type NavFooterLink, type NavItem } from './Nav';
 
 export interface AppLayoutProps {
   items: NavItem[];
@@ -11,7 +12,10 @@ export interface AppLayoutProps {
   title?: string;
   subtitle?: ReactNode;
   user?: string | null;
+  userAvatar?: string;
   onLogout?: () => void;
+  footerLinks?: NavFooterLink[];
+  hideNavOn?: string[];
   storageKey?: string;
   paletteItems?: PaletteItem[];
   toaster?: ReactNode;
@@ -24,13 +28,17 @@ export function AppLayout({
   title,
   subtitle,
   user,
+  userAvatar,
   onLogout,
+  footerLinks,
+  hideNavOn,
   storageKey,
   paletteItems,
   toaster,
   children,
 }: AppLayoutProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
@@ -58,25 +66,36 @@ export function AppLayout({
     [navigate],
   );
 
-  const commandItems =
+  const commandItems: PaletteItem[] =
     paletteItems ??
-    items.map((item) => ({
-      to: item.path,
-      label: item.label,
-      icon: item.icon,
-    }));
+    items.flatMap((item) =>
+      item.sub
+        ? item.sub.map((sub) => ({
+            to: sub.path,
+            label: sub.label,
+            icon: sub.icon ?? ChevronRight,
+            parentLabel: item.label,
+          }))
+        : [{ to: item.path, label: item.label, icon: item.icon }],
+    );
+
+  const hideNav = hideNavOn?.includes(location.pathname) ?? false;
 
   return (
     <div className="flex h-screen bg-bg-app">
-      <Nav
-        items={items}
-        brand={brand}
-        title={title}
-        subtitle={subtitle}
-        user={user}
-        onLogout={onLogout}
-        storageKey={storageKey}
-      />
+      {hideNav ? null : (
+        <Nav
+          items={items}
+          brand={brand}
+          title={title}
+          subtitle={subtitle}
+          user={user}
+          userAvatar={userAvatar}
+          onLogout={onLogout}
+          footerLinks={footerLinks}
+          storageKey={storageKey}
+        />
+      )}
       <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         <ErrorBoundary>{children ?? <Outlet />}</ErrorBoundary>
       </main>

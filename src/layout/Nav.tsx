@@ -6,13 +6,29 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+
+type NavIcon = LucideIcon | ComponentType<{ size?: number }>;
+
+export interface NavSubItem {
+  path: string;
+  label: string;
+  icon?: NavIcon;
+}
 
 export interface NavItem {
   path: string;
   label: string;
-  icon: LucideIcon;
+  icon: NavIcon;
+  sub?: NavSubItem[];
+}
+
+export interface NavFooterLink {
+  href: string;
+  label: string;
+  icon?: ReactNode;
+  title?: string;
 }
 
 export interface NavProps {
@@ -21,7 +37,9 @@ export interface NavProps {
   title?: string;
   subtitle?: ReactNode;
   user?: string | null;
+  userAvatar?: string;
   onLogout?: () => void;
+  footerLinks?: NavFooterLink[];
   storageKey?: string;
 }
 
@@ -31,7 +49,9 @@ export function Nav({
   title = 'App',
   subtitle,
   user,
+  userAvatar,
   onLogout,
+  footerLinks,
   storageKey = 'ui-components:sidebar-collapsed',
 }: NavProps) {
   const location = useLocation();
@@ -53,11 +73,13 @@ export function Nav({
   }, [collapsed, storageKey]);
 
   const isActive = (path: string) => location.pathname === path;
-  const linkClass = (path: string) =>
+  const isSectionActive = (path: string) =>
+    isActive(path) || location.pathname.startsWith(`${path}/`);
+  const linkClass = (path: string, active = isActive(path)) =>
     [
       'flex items-center gap-3 rounded-md px-3 py-2 transition-colors duration-fast',
       'text-fg-muted hover:bg-bg-muted hover:text-fg',
-      isActive(path) && 'bg-accent-50 text-accent-700',
+      active && 'bg-accent-50 text-accent-700',
       'focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none',
     ]
       .filter(Boolean)
@@ -78,21 +100,59 @@ export function Nav({
       <nav className="flex flex-col gap-1 px-2" aria-label="Main navigation">
         {items.map((item) => {
           const Icon = item.icon;
+          const parentActive = item.sub ? isSectionActive(item.path) : isActive(item.path);
           return (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={linkClass(item.path)}
-              title={collapsed ? item.label : undefined}
-              onClick={() => setMobileOpen(false)}
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden />
-              {!collapsed ? (
-                <span>{item.label}</span>
-              ) : (
-                <span className="sr-only">{item.label}</span>
-              )}
-            </Link>
+            <div key={item.path}>
+              <Link
+                to={item.path}
+                className={linkClass(item.path, parentActive)}
+                title={collapsed ? item.label : undefined}
+                onClick={() => setMobileOpen(false)}
+              >
+                <span
+                  aria-hidden
+                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center"
+                >
+                  <Icon size={16} />
+                </span>
+                {!collapsed ? (
+                  <span>{item.label}</span>
+                ) : (
+                  <span className="sr-only">{item.label}</span>
+                )}
+              </Link>
+              {item.sub && !collapsed && parentActive ? (
+                <div className="ml-2 mt-1 flex flex-col gap-0.5 border-l border-border pl-3">
+                  {item.sub.map((sub) => {
+                    const SubIcon = sub.icon;
+                    const subActive = isSectionActive(sub.path);
+                    return (
+                      <Link
+                        key={sub.path}
+                        to={sub.path}
+                        className={[
+                          'flex items-center gap-2 rounded px-3 py-1.5 text-sm transition-colors duration-fast',
+                          subActive
+                            ? 'bg-accent-50 font-medium text-accent-700'
+                            : 'text-fg-subtle hover:bg-bg-muted hover:text-fg',
+                        ].join(' ')}
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        {SubIcon ? (
+                          <span
+                            aria-hidden
+                            className="inline-flex h-4 w-4 shrink-0 items-center justify-center"
+                          >
+                            <SubIcon size={16} />
+                          </span>
+                        ) : null}
+                        {sub.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
           );
         })}
       </nav>
@@ -111,9 +171,17 @@ export function Nav({
             </button>
           ) : (
             <div className="flex items-center gap-2 rounded-md bg-bg-muted px-3 py-2">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-100 text-xs font-medium text-accent-700">
-                {user.charAt(0).toUpperCase()}
-              </div>
+              {userAvatar ? (
+                <img
+                  src={userAvatar}
+                  alt=""
+                  className="h-6 w-6 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-100 text-xs font-medium text-accent-700">
+                  {user.charAt(0).toUpperCase()}
+                </div>
+              )}
               <span className="flex-1 truncate text-sm text-fg-muted" title={user}>
                 {user}
               </span>
@@ -126,6 +194,33 @@ export function Nav({
               </button>
             </div>
           )}
+        </div>
+      ) : null}
+
+      {footerLinks?.length ? (
+        <div className="px-2 pb-2">
+          {footerLinks.map((link) => (
+            <a
+              key={`${link.href}-${link.label}`}
+              href={link.href}
+              target="_blank"
+              rel="noreferrer"
+              title={link.title ?? (collapsed ? link.label : undefined)}
+              className={[
+                'flex items-center justify-center gap-2 rounded-md px-3 py-2 text-fg-subtle',
+                'transition-colors duration-fast hover:text-fg',
+                collapsed ? 'hover:bg-bg-muted' : 'bg-bg-muted hover:bg-bg-surface',
+                'focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none',
+              ].join(' ')}
+            >
+              {link.icon ? <span className="shrink-0">{link.icon}</span> : null}
+              {collapsed ? (
+                <span className="sr-only">{link.label}</span>
+              ) : (
+                <span className="text-sm font-medium">{link.label}</span>
+              )}
+            </a>
+          ))}
         </div>
       ) : null}
 

@@ -1,7 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Cog, LayoutDashboard, Radio } from 'lucide-react';
+import { Cog, ExternalLink, LayoutDashboard, Radio } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
 import { Nav } from './Nav';
+
+const avatarUrl = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%237c3aed'/%3E%3C/svg%3E`;
+
+function CustomIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <circle cx="8" cy="8" r="6" fill="currentColor" />
+    </svg>
+  );
+}
 
 const meta = {
   title: 'Layout/Nav',
@@ -18,8 +28,8 @@ const meta = {
     onLogout: () => {},
   },
   decorators: [
-    (Story) => (
-      <MemoryRouter initialEntries={['/']}>
+    (Story, context) => (
+      <MemoryRouter initialEntries={[String(context.parameters.initialEntry ?? '/')]}>
         <div className="h-[520px] bg-bg-app">{Story()}</div>
       </MemoryRouter>
     ),
@@ -30,3 +40,35 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const WithSubNavigation: Story = {
+  parameters: { initialEntry: '/settings/sources' },
+  args: {
+    items: [
+      { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+      {
+        path: '/settings',
+        label: 'Settings',
+        icon: Cog,
+        sub: [
+          { path: '/settings/sources', label: 'Sources', icon: Radio },
+          { path: '/settings/advanced', label: 'Advanced', icon: CustomIcon },
+        ],
+      },
+    ],
+  },
+};
+
+export const WithAvatarAndFooterLinks: Story = {
+  args: {
+    userAvatar: avatarUrl,
+    footerLinks: [
+      {
+        href: 'https://example.com/docs',
+        label: 'Documentation',
+        icon: <ExternalLink size={16} />,
+        title: 'Open documentation',
+      },
+    ],
+  },
+};
