@@ -1,24 +1,57 @@
+import type { ReactNode } from 'react';
 import { Badge, type BadgeVariant } from './Badge';
 
-const STATUS_TONES: Record<string, BadgeVariant> = {
+/**
+ * Canonical status tone mapping shared by all apps. Domain-specific overrides
+ * can be supplied through `toneMap` without changing the default look.
+ */
+export const DEFAULT_STATUS_TONES: Record<string, BadgeVariant> = {
   connected: 'success',
   ok: 'success',
   healthy: 'success',
+  success: 'success',
+  done: 'success',
+  delivered: 'success',
+  active: 'success',
+  registered: 'success',
+  enabled: 'success',
   error: 'danger',
   failed: 'danger',
-  disconnected: 'warning',
+  failure: 'danger',
+  disconnected: 'danger',
+  down: 'danger',
   connecting: 'warning',
   retrying: 'warning',
+  retry: 'warning',
   degraded: 'warning',
-  registered: 'warning',
   starting: 'warning',
+  pending: 'warning',
   disabled: 'neutral',
   unknown: 'neutral',
 };
 
-export function StatusBadge({ status }: { status: string | null }) {
+export interface StatusBadgeProps {
+  status: string | null | undefined;
+  label?: ReactNode;
+  toneMap?: Record<string, BadgeVariant>;
+  className?: string;
+}
+
+export function statusTone(
+  status: string | null | undefined,
+  toneMap: Record<string, BadgeVariant> = {},
+): BadgeVariant {
   const normalized = (status ?? 'unknown').toLowerCase();
-  return <Badge variant={STATUS_TONES[normalized] ?? 'neutral'}>{normalized}</Badge>;
+  return toneMap[normalized] ?? DEFAULT_STATUS_TONES[normalized] ?? 'neutral';
+}
+
+export function StatusBadge({ status, label, toneMap, className }: StatusBadgeProps) {
+  const normalized = (status ?? 'unknown').toLowerCase();
+  return (
+    <Badge variant={statusTone(normalized, toneMap)} className={className}>
+      {label ?? normalized}
+    </Badge>
+  );
 }
 
 export interface RevisionBadgeProps {

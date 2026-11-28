@@ -1,104 +1,89 @@
 /**
- * Shared base for Modal and Slideover: backdrop, keyboard trap, scroll lock, focus restore.
+ * Shared Radix-backed overlay shell used by Modal, Slideover and legacy callers.
+ * Provides focus trap, Escape handling, scroll lock and focus restore for free.
  */
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useRef } from 'react';
+import { Button } from './Button';
+import {
+  OVERLAY_BACKDROP_CLASS,
+  OVERLAY_BODY_CLASS,
+  OVERLAY_DESCRIPTION_CLASS,
+  OVERLAY_FOOTER_CLASS,
+  OVERLAY_HEADER_CLASS,
+  OVERLAY_TITLE_CLASS,
+  overlayPanelClass,
+  type OverlaySize,
+} from './overlayStyles';
 
 export interface OverlayProps {
   isOpen: boolean;
   onClose: () => void;
-  title: string;
+  /** Accepts nodes now; plain strings remain supported. */
+  title: ReactNode;
   subtitle?: ReactNode;
+  description?: ReactNode;
   children: ReactNode;
-  panelClassName: string;
+  footer?: ReactNode;
+  /** Override positioning/sizing when a caller needs a bespoke panel. */
+  panelClassName?: string;
+  placement?: 'center' | 'right';
+  size?: OverlaySize;
+  hideClose?: boolean;
   zIndex?: number;
 }
-
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function Overlay({
   isOpen,
   onClose,
   title,
   subtitle,
+  description,
   children,
+  footer,
   panelClassName,
+  placement = 'center',
+  size = 'md',
+  hideClose = false,
   zIndex = 50,
 }: OverlayProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const previousActiveElement = useRef<Element | null>(null);
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-        return;
-      }
-      if (e.key === 'Tab' && panelRef.current) {
-        const focusable = panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
-        if (focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    },
-    [onClose],
-  );
-
-  useEffect(() => {
-    if (!isOpen) return;
-    previousActiveElement.current = document.activeElement;
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', handleKeyDown);
-    const timer = window.setTimeout(() => {
-      panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus();
-    }, 50);
-    return () => {
-      window.clearTimeout(timer);
-      document.body.style.overflow = '';
-      document.removeEventListener('keydown', handleKeyDown);
-      if (previousActiveElement.current instanceof HTMLElement) {
-        previousActiveElement.current.focus();
-      }
-    };
-  }, [isOpen, handleKeyDown]);
-
-  if (!isOpen) return null;
-
   return (
-    <>
-      <div className="fixed inset-0 bg-black/50" style={{ zIndex }} onClick={onClose} />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={panelClassName}
-        style={{ zIndex: zIndex + 1 }}
-      >
-        <div className="flex items-center justify-between border-b border-border p-6 shrink-0">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-2xl font-bold text-fg truncate">{title}</h2>
-            {subtitle ? <p className="text-sm text-fg-muted mt-1 truncate">{subtitle}</p> : null}
+    <DialogPrimitive.Root
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className={OVERLAY_BACKDROP_CLASS} style={{ zIndex }} />
+        <DialogPrimitive.Content
+          className={panelClassName ?? overlayPanelClass(placement, size)}
+          style={{ zIndex: zIndex + 1 }}
+        >
+          <div className={OVERLAY_HEADER_CLASS}>
+            <div className="min-w-0">
+              <DialogPrimitive.Title className={OVERLAY_TITLE_CLASS}>
+                {title}
+              </DialogPrimitive.Title>
+              {description ?? subtitle ? (
+                <DialogPrimitive.Description className={OVERLAY_DESCRIPTION_CLASS}>
+                  {description ?? subtitle}
+                </DialogPrimitive.Description>
+              ) : null}
+            </div>
+            {hideClose ? null : (
+              <DialogPrimitive.Close asChild>
+                <Button variant="ghost" size="icon" aria-label="Close">
+                  <X className="h-4 w-4" />
+                </Button>
+              </DialogPrimitive.Close>
+            )}
           </div>
-          <button
-            onClick={onClose}
-            className="ml-4 text-fg-muted hover:text-fg shrink-0 transition-colors duration-fast"
-            aria-label="Close"
-          >
-            <X size={20} />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-6">{children}</div>
-      </div>
-    </>
+          <div className={OVERLAY_BODY_CLASS}>{children}</div>
+          {footer ? <div className={OVERLAY_FOOTER_CLASS}>{footer}</div> : null}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

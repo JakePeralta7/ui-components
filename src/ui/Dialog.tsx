@@ -3,6 +3,13 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from './Button';
 import { Card } from './Card';
+import {
+  OVERLAY_BACKDROP_CLASS,
+  OVERLAY_BODY_CLASS,
+  OVERLAY_FOOTER_CLASS,
+  OVERLAY_HEADER_CLASS,
+  OVERLAY_TITLE_CLASS,
+} from './overlayStyles';
 
 export interface DialogProps {
   open: boolean;
@@ -28,14 +35,14 @@ export function Dialog({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" />
+        <DialogPrimitive.Overlay className={OVERLAY_BACKDROP_CLASS} />
         <DialogPrimitive.Content
           className={`fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] ${maxWidth} -translate-x-1/2 -translate-y-1/2`}
         >
           <Card padding="none" className={`shadow-lg ${className}`}>
-            <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+            <div className={OVERLAY_HEADER_CLASS}>
               <div className="min-w-0">
-                <DialogPrimitive.Title className="text-base font-semibold text-fg">
+                <DialogPrimitive.Title className={OVERLAY_TITLE_CLASS}>
                   {title}
                 </DialogPrimitive.Title>
                 {description ? (
@@ -50,12 +57,8 @@ export function Dialog({
                 </Button>
               </DialogPrimitive.Close>
             </div>
-            <div className="max-h-[65vh] overflow-y-auto px-5 py-4">{children}</div>
-            {footer ? (
-              <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
-                {footer}
-              </div>
-            ) : null}
+            <div className={OVERLAY_BODY_CLASS}>{children}</div>
+            {footer ? <div className={OVERLAY_FOOTER_CLASS}>{footer}</div> : null}
           </Card>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

@@ -13,6 +13,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
+import { cn } from '../lib/cn';
 import { Button } from './Button';
 
 const INPUT_STYLES =
@@ -20,10 +21,6 @@ const INPUT_STYLES =
 
 const SELECT_STYLES =
   'w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-fg focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500 transition-colors duration-fast cursor-pointer disabled:opacity-50';
-
-function cx(...values: Array<string | false | null | undefined>) {
-  return values.filter(Boolean).join(' ');
-}
 
 interface FieldContextValue {
   id: string;
@@ -60,7 +57,7 @@ export function Field({ id, htmlFor, label, hint, error, className = '', childre
 
   return (
     <FieldContext.Provider value={context}>
-      <div className={cx('space-y-1.5', className)}>
+      <div className={cn('space-y-1.5', className)}>
         {label ? <Label>{label}</Label> : null}
         {children}
         {hint ? (
@@ -106,7 +103,7 @@ export const Label = forwardRef<HTMLLabelElement, LabelHTMLAttributes<HTMLLabelE
       <label
         ref={ref}
         htmlFor={htmlFor ?? field.id}
-        className={cx('block text-sm font-medium text-fg-muted', className)}
+        className={cn('block text-sm font-medium text-fg-muted', className)}
         {...props}
       />
     );
@@ -131,7 +128,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
         id={field.id}
         aria-describedby={ariaDescribedBy ?? field.describedBy}
         aria-invalid={ariaInvalid ?? field.invalid}
-        className={cx(INPUT_STYLES, className)}
+        className={cn(INPUT_STYLES, className)}
         {...props}
       />
     );
@@ -156,7 +153,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
         id={field.id}
         aria-describedby={ariaDescribedBy ?? field.describedBy}
         aria-invalid={ariaInvalid ?? field.invalid}
-        className={cx(SELECT_STYLES, className)}
+        className={cn(SELECT_STYLES, className)}
         {...props}
       />
     );
@@ -177,7 +174,7 @@ export const Textarea = forwardRef<
       id={field.id}
       aria-describedby={ariaDescribedBy ?? field.describedBy}
       aria-invalid={ariaInvalid ?? field.invalid}
-      className={cx(INPUT_STYLES, 'resize-y', className)}
+      className={cn(INPUT_STYLES, 'resize-y', className)}
       {...props}
     />
   );

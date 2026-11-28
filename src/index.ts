@@ -68,14 +68,23 @@ export {
   type LoadingProps,
   type LoadingSpinnerProps,
 } from './ui/LoadingSpinner';
-export { Modal } from './ui/Modal';
+export { cn } from './lib/cn';
+export { graphColor, graphTokenValue } from './lib/graphTokens';
+export { Modal, type ModalProps } from './ui/Modal';
 export { Overlay, type OverlayProps } from './ui/Overlay';
 export { PageHeader, type PageHeaderProps } from './ui/PageHeader';
 export { SectionCard } from './ui/SectionCard';
 export { Skeleton } from './ui/Skeleton';
-export { Slideover } from './ui/Slideover';
+export { Slideover, type SlideoverProps } from './ui/Slideover';
 export { StatCard, type StatCardProps } from './ui/StatCard';
-export { StatusBadge, RevisionBadge, type RevisionBadgeProps } from './ui/StatusBadge';
+export {
+  StatusBadge,
+  RevisionBadge,
+  DEFAULT_STATUS_TONES,
+  statusTone,
+  type StatusBadgeProps,
+  type RevisionBadgeProps,
+} from './ui/StatusBadge';
 export { Switch, type SwitchProps } from './ui/Switch';
 export { Tabs, type Tab } from './ui/Tabs';
 export { Tooltip } from './ui/Tooltip';

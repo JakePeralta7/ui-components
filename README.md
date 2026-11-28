@@ -6,6 +6,7 @@ Shared React UI primitives, app layouts, and design tokens for personal projects
 
 - React 19, React DOM 19, `lucide-react`, and Radix UI (`@radix-ui/react-dialog`, `@radix-ui/react-slot`, `@radix-ui/react-switch`) as peer dependencies.
 - `react-router-dom` is an **optional** peer: only needed if you use the react-router adapter.
+- `sonner` is an **optional** peer: only needed for `@ui/adapters/sonner`.
 - Tailwind CSS v4 with `@tailwindcss/vite` and `tw-animate-css`.
 - Node 20+ for Storybook.
 
@@ -91,6 +92,13 @@ export function UiRouterBridge({ children }: { children: React.ReactNode }) {
 
 `AppLayout` also accepts `currentPath` and `onNavigate`; `Nav` accepts `pathname`, `onNavigate`, `linkComponent`, and `renderLink` when a provider is not convenient.
 
+## Shared helpers
+
+- `cn(...)` — one class-name joiner used by every primitive.
+- `statusTone(status, overrides?)` / `DEFAULT_STATUS_TONES` — the canonical status-to-badge-tone map. Replace app-local status maps with `StatusBadge` and pass `toneMap` only for genuine domain exceptions.
+- `graphColor(name, fallback)` / `graphTokenValue(name, fallback)` — read shared tokens as raw CSS values for ReactFlow, Cytoscape, or Monaco.
+- `@ui/adapters/sonner` — optional `Toaster` wrapper so apps that already use sonner get the same toast defaults.
+
 ## Updating consumers
 
 Submodules pin a commit, not a branch. Update deliberately:
@@ -110,8 +118,16 @@ Clones need `git clone --recurse-submodules`; CI should use `actions/checkout` w
 ```sh
 npm install
 npm run typecheck
+npm test                 # Vitest + Testing Library
+npm run check:tokens     # scan this repo's src for legacy/undefined tokens
 npm run storybook        # http://localhost:6006
 npm run build-storybook
+```
+
+Consuming apps can run the same token guardrail against their own source:
+
+```sh
+node web/ui-components/scripts/check-tokens.mjs web/src
 ```
 
 Stories are colocated with components (`*.stories.tsx`) and written in CSF3. Use the toolbar theme switcher to preview light and dark tokens.
