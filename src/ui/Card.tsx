@@ -42,17 +42,34 @@ export function Card({
   );
 }
 
-export type CardSectionProps = HTMLAttributes<HTMLDivElement>;
+export interface CardSectionProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+  /** Convenience heading slot used by app pages; children remain supported. */
+  title?: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+}
 
-export function CardHeader({ className = '', children, ...props }: CardSectionProps) {
+export function CardHeader({
+  className = '',
+  title,
+  description,
+  actions,
+  children,
+  ...props
+}: CardSectionProps) {
   return (
-    <div {...props} className={`flex flex-col gap-1.5 p-6 ${className}`}>
-      {children}
+    <div {...props} className={`flex items-start justify-between gap-4 border-b border-border p-6 ${className}`}>
+      <div className="min-w-0">
+        {title ? <h2 className="text-base font-semibold text-fg">{title}</h2> : null}
+        {description ? <p className="mt-0.5 text-sm text-fg-muted">{description}</p> : null}
+        {children}
+      </div>
+      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </div>
   );
 }
 
-export function CardBody({ className = '', children, ...props }: CardSectionProps) {
+export function CardBody({ className = '', children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div {...props} className={`p-6 pt-0 ${className}`}>
       {children}
@@ -60,7 +77,7 @@ export function CardBody({ className = '', children, ...props }: CardSectionProp
   );
 }
 
-export function CardFooter({ className = '', children, ...props }: CardSectionProps) {
+export function CardFooter({ className = '', children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div {...props} className={`flex items-center p-6 pt-0 ${className}`}>
       {children}

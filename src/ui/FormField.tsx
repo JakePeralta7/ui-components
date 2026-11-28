@@ -36,6 +36,8 @@ const FieldContext = createContext<FieldContextValue | null>(null);
 
 export interface FieldProps {
   id?: string;
+  /** @deprecated Alias for `id`, accepted for label/control wiring. */
+  htmlFor?: string;
   label?: ReactNode;
   hint?: ReactNode;
   error?: ReactNode | boolean;
@@ -44,9 +46,9 @@ export interface FieldProps {
 }
 
 /** Groups a label/control/hint/error and wires their ARIA relationships. */
-export function Field({ id, label, hint, error, className = '', children }: FieldProps) {
+export function Field({ id, htmlFor, label, hint, error, className = '', children }: FieldProps) {
   const generatedId = useId();
-  const fieldId = id ?? generatedId;
+  const fieldId = id ?? htmlFor ?? generatedId;
   const invalid = Boolean(error);
   const descriptionId = hint ? `${fieldId}-description` : undefined;
   const errorId = invalid ? `${fieldId}-error` : undefined;
@@ -67,7 +69,7 @@ export function Field({ id, label, hint, error, className = '', children }: Fiel
           </p>
         ) : null}
         {invalid && error !== true ? (
-          <p id={errorId} className="text-xs text-danger-500">
+          <p id={errorId} role="alert" className="text-xs text-danger-500">
             {error}
           </p>
         ) : null}

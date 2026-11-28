@@ -19,7 +19,7 @@ import {
 } from 'react';
 import { useUiRouter, type RouterLinkComponent, type RouterLinkProps } from '../router';
 
-type NavIcon = LucideIcon | ComponentType<{ size?: number }>;
+type NavIcon = LucideIcon | ComponentType<{ className?: string; size?: number }>;
 
 export interface NavSubItem {
   path: string;
@@ -142,11 +142,19 @@ export function Nav({
     [closeMobile, onNavigate],
   );
 
-  const linkProps = (to: string, className: string, linkTitle?: string): RouterLinkProps => ({
+  const linkProps = (
+    to: string,
+    className: string,
+    children: ReactNode,
+    active = false,
+    linkTitle?: string,
+  ): RouterLinkProps => ({
     to,
     className,
     title: linkTitle,
+    'aria-current': active ? 'page' : undefined,
     onClick: (event) => handleLinkClick(to, event),
+    children,
   });
 
   const isActive = (itemPath: string) => currentPath === itemPath;
@@ -184,6 +192,11 @@ export function Nav({
                 linkProps(
                   item.path,
                   linkClass(item.path, parentActive),
+                  <>
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                    {collapsed ? <span className="sr-only">{item.label}</span> : item.label}
+                  </>,
+                  parentActive,
                   collapsed ? item.label : undefined,
                 ),
               )}
@@ -203,6 +216,13 @@ export function Nav({
                                 ? 'bg-accent-50 font-medium text-accent-700'
                                 : 'text-fg-subtle hover:bg-bg-muted hover:text-fg',
                             ].join(' '),
+                            <>
+                              {SubIcon ? (
+                                <SubIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                              ) : null}
+                              <span>{sub.label}</span>
+                            </>,
+                            subActive,
                           ),
                         )}
                       </Fragment>
