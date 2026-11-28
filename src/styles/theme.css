@@ -46,7 +46,7 @@
   --animate-slide-up: slideUp 0.3s ease-out;
 }
 
-/* Tailwind v4 has no --duration-* namespace, so register the Plogger
+/* Tailwind v4 has no --duration-* namespace, so register the shared
    transition speeds as explicit utilities. */
 @utility duration-fast {
   transition-duration: var(--motion-fast);
