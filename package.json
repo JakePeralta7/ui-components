@@ -4,19 +4,32 @@
   "private": true,
   "type": "module",
   "description": "Shared React UI primitives, layouts, and design tokens for Plogger projects.",
-  "files": ["src"],
+  "files": [
+    "src"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build"
   },
   "peerDependencies": {
+    "@radix-ui/react-dialog": ">=1.3.0",
+    "@radix-ui/react-slot": ">=1.5.0",
+    "@radix-ui/react-switch": ">=1.4.0",
     "lucide-react": ">=1.45.0",
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0",
     "react-router-dom": ">=7.0.0"
   },
+  "peerDependenciesMeta": {
+    "react-router-dom": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@radix-ui/react-dialog": "^1.3.1",
+    "@radix-ui/react-slot": "^1.5.0",
+    "@radix-ui/react-switch": "^1.4.1",
     "@storybook/addon-a11y": "^10.6.9",
     "@storybook/addon-docs": "^10.6.9",
     "@storybook/addon-themes": "^10.6.9",

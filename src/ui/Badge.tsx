@@ -2,8 +2,14 @@ import type { ReactNode } from 'react';
 
 export type BadgeVariant = 'success' | 'danger' | 'warning' | 'neutral';
 
-interface BadgeProps {
-  variant: BadgeVariant;
+/** Deprecated gateway-compatible alias; prefer `variant`. */
+export type BadgeTone = 'neutral' | 'success' | 'danger' | 'warn';
+
+export interface BadgeProps {
+  /** Primary variant. Defaults to `neutral` when omitted. */
+  variant?: BadgeVariant;
+  /** @deprecated Use `variant`; `warn` maps to `warning`. */
+  tone?: BadgeTone;
   children: ReactNode;
   className?: string;
   title?: string;
@@ -16,11 +22,14 @@ const variantStyles: Record<BadgeVariant, string> = {
   neutral: 'bg-bg-muted text-fg-muted border border-border',
 };
 
-export function Badge({ variant, children, className = '', title }: BadgeProps) {
+export function Badge({ variant, tone, children, className = '', title }: BadgeProps) {
+  const resolved: BadgeVariant =
+    variant ?? (tone === 'warn' ? 'warning' : tone === undefined ? 'neutral' : tone);
+
   return (
     <span
       title={title}
-      className={`inline-block px-2 py-1 rounded-sm text-xs font-medium ${variantStyles[variant]} ${className}`}
+      className={`inline-block px-2 py-1 rounded-sm text-xs font-medium ${variantStyles[resolved]} ${className}`}
     >
       {children}
     </span>

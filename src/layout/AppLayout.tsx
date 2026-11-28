@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useUiRouter } from '../router';
 import { CommandPalette, type PaletteItem } from '../ui/CommandPalette';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { Nav, type NavFooterLink, type NavItem } from './Nav';
@@ -20,6 +20,12 @@ export interface AppLayoutProps {
   paletteItems?: PaletteItem[];
   toaster?: ReactNode;
   children?: ReactNode;
+  /** Overrides the pathname supplied by the router adapter (useful for non-router apps). */
+  currentPath?: string;
+  /** Overrides the navigation function supplied by the router adapter. */
+  onNavigate?: (to: string) => void;
+  /** Optional slot rendered above the routed page content. */
+  header?: ReactNode;
 }
 
 export function AppLayout({
@@ -36,9 +42,13 @@ export function AppLayout({
   paletteItems,
   toaster,
   children,
+  currentPath,
+  onNavigate,
+  header,
 }: AppLayoutProps) {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const router = useUiRouter();
+  const pathname = currentPath ?? router.usePathname();
+  const navigate = onNavigate ?? router.navigate;
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
@@ -79,7 +89,7 @@ export function AppLayout({
         : [{ to: item.path, label: item.label, icon: item.icon }],
     );
 
-  const hideNav = hideNavOn?.includes(location.pathname) ?? false;
+  const hideNav = hideNavOn?.includes(pathname) ?? false;
 
   return (
     <div className="flex h-screen bg-bg-app">
@@ -94,10 +104,13 @@ export function AppLayout({
           onLogout={onLogout}
           footerLinks={footerLinks}
           storageKey={storageKey}
+          pathname={pathname}
+          onNavigate={onNavigate}
         />
       )}
       <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-        <ErrorBoundary>{children ?? <Outlet />}</ErrorBoundary>
+        {header}
+        <ErrorBoundary>{children}</ErrorBoundary>
       </main>
       <CommandPalette
         open={paletteOpen}

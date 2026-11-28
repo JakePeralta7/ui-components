@@ -1,19 +1,28 @@
+import { Slot } from '@radix-ui/react-slot';
 import { Loader2 } from 'lucide-react';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
-type Size = 'xs' | 'sm' | 'md';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline';
+export type ButtonSize = 'xs' | 'sm' | 'md' | 'icon';
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: Variant;
-  size?: Size;
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   loading?: boolean;
   startIcon?: ReactNode;
   endIcon?: ReactNode;
   icon?: ReactNode;
+  /** Merge styling onto the single child element instead of rendering a button. */
+  asChild?: boolean;
 }
 
-const variantStyles: Record<Variant, string> = {
+export interface ButtonVariantsOptions {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+}
+
+const variantStyles: Record<ButtonVariant, string> = {
   primary:
     'bg-accent-500 text-accent-fg hover:bg-accent-600 border border-transparent shadow-sm hover:shadow-md disabled:opacity-50',
   secondary:
@@ -21,32 +30,70 @@ const variantStyles: Record<Variant, string> = {
   danger:
     'bg-danger-500 text-danger-fg hover:bg-danger-500/90 border border-transparent shadow-sm hover:shadow-md disabled:opacity-50',
   ghost: 'bg-transparent text-fg-muted hover:bg-bg-muted hover:text-fg disabled:opacity-50',
+  outline:
+    'bg-transparent text-fg border border-border hover:bg-bg-muted disabled:opacity-50',
 };
 
-const sizeStyles: Record<Size, string> = {
+const sizeStyles: Record<ButtonSize, string> = {
   xs: 'px-2 py-1 text-xs rounded-sm',
   sm: 'px-3 py-1.5 text-sm rounded-md',
   md: 'px-4 py-2 text-sm rounded-md',
+  icon: 'h-9 w-9 p-0 rounded-md',
 };
 
-export function Button({
+/** Shared class helper so links styled as buttons stay visually consistent. */
+export function buttonVariants({
   variant = 'primary',
   size = 'md',
-  loading = false,
-  startIcon,
-  endIcon,
-  icon,
-  children,
-  disabled,
   className = '',
-  ...props
-}: ButtonProps) {
+}: ButtonVariantsOptions = {}) {
+  return [
+    'inline-flex items-center justify-center gap-2 font-medium transition-colors duration-fast',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus',
+    'focus-visible:ring-offset-2 focus-visible:ring-offset-bg-app',
+    variantStyles[variant],
+    sizeStyles[size],
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = 'primary',
+    size = 'md',
+    loading = false,
+    startIcon,
+    endIcon,
+    icon,
+    asChild = false,
+    children,
+    disabled,
+    className = '',
+    ...props
+  },
+  ref,
+) {
+  const classes = buttonVariants({ variant, size, className });
+  const isDisabled = disabled || loading;
+
+  // Slot requires exactly one child; let the caller own its internal composition.
+  if (asChild) {
+    return (
+      <Slot
+        ref={ref as Ref<HTMLElement>}
+        className={classes}
+        aria-disabled={isDisabled || undefined}
+        {...props}
+      >
+        {children}
+      </Slot>
+    );
+  }
+
   return (
-    <button
-      disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg-app ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
-      {...props}
-    >
+    <button ref={ref} disabled={isDisabled} className={classes} {...props}>
       {startIcon ? <span className="shrink-0">{startIcon}</span> : null}
       {loading ? (
         <Loader2 size={size === 'xs' ? 12 : 16} className="animate-spin" />
@@ -57,4 +104,4 @@ export function Button({
       {children}
     </button>
   );
-}
+});

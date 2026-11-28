@@ -1,14 +1,12 @@
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 
 type Padding = 'none' | 'sm' | 'md' | 'lg';
 type Variant = 'default' | 'bordered';
 
-interface CardProps {
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   variant?: Variant;
   padding?: Padding;
-  children: ReactNode;
-  className?: string;
-  onClick?: () => void;
+  children?: ReactNode;
 }
 
 const paddingStyles: Record<Padding, string> = {
@@ -29,14 +27,42 @@ export function Card({
   children,
   className = '',
   onClick,
+  ...props
 }: CardProps) {
   return (
     <div
+      {...props}
       onClick={onClick}
       className={`${variantStyles[variant]} ${paddingStyles[padding]} ${className} ${
         onClick ? 'cursor-pointer' : ''
       }`}
     >
+      {children}
+    </div>
+  );
+}
+
+export type CardSectionProps = HTMLAttributes<HTMLDivElement>;
+
+export function CardHeader({ className = '', children, ...props }: CardSectionProps) {
+  return (
+    <div {...props} className={`flex flex-col gap-1.5 p-6 ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+export function CardBody({ className = '', children, ...props }: CardSectionProps) {
+  return (
+    <div {...props} className={`p-6 pt-0 ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+export function CardFooter({ className = '', children, ...props }: CardSectionProps) {
+  return (
+    <div {...props} className={`flex items-center p-6 pt-0 ${className}`}>
       {children}
     </div>
   );

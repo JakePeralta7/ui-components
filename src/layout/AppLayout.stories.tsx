@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Cog, ExternalLink, LayoutDashboard, Radio } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
+import { ReactRouterUiProvider } from '../adapters/react-router';
 import { AppLayout } from './AppLayout';
 import { PageLayout } from './PageLayout';
 
@@ -28,7 +29,9 @@ const meta = {
   decorators: [
     (Story, context) => (
       <MemoryRouter initialEntries={[String(context.parameters.initialEntry ?? '/')]}>
-        <div className="h-[640px] bg-bg-app">{Story()}</div>
+        <ReactRouterUiProvider>
+          <div className="h-[640px] bg-bg-app">{Story()}</div>
+        </ReactRouterUiProvider>
       </MemoryRouter>
     ),
   ],

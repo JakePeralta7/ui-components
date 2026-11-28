@@ -6,8 +6,18 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useState,
+  type ComponentType,
+  type Dispatch,
+  type MouseEvent,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
+import { useUiRouter, type RouterLinkComponent, type RouterLinkProps } from '../router';
 
 type NavIcon = LucideIcon | ComponentType<{ size?: number }>;
 
@@ -31,30 +41,19 @@ export interface NavFooterLink {
   title?: string;
 }
 
-export interface NavProps {
-  items: NavItem[];
-  brand?: ReactNode;
-  title?: string;
-  subtitle?: ReactNode;
-  user?: string | null;
-  userAvatar?: string;
-  onLogout?: () => void;
-  footerLinks?: NavFooterLink[];
-  storageKey?: string;
+export interface NavState {
+  collapsed: boolean;
+  setCollapsed: Dispatch<SetStateAction<boolean>>;
+  toggleCollapsed: () => void;
+  mobileOpen: boolean;
+  setMobileOpen: Dispatch<SetStateAction<boolean>>;
+  closeMobile: () => void;
 }
 
-export function Nav({
-  items,
-  brand,
-  title = 'App',
-  subtitle,
-  user,
-  userAvatar,
-  onLogout,
-  footerLinks,
-  storageKey = 'ui-components:sidebar-collapsed',
-}: NavProps) {
-  const location = useLocation();
+export const DEFAULT_NAV_STORAGE_KEY = 'ui-components:sidebar-collapsed';
+
+/** Sidebar collapse (persisted) and mobile drawer state, usable independently. */
+export function useNavState(storageKey: string = DEFAULT_NAV_STORAGE_KEY): NavState {
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(storageKey) === '1';
@@ -72,10 +71,88 @@ export function Nav({
     }
   }, [collapsed, storageKey]);
 
-  const isActive = (path: string) => location.pathname === path;
-  const isSectionActive = (path: string) =>
-    isActive(path) || location.pathname.startsWith(`${path}/`);
-  const linkClass = (path: string, active = isActive(path)) =>
+  const toggleCollapsed = useCallback(() => setCollapsed((c) => !c), []);
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
+
+  return {
+    collapsed,
+    setCollapsed,
+    toggleCollapsed,
+    mobileOpen,
+    setMobileOpen,
+    closeMobile,
+  };
+}
+
+export interface NavProps {
+  items: NavItem[];
+  brand?: ReactNode;
+  title?: string;
+  subtitle?: ReactNode;
+  user?: string | null;
+  userAvatar?: string;
+  onLogout?: () => void;
+  footerLinks?: NavFooterLink[];
+  storageKey?: string;
+  /** Explicit pathname; falls back to the router adapter's `usePathname`. */
+  pathname?: string;
+  /** Called instead of router navigation when a nav link is activated. */
+  onNavigate?: (to: string) => void;
+  /** Overrides the link component from the router adapter. */
+  linkComponent?: RouterLinkComponent;
+  /** Final say over how a nav link is rendered; receives the adapter link as fallback. */
+  renderLink?: (props: RouterLinkProps, DefaultLink: RouterLinkComponent) => ReactNode;
+}
+
+export function Nav({
+  items,
+  brand,
+  title = 'App',
+  subtitle,
+  user,
+  userAvatar,
+  onLogout,
+  footerLinks,
+  storageKey = DEFAULT_NAV_STORAGE_KEY,
+  pathname,
+  onNavigate,
+  linkComponent,
+  renderLink,
+}: NavProps) {
+  const router = useUiRouter();
+  const currentPath = pathname ?? router.usePathname();
+  const LinkComponent = linkComponent ?? router.Link;
+  const { collapsed, toggleCollapsed, mobileOpen, setMobileOpen, closeMobile } =
+    useNavState(storageKey);
+
+  const renderNavLink = useCallback(
+    (props: RouterLinkProps) =>
+      renderLink ? renderLink(props, LinkComponent) : <LinkComponent {...props} />,
+    [renderLink, LinkComponent],
+  );
+
+  const handleLinkClick = useCallback(
+    (to: string, event: MouseEvent<HTMLAnchorElement>) => {
+      closeMobile();
+      if (onNavigate) {
+        event.preventDefault();
+        onNavigate(to);
+      }
+    },
+    [closeMobile, onNavigate],
+  );
+
+  const linkProps = (to: string, className: string, linkTitle?: string): RouterLinkProps => ({
+    to,
+    className,
+    title: linkTitle,
+    onClick: (event) => handleLinkClick(to, event),
+  });
+
+  const isActive = (itemPath: string) => currentPath === itemPath;
+  const isSectionActive = (itemPath: string) =>
+    isActive(itemPath) || currentPath.startsWith(`${itemPath}/`);
+  const linkClass = (itemPath: string, active = isActive(itemPath)) =>
     [
       'flex items-center gap-3 rounded-md px-3 py-2 transition-colors duration-fast',
       'text-fg-muted hover:bg-bg-muted hover:text-fg',
@@ -103,51 +180,32 @@ export function Nav({
           const parentActive = item.sub ? isSectionActive(item.path) : isActive(item.path);
           return (
             <div key={item.path}>
-              <Link
-                to={item.path}
-                className={linkClass(item.path, parentActive)}
-                title={collapsed ? item.label : undefined}
-                onClick={() => setMobileOpen(false)}
-              >
-                <span
-                  aria-hidden
-                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center"
-                >
-                  <Icon size={16} />
-                </span>
-                {!collapsed ? (
-                  <span>{item.label}</span>
-                ) : (
-                  <span className="sr-only">{item.label}</span>
-                )}
-              </Link>
+              {renderNavLink(
+                linkProps(
+                  item.path,
+                  linkClass(item.path, parentActive),
+                  collapsed ? item.label : undefined,
+                ),
+              )}
               {item.sub && !collapsed && parentActive ? (
                 <div className="ml-2 mt-1 flex flex-col gap-0.5 border-l border-border pl-3">
                   {item.sub.map((sub) => {
                     const SubIcon = sub.icon;
                     const subActive = isSectionActive(sub.path);
                     return (
-                      <Link
-                        key={sub.path}
-                        to={sub.path}
-                        className={[
-                          'flex items-center gap-2 rounded px-3 py-1.5 text-sm transition-colors duration-fast',
-                          subActive
-                            ? 'bg-accent-50 font-medium text-accent-700'
-                            : 'text-fg-subtle hover:bg-bg-muted hover:text-fg',
-                        ].join(' ')}
-                        onClick={() => setMobileOpen(false)}
-                      >
-                        {SubIcon ? (
-                          <span
-                            aria-hidden
-                            className="inline-flex h-4 w-4 shrink-0 items-center justify-center"
-                          >
-                            <SubIcon size={16} />
-                          </span>
-                        ) : null}
-                        {sub.label}
-                      </Link>
+                      <Fragment key={sub.path}>
+                        {renderNavLink(
+                          linkProps(
+                            sub.path,
+                            [
+                              'flex items-center gap-2 rounded px-3 py-1.5 text-sm transition-colors duration-fast',
+                              subActive
+                                ? 'bg-accent-50 font-medium text-accent-700'
+                                : 'text-fg-subtle hover:bg-bg-muted hover:text-fg',
+                            ].join(' '),
+                          ),
+                        )}
+                      </Fragment>
                     );
                   })}
                 </div>
@@ -166,6 +224,7 @@ export function Nav({
               onClick={onLogout}
               className="flex w-full items-center justify-center rounded-md p-2 text-fg-subtle transition-colors duration-fast hover:bg-bg-muted"
               title="Sign out"
+              aria-label="Sign out"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -189,6 +248,7 @@ export function Nav({
                 onClick={onLogout}
                 className="rounded p-1 text-fg-subtle transition-colors duration-fast hover:bg-bg-surface hover:text-fg"
                 title="Sign out"
+                aria-label="Sign out"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
@@ -226,7 +286,7 @@ export function Nav({
 
       <button
         type="button"
-        onClick={() => setCollapsed((c) => !c)}
+        onClick={toggleCollapsed}
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         className="m-2 self-start rounded-md p-2 text-fg-subtle transition-colors duration-fast hover:bg-bg-muted"
       >
@@ -252,7 +312,7 @@ export function Nav({
 
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 sm:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
+          <div className="absolute inset-0 bg-black/40" onClick={closeMobile} />
           <nav
             className="relative flex h-full w-60 flex-col border-r border-border bg-bg-surface"
             aria-label="Mobile navigation"

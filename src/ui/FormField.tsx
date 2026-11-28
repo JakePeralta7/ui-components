@@ -1,5 +1,18 @@
-import type { ChangeEvent, ReactNode } from 'react';
-import { useState } from 'react';
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useId,
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type HTMLAttributes,
+  type InputHTMLAttributes,
+  type LabelHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { Button } from './Button';
 
 const INPUT_STYLES =
@@ -7,6 +20,168 @@ const INPUT_STYLES =
 
 const SELECT_STYLES =
   'w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-fg focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500 transition-colors duration-fast cursor-pointer disabled:opacity-50';
+
+function cx(...values: Array<string | false | null | undefined>) {
+  return values.filter(Boolean).join(' ');
+}
+
+interface FieldContextValue {
+  id: string;
+  descriptionId?: string;
+  errorId?: string;
+  invalid: boolean;
+}
+
+const FieldContext = createContext<FieldContextValue | null>(null);
+
+export interface FieldProps {
+  id?: string;
+  label?: ReactNode;
+  hint?: ReactNode;
+  error?: ReactNode | boolean;
+  className?: string;
+  children?: ReactNode;
+}
+
+/** Groups a label/control/hint/error and wires their ARIA relationships. */
+export function Field({ id, label, hint, error, className = '', children }: FieldProps) {
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+  const invalid = Boolean(error);
+  const descriptionId = hint ? `${fieldId}-description` : undefined;
+  const errorId = invalid ? `${fieldId}-error` : undefined;
+
+  const context = useMemo<FieldContextValue>(
+    () => ({ id: fieldId, descriptionId, errorId, invalid }),
+    [fieldId, descriptionId, errorId, invalid],
+  );
+
+  return (
+    <FieldContext.Provider value={context}>
+      <div className={cx('space-y-1.5', className)}>
+        {label ? <Label>{label}</Label> : null}
+        {children}
+        {hint ? (
+          <p id={descriptionId} className="text-xs text-fg-subtle">
+            {hint}
+          </p>
+        ) : null}
+        {invalid && error !== true ? (
+          <p id={errorId} className="text-xs text-danger-500">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    </FieldContext.Provider>
+  );
+}
+
+export interface FieldIdResult {
+  id: string;
+  describedBy?: string;
+  invalid?: boolean;
+  descriptionId: string;
+  errorId: string;
+}
+
+/** Resolve the id and ARIA attributes shared by Field's label and controls. */
+export function useFieldId(providedId?: string): FieldIdResult {
+  const generatedId = useId();
+  const context = useContext(FieldContext);
+  const id = providedId ?? context?.id ?? generatedId;
+  const descriptionId = context?.descriptionId ?? `${id}-description`;
+  const errorId = context?.errorId ?? `${id}-error`;
+  const describedBy =
+    [context?.descriptionId, context?.errorId].filter(Boolean).join(' ') || undefined;
+
+  return { id, describedBy, invalid: context?.invalid, descriptionId, errorId };
+}
+
+export const Label = forwardRef<HTMLLabelElement, LabelHTMLAttributes<HTMLLabelElement>>(
+  function Label({ id, htmlFor, className = '', ...props }, ref) {
+    const field = useFieldId(id);
+    return (
+      <label
+        ref={ref}
+        htmlFor={htmlFor ?? field.id}
+        className={cx('block text-sm font-medium text-fg-muted', className)}
+        {...props}
+      />
+    );
+  },
+);
+
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function Input(
+    {
+      id,
+      className = '',
+      'aria-describedby': ariaDescribedBy,
+      'aria-invalid': ariaInvalid,
+      ...props
+    },
+    ref,
+  ) {
+    const field = useFieldId(id);
+    return (
+      <input
+        ref={ref}
+        id={field.id}
+        aria-describedby={ariaDescribedBy ?? field.describedBy}
+        aria-invalid={ariaInvalid ?? field.invalid}
+        className={cx(INPUT_STYLES, className)}
+        {...props}
+      />
+    );
+  },
+);
+
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
+  function Select(
+    {
+      id,
+      className = '',
+      'aria-describedby': ariaDescribedBy,
+      'aria-invalid': ariaInvalid,
+      ...props
+    },
+    ref,
+  ) {
+    const field = useFieldId(id);
+    return (
+      <select
+        ref={ref}
+        id={field.id}
+        aria-describedby={ariaDescribedBy ?? field.describedBy}
+        aria-invalid={ariaInvalid ?? field.invalid}
+        className={cx(SELECT_STYLES, className)}
+        {...props}
+      />
+    );
+  },
+);
+
+export const Textarea = forwardRef<
+  HTMLTextAreaElement,
+  TextareaHTMLAttributes<HTMLTextAreaElement>
+>(function Textarea(
+  { id, className = '', 'aria-describedby': ariaDescribedBy, 'aria-invalid': ariaInvalid, ...props },
+  ref,
+) {
+  const field = useFieldId(id);
+  return (
+    <textarea
+      ref={ref}
+      id={field.id}
+      aria-describedby={ariaDescribedBy ?? field.describedBy}
+      aria-invalid={ariaInvalid ?? field.invalid}
+      className={cx(INPUT_STYLES, 'resize-y', className)}
+      {...props}
+    />
+  );
+});
+
+export type FieldContentProps = HTMLAttributes<HTMLDivElement>;
 
 type FieldType = 'text' | 'password' | 'number' | 'textarea';
 

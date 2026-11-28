@@ -4,7 +4,8 @@ Shared React UI primitives, app layouts, and design tokens for personal projects
 
 ## Requirements
 
-- React 19, React DOM 19, `lucide-react`, and `react-router-dom` (peer dependencies).
+- React 19, React DOM 19, `lucide-react`, and Radix UI (`@radix-ui/react-dialog`, `@radix-ui/react-slot`, `@radix-ui/react-switch`) as peer dependencies.
+- `react-router-dom` is an **optional** peer: only needed if you use the react-router adapter.
 - Tailwind CSS v4 with `@tailwindcss/vite` and `tw-animate-css`.
 - Node 20+ for Storybook.
 
@@ -45,7 +46,50 @@ Then import components:
 import { AppLayout, Badge, Button, PageLayout } from '@ui';
 ```
 
-`Nav`, `AppLayout`, and `CommandPalette` need a router context. `Nav`/`AppLayout` take `items`, `brand`, `title`, `subtitle`, `user`, `onLogout`, and `storageKey` as props; keep app-specific links, logos, and auth state in the app.
+`Nav`/`AppLayout` take `items`, `brand`, `title`, `subtitle`, `user`, `onLogout`, and `storageKey` as props; keep app-specific links, logos, and auth state in the app. `CommandPalette` already receives `onNavigate`.
+
+## Router adapter
+
+Shared layouts are router-agnostic. Without an adapter they render as plain `<a href>` links and use `window.location` for navigation (`plainRouterAdapter`), so they never crash. Install an adapter once near the app root:
+
+```tsx
+import { UiRouterProvider } from '@ui';
+import { ReactRouterUiProvider } from '@ui/adapters/react-router';
+import { BrowserRouter } from 'react-router-dom';
+
+export function Root() {
+  return (
+    <BrowserRouter>
+      <ReactRouterUiProvider>
+        <App />
+      </ReactRouterUiProvider>
+    </BrowserRouter>
+  );
+}
+```
+
+`react-router-dom` is optional and is never imported by the main `@ui` barrel. For TanStack Router, inject an adapter built with its `createLink`:
+
+```tsx
+import { createLink, useLocation, useNavigate } from '@tanstack/react-router';
+import { UiRouterProvider, type RouterAdapter, type RouterLinkComponent } from '@ui';
+
+const TanStackLink = createLink(function Link({ to, children, ...rest }) {
+  return <a href={to} {...rest}>{children}</a>;
+});
+
+export function UiRouterBridge({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
+  const adapter: RouterAdapter = {
+    Link: TanStackLink as RouterLinkComponent,
+    usePathname: () => useLocation().pathname,
+    navigate: (to) => navigate({ to }), // match your route-tree typing
+  };
+  return <UiRouterProvider adapter={adapter}>{children}</UiRouterProvider>;
+}
+```
+
+`AppLayout` also accepts `currentPath` and `onNavigate`; `Nav` accepts `pathname`, `onNavigate`, `linkComponent`, and `renderLink` when a provider is not convenient.
 
 ## Updating consumers
 
