@@ -1,23 +1,24 @@
 import type { ReactNode } from 'react';
+import { normalizeTone, toneSurfaceStyles, type SemanticTone } from './toneStyles';
 
-type Variant = 'error' | 'success' | 'warning';
+export type AlertVariant = SemanticTone | 'error' | 'warn';
 
-interface AlertProps {
-  variant?: Variant;
+export interface AlertProps {
+  variant?: AlertVariant;
   children: ReactNode;
   className?: string;
   role?: 'alert' | 'status';
 }
 
-const variantStyles: Record<Variant, string> = {
-  error: 'bg-danger-500/10 text-danger-500 border-danger-500/20',
-  success: 'bg-success-500/10 text-success-500 border-success-500/20',
-  warning: 'bg-warning-50/10 text-warning-700 border-warning-300/20',
-};
-
+/** Shared tone surface; `error` remains as the historical danger alias. */
 export function Alert({ variant = 'error', children, className = '', role }: AlertProps) {
+  const resolved = normalizeTone(variant);
   return (
-    <div role={role} className={`p-3 border rounded-md text-sm ${variantStyles[variant]} ${className}`}>
+    <div
+      role={role}
+      data-tone={resolved}
+      className={`rounded-md border p-3 text-small ${toneSurfaceStyles[resolved]} ${className}`}
+    >
       {children}
     </div>
   );

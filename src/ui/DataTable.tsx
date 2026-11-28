@@ -115,7 +115,7 @@ export function DataTable<T>({
   );
 
   const normalizedColumns = useMemo(() => columns.map(normalizeColumn), [columns]);
-  const sourceRows = data ?? rows ?? [];
+  const sourceRows = useMemo(() => data ?? rows ?? [], [data, rows]);
   const getRowKey = (keyExtractor ?? rowKey ?? ((_item: T, index: number) => index)) as (
     item: T,
     index: number,

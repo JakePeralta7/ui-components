@@ -4,14 +4,33 @@ export interface PageHeaderProps {
   title?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Heading level; defaults to h2 because this is a section header. */
+  as?: 'h1' | 'h2' | 'h3';
+  className?: string;
+  id?: string;
 }
 
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
+/**
+ * Section header for use inside PageLayout. The page title itself belongs to
+ * PageLayout; `as="h1"` is available for standalone legacy screens.
+ */
+export function PageHeader({
+  title,
+  description,
+  actions,
+  as: Heading = 'h2',
+  className = '',
+  id,
+}: PageHeaderProps) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className={`flex items-center justify-between gap-4 ${className}`}>
       <div className="min-w-0">
-        {title ? <h1 className="text-xl font-semibold text-fg">{title}</h1> : null}
-        {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
+        {title ? (
+          <Heading id={id} className="text-section-title text-fg">
+            {title}
+          </Heading>
+        ) : null}
+        {description ? <p className="text-small text-fg-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </div>

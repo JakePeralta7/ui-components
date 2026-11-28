@@ -3,6 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
+  --font-sans: var(--font-sans-stack);
+
   --color-bg-app: hsl(var(--bg-app));
   --color-bg-surface: hsl(var(--bg-surface));
   --color-bg-muted: hsl(var(--bg-muted));
@@ -41,6 +43,57 @@
   --color-warning-800: hsl(var(--warning-800));
   --color-warning-900: hsl(var(--warning-900));
 
+  /* Typography scale. These produce text-page-title, text-section-title,
+     text-body, text-small and text-caption utilities. */
+  --text-page-title: var(--font-size-page-title);
+  --text-page-title--line-height: var(--line-height-page-title);
+  --text-page-title--font-weight: var(--font-weight-page-title);
+  --text-section-title: var(--font-size-section-title);
+  --text-section-title--line-height: var(--line-height-section-title);
+  --text-section-title--font-weight: var(--font-weight-section-title);
+  --text-body: var(--font-size-body);
+  --text-body--line-height: var(--line-height-body);
+  --text-body--font-weight: var(--font-weight-body);
+  --text-small: var(--font-size-small);
+  --text-small--line-height: var(--line-height-small);
+  --text-caption: var(--font-size-caption);
+  --text-caption--line-height: var(--line-height-caption);
+
+  /* Spacing/size: semantic names alongside Tailwind's numeric scale. */
+  --spacing-page-x: var(--space-6);
+  --spacing-card-sm: var(--space-4);
+  --spacing-card: var(--space-6);
+  --spacing-card-lg: var(--space-8);
+  --spacing-section: var(--space-8);
+  --spacing-control: var(--space-3);
+  --container-content: var(--size-content-max);
+  --container-content-wide: var(--size-content-wide-max);
+
+  /* Stacking, focus and surface interaction tokens. */
+  --z-index-base: var(--z-base);
+  --z-index-sticky: var(--z-sticky);
+  --z-index-dropdown: var(--z-dropdown);
+  --z-index-overlay: var(--z-overlay);
+  --z-index-modal: var(--z-modal);
+  --z-index-toast: var(--z-toast);
+  --z-index-tooltip: var(--z-tooltip);
+  --color-focus-ring: hsl(var(--focus-ring-color));
+  --color-scrollbar-track: hsl(var(--scrollbar-track));
+  --color-scrollbar-thumb: hsl(var(--scrollbar-thumb));
+  --color-selection: hsl(var(--selection-bg));
+  --color-overlay-scrim: hsl(var(--overlay-scrim));
+  --color-overlay-fg: hsl(var(--overlay-fg));
+
+  /* Semantic graph colors for raw-CSS consumers. */
+  --color-graph-node: hsl(var(--graph-node-bg));
+  --color-graph-node-border: hsl(var(--graph-node-border));
+  --color-graph-node-fg: hsl(var(--graph-node-fg));
+  --color-graph-edge: hsl(var(--graph-edge));
+  --color-graph-port: hsl(var(--graph-port));
+  --color-graph-brand-port: hsl(var(--graph-brand-port));
+  --color-graph-grid: hsl(var(--graph-grid));
+  --color-graph-selection: hsl(var(--graph-selection));
+
   --radius-sm: var(--token-radius-sm);
   --radius-md: var(--token-radius-md);
   --radius-lg: var(--token-radius-lg);
@@ -49,18 +102,102 @@
   --shadow-md: var(--token-shadow-md);
   --shadow-lg: var(--token-shadow-lg);
 
-  --animate-fade-in: fadeIn 0.2s ease-out;
-  --animate-slide-up: slideUp 0.3s ease-out;
+  --animate-fade-in: fadeIn var(--motion-base) ease-out;
+  --animate-slide-up: slideUp var(--motion-slow) ease-out;
 }
 
-/* Tailwind v4 has no --duration-* namespace, so register the shared
-   transition speeds as explicit utilities. */
+/* Tailwind v4 has no duration/z-index/scrollbar namespaces, so register the
+   shared values as explicit utilities. */
 @utility duration-fast {
   transition-duration: var(--motion-fast);
 }
 
 @utility duration-base {
   transition-duration: var(--motion-base);
+}
+
+@utility duration-slow {
+  transition-duration: var(--motion-slow);
+}
+
+@utility z-base {
+  z-index: var(--z-base);
+}
+
+@utility z-sticky {
+  z-index: var(--z-sticky);
+}
+
+@utility z-dropdown {
+  z-index: var(--z-dropdown);
+}
+
+@utility z-overlay {
+  z-index: var(--z-overlay);
+}
+
+@utility z-modal {
+  z-index: var(--z-modal);
+}
+
+@utility z-toast {
+  z-index: var(--z-toast);
+}
+
+@utility z-tooltip {
+  z-index: var(--z-tooltip);
+}
+
+/* Canonical focus treatment: add `focus-ring` instead of choosing a ring color. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid hsl(var(--focus-ring-color));
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--scrollbar-thumb)) hsl(var(--scrollbar-track));
+
+  &::-webkit-scrollbar {
+    width: var(--scrollbar-width);
+    height: var(--scrollbar-width);
+  }
+
+  &::-webkit-scrollbar-track {
+    background: hsl(var(--scrollbar-track));
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border: 2px solid hsl(var(--scrollbar-track));
+    border-radius: 9999px;
+    background: hsl(var(--scrollbar-thumb));
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--scrollbar-thumb-hover));
+  }
+}
+
+@utility top-palette {
+  top: 15vh;
+}
+
+@utility skip-link {
+  position: fixed;
+  left: var(--space-2);
+  top: var(--space-2);
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--token-radius-md);
+  background: hsl(var(--bg-surface));
+  color: hsl(var(--fg-default));
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: translateY(0);
+  }
 }
 
 @keyframes fadeIn {
@@ -89,6 +226,50 @@ body,
   height: 100%;
 }
 
+html {
+  font-size: 16px;
+}
+
 body {
-  @apply bg-bg-app text-fg antialiased;
+  margin: 0;
+  background: hsl(var(--bg-app));
+  color: hsl(var(--fg-default));
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: hsl(var(--selection-bg));
+  color: hsl(var(--selection-fg));
+}
+
+/* Every interactive element gets the same ring, even outside shared primitives. */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: var(--focus-ring-width) solid hsl(var(--focus-ring-color));
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto;
+    transition-duration: var(--motion-reduced);
+    animation-duration: var(--motion-reduced);
+    animation-delay: var(--motion-reduced);
+    animation-iteration-count: 1;
+  }
+
+  /* Unlayered rules win over layered Tailwind/tw-animate utilities without
+     escalating the cascade. */
+  .animate-spin,
+  .animate-pulse,
+  .animate-in,
+  .animate-out,
+  .animate-fade-in,
+  .animate-slide-up {
+    animation: none;
+  }
 }

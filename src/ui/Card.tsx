@@ -11,9 +11,9 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 
 const paddingStyles: Record<Padding, string> = {
   none: '',
-  sm: 'p-4',
-  md: 'p-6',
-  lg: 'p-8',
+  sm: 'p-card-sm',
+  md: 'p-card',
+  lg: 'p-card-lg',
 };
 
 const variantStyles: Record<Variant, string> = {
@@ -58,10 +58,10 @@ export function CardHeader({
   ...props
 }: CardSectionProps) {
   return (
-    <div {...props} className={`flex items-start justify-between gap-4 border-b border-border p-6 ${className}`}>
+    <div {...props} className={`flex items-start justify-between gap-4 border-b border-border p-card ${className}`}>
       <div className="min-w-0">
-        {title ? <h2 className="text-base font-semibold text-fg">{title}</h2> : null}
-        {description ? <p className="mt-0.5 text-sm text-fg-muted">{description}</p> : null}
+        {title ? <h2 className="text-section-title text-fg">{title}</h2> : null}
+        {description ? <p className="mt-0.5 text-small text-fg-muted">{description}</p> : null}
         {children}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
@@ -71,7 +71,7 @@ export function CardHeader({
 
 export function CardBody({ className = '', children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...props} className={`p-6 pt-0 ${className}`}>
+    <div {...props} className={`p-card pt-0 ${className}`}>
       {children}
     </div>
   );
@@ -79,7 +79,7 @@ export function CardBody({ className = '', children, ...props }: HTMLAttributes<
 
 export function CardFooter({ className = '', children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...props} className={`flex items-center p-6 pt-0 ${className}`}>
+    <div {...props} className={`flex items-center p-card pt-0 ${className}`}>
       {children}
     </div>
   );

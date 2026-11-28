@@ -71,9 +71,13 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/50" onClick={() => onOpenChange(false)} />
       <div
-        className="fixed left-1/2 top-[15vh] z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-lg border border-border bg-bg-surface shadow-lg focus:outline-none"
+        className="fixed inset-0 z-dropdown bg-overlay-scrim/60"
+        onClick={() => onOpenChange(false)}
+        aria-hidden="true"
+      />
+      <div
+        className="fixed left-1/2 top-palette z-modal w-11/12 max-w-xl -translate-x-1/2 rounded-lg border border-border bg-bg-surface shadow-lg focus:outline-none"
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
@@ -89,7 +93,7 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
             }}
             onKeyDown={handleKeyDown}
             placeholder="Go to..."
-            className="h-12 w-full border-none bg-transparent text-fg placeholder:text-fg-subtle focus-visible:outline-none focus-visible:ring-0"
+            className="h-12 w-full border-none bg-transparent text-fg placeholder:text-fg-subtle focus-ring"
           />
         </div>
 

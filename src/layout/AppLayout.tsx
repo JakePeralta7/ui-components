@@ -1,7 +1,6 @@
 import { ChevronRight } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { useCallback, useEffect, useState } from 'react';
-import { useUiRouter } from '../router';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useUiNavigate, useUiPathname, useUiRouter } from '../router';
 import { CommandPalette, type PaletteItem } from '../ui/CommandPalette';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { Nav, type NavFooterLink, type NavItem } from './Nav';
@@ -26,6 +25,8 @@ export interface AppLayoutProps {
   onNavigate?: (to: string) => void;
   /** Optional slot rendered above the routed page content. */
   header?: ReactNode;
+  /** Scroll the `<main>` container to the top when the pathname changes. Default: true. */
+  resetScrollOnNavigate?: boolean;
 }
 
 export function AppLayout({
@@ -45,11 +46,17 @@ export function AppLayout({
   currentPath,
   onNavigate,
   header,
+  resetScrollOnNavigate = true,
 }: AppLayoutProps) {
   const router = useUiRouter();
-  const pathname = currentPath ?? router.usePathname();
-  const navigate = onNavigate ?? router.navigate;
+  const adapterPathname = useUiPathname();
+  const adapterNavigate = useUiNavigate();
+  // Both hooks above are always called; the props only override their values.
+  const pathname = currentPath ?? adapterPathname;
+  const navigate = onNavigate ?? adapterNavigate;
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const previousPathRef = useRef(pathname);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -68,6 +75,16 @@ export function AppLayout({
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
+
+  useEffect(() => {
+    if (!resetScrollOnNavigate || previousPathRef.current === pathname) return;
+    previousPathRef.current = pathname;
+    const main = mainRef.current;
+    if (!main) return;
+    if (typeof main.scrollTo === 'function') main.scrollTo({ top: 0, left: 0 });
+    main.scrollTop = 0;
+    main.scrollLeft = 0;
+  }, [pathname, resetScrollOnNavigate]);
 
   const handleNavigate = useCallback(
     (to: string) => {
@@ -93,6 +110,9 @@ export function AppLayout({
 
   return (
     <div className="flex h-screen bg-bg-app">
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
       {hideNav ? null : (
         <Nav
           items={items}
@@ -105,10 +125,15 @@ export function AppLayout({
           footerLinks={footerLinks}
           storageKey={storageKey}
           pathname={pathname}
-          onNavigate={onNavigate}
+          onNavigate={handleNavigate}
+          linkComponent={router.Link}
         />
       )}
-      <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+      <main
+        ref={mainRef}
+        id="main-content"
+        className="scrollbar-thin flex min-w-0 flex-1 flex-col overflow-y-auto"
+      >
         {header}
         <ErrorBoundary>{children}</ErrorBoundary>
       </main>

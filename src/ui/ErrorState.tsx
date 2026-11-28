@@ -61,15 +61,27 @@ export function formatApiError(error: unknown): FormattedApiError {
   return { message, detail };
 }
 
+export type ErrorFormatter = (error: unknown) => string | FormattedApiError;
+
 export interface ErrorStateProps {
   error: unknown | string;
   title?: string;
   onRetry?: () => void;
   className?: string;
+  /** App-specific formatter; may return a message or a { message, detail } pair. */
+  formatError?: ErrorFormatter;
 }
 
-export function ErrorState({ error, title, onRetry, className = '' }: ErrorStateProps) {
-  const { message, detail } = formatApiError(error);
+function applyFormatter(error: unknown, formatter: ErrorFormatter | undefined): FormattedApiError {
+  if (!formatter) return formatApiError(error);
+  const result = formatter(error);
+  if (typeof result === 'string') return { message: result };
+  if (result && typeof result.message === 'string') return result;
+  return formatApiError(error);
+}
+
+export function ErrorState({ error, title, onRetry, className = '', formatError }: ErrorStateProps) {
+  const { message, detail } = applyFormatter(error, formatError);
   return (
     <Alert variant="error" role="alert" className={className}>
       <div className="flex flex-col items-start gap-2">

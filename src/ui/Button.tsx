@@ -2,7 +2,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { Loader2 } from 'lucide-react';
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline';
+export type ButtonVariant = 'primary' | 'secondary' | 'brand' | 'danger' | 'ghost' | 'outline';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'icon';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -27,6 +27,9 @@ const variantStyles: Record<ButtonVariant, string> = {
     'bg-accent-500 text-accent-fg hover:bg-accent-600 border border-transparent shadow-sm hover:shadow-md disabled:opacity-50',
   secondary:
     'bg-bg-surface text-fg border border-border hover:bg-bg-muted shadow-sm hover:shadow-md disabled:opacity-50',
+  /** Branded app actions; derives from --accent-* so apps need no ! overrides. */
+  brand:
+    'bg-accent-600 text-accent-fg border border-accent-700 shadow-sm hover:bg-accent-500 hover:border-accent-600 disabled:opacity-50',
   danger:
     'bg-danger-500 text-danger-fg hover:bg-danger-500/90 border border-transparent shadow-sm hover:shadow-md disabled:opacity-50',
   ghost: 'bg-transparent text-fg-muted hover:bg-bg-muted hover:text-fg disabled:opacity-50',
@@ -49,8 +52,7 @@ export function buttonVariants({
 }: ButtonVariantsOptions = {}) {
   return [
     'inline-flex items-center justify-center gap-2 font-medium transition-colors duration-fast',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus',
-    'focus-visible:ring-offset-2 focus-visible:ring-offset-bg-app',
+    'focus-ring',
     variantStyles[variant],
     sizeStyles[size],
     className,
@@ -84,6 +86,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       <Slot
         ref={ref as Ref<HTMLElement>}
         className={classes}
+        data-variant={variant}
         aria-disabled={isDisabled || undefined}
         {...props}
       >
@@ -93,7 +96,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   }
 
   return (
-    <button ref={ref} disabled={isDisabled} className={classes} {...props}>
+    <button ref={ref} disabled={isDisabled} data-variant={variant} className={classes} {...props}>
       {startIcon ? <span className="shrink-0">{startIcon}</span> : null}
       {loading ? (
         <Loader2 size={size === 'xs' ? 12 : 16} className="animate-spin" />

@@ -1,14 +1,16 @@
 # UI Components
 
-Shared React UI primitives, app layouts, and design tokens for personal projects. Components are distributed as **source code via a Git submodule** (like shadcn/ui's "open code" model): the consuming app compiles them with its own Vite/Tailwind setup, so there is no package build or bundle to keep in sync.
+Shared React UI primitives, app layouts, and design tokens for the ui-components product family. Components are distributed as **source code via a Git submodule** (like shadcn/ui's "open code" model): the consuming app compiles them with its own Vite/Tailwind setup, so there is no package build or bundle to keep in sync.
+
+The shared system is identical across apps: **16px roomy typography**, the same page chrome, states, overlays, toasts, navigation, focus rings and themes. Each app keeps its own brand mark and product name and may override **only** `--accent-*` colors.
 
 ## Requirements
 
-- React 19, React DOM 19, `lucide-react`, and Radix UI (`@radix-ui/react-dialog`, `@radix-ui/react-slot`, `@radix-ui/react-switch`) as peer dependencies.
+- React 19, React DOM 19, `lucide-react`, and Radix UI (`@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-slot`, `@radix-ui/react-switch`) as peer dependencies.
 - `react-router-dom` is an **optional** peer: only needed if you use the react-router adapter.
 - `sonner` is an **optional** peer: only needed for `@ui/adapters/sonner`.
 - Tailwind CSS v4 with `@tailwindcss/vite` and `tw-animate-css`.
-- Node 20+ for Storybook.
+- Node 20+ for Storybook and the guardrail scripts.
 
 ## Consuming from another project
 
@@ -30,7 +32,7 @@ resolve: { alias: { '@ui': path.resolve(__dirname, './web/ui-components/src') } 
 "baseUrl": "."
 ```
 
-Import the styles from the app's global stylesheet, and explicitly register the shared source directory so Tailwind generates the utility classes used by the components:
+Import the shared styles in the app's global stylesheet. These **four imports are the contract** and must stay in this order; `@source` lets Tailwind see utilities used inside the submodule:
 
 ```css
 @import 'tailwindcss';
@@ -41,17 +43,25 @@ Import the styles from the app's global stylesheet, and explicitly register the 
 @source '../ui-components/src';
 ```
 
+`tokens.css` defines raw custom properties (HSL channels plus explicit px/rem scales); `theme.css` maps them with `@theme inline`, defines `text-page-title`/`text-section-title`/`text-body`/`text-small`/`text-caption`, `focus-ring`, `scrollbar-thin`, `skip-link`, semantic z-index helpers, selection and reduced-motion rules. The base `html` font size is 16px and `body` uses the shared `--font-sans` system stack.
+
 Then import components:
 
 ```tsx
 import { AppLayout, Badge, Button, PageLayout } from '@ui';
 ```
 
-`Nav`/`AppLayout` take `items`, `brand`, `title`, `subtitle`, `user`, `onLogout`, and `storageKey` as props; keep app-specific links, logos, and auth state in the app. `CommandPalette` already receives `onNavigate`.
+`Nav`/`AppLayout` take `items`, `brand`, `title`, `subtitle`, `user`, `onLogout`, and `storageKey` as props; keep app-specific links, logos, and auth state in the app. `CommandPalette` receives `onNavigate` automatically from `AppLayout`.
 
-## Router adapter
+### Skip link and focus
 
-Shared layouts are router-agnostic. Without an adapter they render as plain `<a href>` links and use `window.location` for navigation (`plainRouterAdapter`), so they never crash. Install an adapter once near the app root:
+`AppLayout` renders a `.skip-link` target (`#main-content`) and every interactive element receives the canonical focus ring from `@utility focus-ring`. When adding a custom control, add the `focus-ring` class instead of choosing a ring color.
+
+## Router and navigation
+
+Shared layouts are router-agnostic. Without an adapter they render plain `<a href>` links and use `window.location` for navigation (`plainRouterAdapter`); in development this logs `PLAIN_ROUTER_WARNING`, telling you to install `ReactRouterUiProvider`. Plain mode remains functional for non-SPA use, and the warning is dev-only.
+
+Install an adapter once near the app root:
 
 ```tsx
 import { UiRouterProvider } from '@ui';
@@ -69,7 +79,9 @@ export function Root() {
 }
 ```
 
-`react-router-dom` is optional and is never imported by the main `@ui` barrel. For TanStack Router, inject an adapter built with its `createLink`:
+`ReactRouterUiProvider` calls `useLocation`/`useNavigate` in the provider component and passes the pathname as provider state. Its adapter exposes only a deprecated plain `usePathname` closure and a **stable** `navigate` callback backed by a ref; navigating no longer churns context consumers. `useUiPathname()` and `useUiNavigate()` always call a hook, so there are no conditional hook calls in `AppLayout` or `Nav`.
+
+Other routers should supply the pathname as state rather than hiding a hook in the adapter:
 
 ```tsx
 import { createLink, useLocation, useNavigate } from '@tanstack/react-router';
@@ -80,24 +92,121 @@ const TanStackLink = createLink(function Link({ to, children, ...rest }) {
 });
 
 export function UiRouterBridge({ children }: { children: React.ReactNode }) {
+  const pathname = useLocation().pathname;
   const navigate = useNavigate();
   const adapter: RouterAdapter = {
     Link: TanStackLink as RouterLinkComponent,
-    usePathname: () => useLocation().pathname,
     navigate: (to) => navigate({ to }), // match your route-tree typing
   };
-  return <UiRouterProvider adapter={adapter}>{children}</UiRouterProvider>;
+  return (
+    <UiRouterProvider adapter={adapter} pathname={pathname}>
+      {children}
+    </UiRouterProvider>
+  );
 }
 ```
 
-`AppLayout` also accepts `currentPath` and `onNavigate`; `Nav` accepts `pathname`, `onNavigate`, `linkComponent`, and `renderLink` when a provider is not convenient.
+`AppLayout` still accepts `currentPath` and `onNavigate`; `Nav` still accepts `pathname`, `onNavigate`, `linkComponent`, and `renderLink`. These props override the provider values. Sidebar links and command-palette results use the **same** navigation callback (`onNavigate` when supplied, otherwise `adapter.navigate`), and internal links such as `StatCard` use the adapter `Link`. Footer links remain raw `<a>` elements because they are external.
+
+`AppLayout` accepts `resetScrollOnNavigate?: boolean` (**default `true`**) and resets the `<main>` scroll container when the resolved pathname changes. The `<main>` uses the shared `.scrollbar-thin` styling. Set the prop to `false` only for screens that intentionally preserve scroll position across route changes.
+
+Import `ReactRouterUiProvider` from `@ui/adapters/react-router` and the optional Toaster from `@ui/adapters/sonner` to avoid pulling optional peers into apps that do not use them. `@ui/adapters` re-exports both adapters for convenience; importing that barrel does load both peer modules.
+
+## Theme and toasts
+
+Add this pre-paint script in `index.html` **before** stylesheets/app JS so the correct theme is applied without a flash:
+
+```html
+<script>
+  (function () {
+    try {
+      var k = 'ui-components:theme';
+      var s = localStorage.getItem(k);
+      var m = s === 'light' || s === 'dark' || s === 'system' ? s : 'system';
+      var d = m === 'dark' || (m === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', d);
+    } catch (e) {
+      document.documentElement.classList.toggle('dark', false);
+    }
+  })();
+</script>
+```
+
+The equivalent generated script is exported as `THEME_INIT_SCRIPT`; `themeInitScript({ storageKey, defaultTheme })` produces a variant for a different key/default. Keep the inline snippet and hook options in sync.
+
+- `useTheme({ storageKey, defaultTheme })` returns `{ theme, resolvedTheme, isDark, setTheme, toggleTheme }`, keeps `.dark` on `<html>` in sync, follows `system` changes and other tabs.
+- `useIsDark(options)` is the lightweight read used by theme-aware wrappers.
+- `@ui/adapters/sonner` exports the existing `Toaster` (now class-aware by default; an explicit `theme` prop still wins) and `ThemedToaster`, which follows `.dark`/`useIsDark`.
+
+Example theme toggle:
+
+```tsx
+import { Button, useTheme } from '@ui';
+import { Toaster } from '@ui/adapters/sonner';
+
+function ThemeButton() {
+  const { isDark, toggleTheme } = useTheme();
+  return <Button variant="secondary" onClick={toggleTheme}>{isDark ? 'Light' : 'Dark'}</Button>;
+}
+```
+
+### Accent override contract (important)
+
+Apps may override **only** `--accent-50`, `--accent-100`, `--accent-500`, `--accent-600`, `--accent-700` and `--accent-fg`, in both light and dark. All other tokens, component styles, layout and typography come from the library. Keep the app's brand mark and product name; do not add `!important`, `!` utility prefixes, raw hex colors or local look-alike tokens.
+
+```css
+/* web/src/accent.css — imported after the four shared imports */
+:root,
+.light {
+  --accent-50: 45 100% 96%;
+  --accent-100: 48 96% 88%;
+  --accent-500: 45 93% 50%;
+  --accent-600: 32 90% 42%;
+  --accent-700: 26 80% 32%;
+  --accent-fg: 222 25% 12%;
+}
+
+.dark {
+  --accent-50: 32 60% 14%;
+  --accent-100: 35 70% 22%;
+  --accent-500: 45 95% 58%;
+  --accent-600: 45 95% 64%;
+  --accent-700: 48 95% 72%;
+  --accent-fg: 222 25% 8%;
+}
+```
+
+`Button variant="brand"`, `Badge variant="info"`, focus rings, selection, graph brand ports and menu highlights all derive from these accent tokens, so branded actions need no local overrides.
+
+## Page chrome
+
+- Use **one `PageLayout` per screen**: it is the single shell with a bordered header, `p-6 lg:p-8` padding, `max-w-7xl` default (`maxWidth="xl"` uses `max-w-screen-2xl` for wide tables) and a 24px/600 `h1` via `text-page-title`.
+- Use `PageHeader` **only for sections inside a PageLayout**. It renders an 18px/600 heading via `text-section-title`; existing `title`/`description`/`actions` props still work, with optional `as`, `id` and `className`.
+- `Breadcrumbs` is optional (`<Breadcrumbs items={[{ label: 'Settings', to: '/settings' }, { label: 'Sources' }]} />`) and can be passed to `PageLayout` via `breadcrumbs`. Internal `to` entries use the adapter; external `href` entries stay raw anchors.
+
+Nesting multiple `PageLayout`s or building an ad-hoc page header recreates the drift this contract removes.
+
+## Components
+
+New APIs are additive; all pre-existing props and aliases still work.
+
+- **Menu / MenuItem**: Radix-backed dropdown (`Menu`, `MenuTrigger`, `MenuContent`, `MenuItem`, `MenuLabel`, `MenuSeparator`, `MenuShortcut`, `MenuGroup`) with roving focus, typeahead, Escape and focus restore. `MenuItem variant="danger"` (or the deprecated `destructive` boolean) uses danger tokens. Keyboard behavior is provided by Radix.
+- **Combobox / MultiSelect**: searchable listbox with `multiple`, `value`, `onChange`, arrow/Home/End/Enter/Escape handling, disabled options and removable chips. Suitable for Ampy3-style target selectors.
+- **Button**: new `variant="brand"` derives from `--accent-*` and exposes `data-variant` for styling hooks.
+- **ErrorState**: optional `formatError(error)` may return a string or `{ message, detail }`; `ApiErrorView` alias remains.
+- **CopyButton**: always keyboard-visible, announces `Copied to clipboard` / `Copy failed` in an `aria-live` region, falls back to a selection copy, and clears its timer on unmount.
+- **Tabs**: `role="tablist"`/`role="tab"`, `aria-selected`, roving `tabIndex`, arrow/Home/End keys, plus `variant="segmented"`. Panels can use the generated `id={`${generatedId}-panel-${tab.id}`}` convention.
+- **Badge / Alert**: shared tone vocabulary (`neutral`, `info`, `success`, `warning`, `danger`) from `toneStyles`; `error` and `warn` remain aliases. `Card` padding uses the 16/24/32px spacing tokens (`p-card-sm`, `p-card`, `p-card-lg`).
+- **Graph helpers**: `GRAPH_GEOMETRY` (node, port, grid and zoom constants), `GRAPH_TOKEN_NAMES`, `graphSemanticTokenName`, `graphSemanticColor` and `graphBrandPortColor`. `graphColor`/`graphTokenValue` are unchanged.
+- **Router helpers**: `useUiPathname`, `useUiNavigate`, `useUiRouterHasProvider`, `PLAIN_ROUTER_WARNING`; `RouterAdapter.usePathname` is deprecated but still supported.
+
+Flows mode switches, local pills/tables/dropdowns and hardcoded dark toasts should migrate to these shared primitives (see the app migration plan).
 
 ## Shared helpers
 
 - `cn(...)` — one class-name joiner used by every primitive.
 - `statusTone(status, overrides?)` / `DEFAULT_STATUS_TONES` — the canonical status-to-badge-tone map. Replace app-local status maps with `StatusBadge` and pass `toneMap` only for genuine domain exceptions.
 - `graphColor(name, fallback)` / `graphTokenValue(name, fallback)` — read shared tokens as raw CSS values for ReactFlow, Cytoscape, or Monaco.
-- `@ui/adapters/sonner` — optional `Toaster` wrapper so apps that already use sonner get the same toast defaults.
 
 ## Updating consumers
 
@@ -113,28 +222,30 @@ git commit -m "chore: update ui-components"
 
 Clones need `git clone --recurse-submodules`; CI should use `actions/checkout` with `submodules: true`. Docker builds must run from a checkout where the submodule has been populated.
 
-## Development
+## Development and guardrails
 
 ```sh
 npm install
 npm run typecheck
 npm test                 # Vitest + Testing Library
-npm run check:tokens     # scan this repo's src for legacy/undefined tokens
+npm run check:tokens     # raw colors, escapes, arbitrary layout, undefined tokens
+npm run lint             # ESLint react-hooks/rules-of-hooks + exhaustive-deps
 npm run storybook        # http://localhost:6006
 npm run build-storybook
 ```
 
-Consuming apps can run the same token guardrail against their own source:
+`npm run check:tokens` also runs against consuming repos:
 
 ```sh
 node web/ui-components/scripts/check-tokens.mjs web/src
+node web/ui-components/scripts/check-tokens.mjs web/src web/app
 ```
 
-Stories are colocated with components (`*.stories.tsx`) and written in CSF3. Use the toolbar theme switcher to preview light and dark tokens.
+It flags undefined `var(--*)`, legacy token names, raw hex/HSL/RGB or `var()` color utilities, `text-white`/`bg-black`/`text-black`/`bg-white`, `!important` and Tailwind `!` prefixes, arbitrary `z-*`/spacing/top/inset utilities, inline animation/timing, non-semantic ring colors, and any shared token redefined outside the library (only `--accent-*` overrides are allowed). Intentional brand assets can opt out with a line-scoped pragma (same line or line above):
 
-## Design tokens
+```tsx
+// ui-token-allow: raw-color, arbitrary-color
+const brandMark = <span className="text-[#f5c518]">Plex</span>;
+```
 
-- `src/styles/tokens.css` — raw CSS custom properties (HSL channels) for `:root`, `.light`, and `.dark`.
-- `src/styles/theme.css` — Tailwind v4 `@theme inline` mapping, the `.dark` variant, keyframes, and base styles.
-
-Consumers should not redefine these tokens locally. Override a token by redefining its CSS variable after the shared import if an app needs a different accent.
+Prefer the accent override contract over an allowlist. CI runs typecheck, tests, token check, lint and the Storybook build. Stories are colocated (`*.stories.tsx`, CSF3); the toolbar theme switcher previews light and dark tokens. Full visual-regression snapshots are a documented follow-up, not a dependency in this release.

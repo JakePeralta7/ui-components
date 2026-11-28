@@ -37,7 +37,7 @@ export function Dialog({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={OVERLAY_BACKDROP_CLASS} />
         <DialogPrimitive.Content
-          className={`fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] ${maxWidth} -translate-x-1/2 -translate-y-1/2`}
+          className={`fixed left-1/2 top-1/2 z-modal w-11/12 ${maxWidth} -translate-x-1/2 -translate-y-1/2`}
         >
           <Card padding="none" className={`shadow-lg ${className}`}>
             <div className={OVERLAY_HEADER_CLASS}>

@@ -17,7 +17,14 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import { useUiRouter, type RouterLinkComponent, type RouterLinkProps } from '../router';
+import {
+  useUiNavigate,
+  useUiPathname,
+  useUiRouter,
+  useUiRouterHasProvider,
+  type RouterLinkComponent,
+  type RouterLinkProps,
+} from '../router';
 
 type NavIcon = LucideIcon | ComponentType<{ className?: string; size?: number }>;
 
@@ -120,7 +127,12 @@ export function Nav({
   renderLink,
 }: NavProps) {
   const router = useUiRouter();
-  const currentPath = pathname ?? router.usePathname();
+  const adapterPathname = useUiPathname();
+  const adapterNavigate = useUiNavigate();
+  const hasProvider = useUiRouterHasProvider();
+  // The hooks above are unconditional; props override their returned values.
+  const currentPath = pathname ?? adapterPathname;
+  const navigate = onNavigate ?? adapterNavigate;
   const LinkComponent = linkComponent ?? router.Link;
   const { collapsed, toggleCollapsed, mobileOpen, setMobileOpen, closeMobile } =
     useNavState(storageKey);
@@ -134,12 +146,21 @@ export function Nav({
   const handleLinkClick = useCallback(
     (to: string, event: MouseEvent<HTMLAnchorElement>) => {
       closeMobile();
-      if (onNavigate) {
-        event.preventDefault();
-        onNavigate(to);
-      }
+      // Preserve normal anchor semantics for external URLs, modified clicks and
+      // custom link components installed without a UI router provider.
+      const external = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(to);
+      const opensNewTarget = ['_blank', '_self', '_parent', '_top'].includes(
+        event.currentTarget.target,
+      );
+      const modified =
+        event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+      const routeThroughAdapter = hasProvider || !linkComponent || Boolean(onNavigate);
+      if (external || opensNewTarget || modified || event.defaultPrevented || !routeThroughAdapter)
+        return;
+      event.preventDefault();
+      navigate(to);
     },
-    [closeMobile, onNavigate],
+    [closeMobile, hasProvider, linkComponent, navigate, onNavigate],
   );
 
   const linkProps = (
@@ -165,7 +186,7 @@ export function Nav({
       'flex items-center gap-3 rounded-md px-3 py-2 transition-colors duration-fast',
       'text-fg-muted hover:bg-bg-muted hover:text-fg',
       active && 'bg-accent-50 text-accent-700',
-      'focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none',
+      'focus-ring',
     ]
       .filter(Boolean)
       .join(' ');
@@ -290,7 +311,7 @@ export function Nav({
                 'flex items-center justify-center gap-2 rounded-md px-3 py-2 text-fg-subtle',
                 'transition-colors duration-fast hover:text-fg',
                 collapsed ? 'hover:bg-bg-muted' : 'bg-bg-muted hover:bg-bg-surface',
-                'focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none',
+                'focus-ring',
               ].join(' ')}
             >
               {link.icon ? <span className="shrink-0">{link.icon}</span> : null}
@@ -322,7 +343,7 @@ export function Nav({
   return (
     <>
       <button
-        className="fixed left-3 top-3 z-50 rounded-lg bg-bg-surface p-2 text-fg-muted shadow-sm focus:outline-none focus:ring-2 focus:ring-border-focus sm:hidden"
+        className="focus-ring fixed left-3 top-3 z-toast rounded-lg bg-bg-surface p-2 text-fg-muted shadow-sm sm:hidden"
         onClick={() => setMobileOpen((open) => !open)}
         aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
         aria-expanded={mobileOpen}
@@ -331,8 +352,12 @@ export function Nav({
       </button>
 
       {mobileOpen ? (
-        <div className="fixed inset-0 z-40 sm:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={closeMobile} />
+        <div className="fixed inset-0 z-dropdown sm:hidden">
+          <div
+            className="absolute inset-0 bg-overlay-scrim/60"
+            onClick={closeMobile}
+            aria-hidden="true"
+          />
           <nav
             className="relative flex h-full w-60 flex-col border-r border-border bg-bg-surface"
             aria-label="Mobile navigation"

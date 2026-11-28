@@ -66,7 +66,7 @@ export function StatCard({
       {to && !loading && error == null ? (
         <Link
           to={to}
-          className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+          className="focus-ring block rounded-md"
         >
           {content}
         </Link>

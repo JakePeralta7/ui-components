@@ -1,15 +1,16 @@
 /** Shared visual language for every dialog, modal and slideover. */
-export const OVERLAY_BACKDROP_CLASS = 'fixed inset-0 z-50 bg-black/50 backdrop-blur-sm';
+export const OVERLAY_BACKDROP_CLASS =
+  'fixed inset-0 z-overlay bg-overlay-scrim/60 text-overlay-fg backdrop-blur-sm';
 export const OVERLAY_HEADER_CLASS =
   'flex items-start justify-between gap-4 border-b border-border px-5 py-4';
 export const OVERLAY_TITLE_CLASS = 'text-base font-semibold text-fg';
-export const OVERLAY_DESCRIPTION_CLASS = 'mt-0.5 text-sm text-fg-muted';
-export const OVERLAY_BODY_CLASS = 'max-h-[65vh] overflow-y-auto px-5 py-4';
+export const OVERLAY_DESCRIPTION_CLASS = 'mt-0.5 text-small text-fg-muted';
+export const OVERLAY_BODY_CLASS = 'scrollbar-thin max-h-2/3 overflow-y-auto px-5 py-4';
 export const OVERLAY_FOOTER_CLASS =
   'flex items-center justify-end gap-2 border-t border-border px-5 py-3';
 
 export const OVERLAY_PANEL_CLASS =
-  'w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-lg bg-bg-surface shadow-lg flex flex-col';
+  'flex w-11/12 max-w-lg flex-col overflow-hidden rounded-lg bg-bg-surface shadow-lg';
 
 const sizeStyles = {
   sm: 'max-w-md',

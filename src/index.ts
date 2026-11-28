@@ -1,5 +1,19 @@
-export { Alert } from './ui/Alert';
+export { Alert, type AlertProps, type AlertVariant } from './ui/Alert';
 export { Badge, type BadgeTone, type BadgeVariant } from './ui/Badge';
+export {
+  Breadcrumbs,
+  type BreadcrumbItem,
+  type BreadcrumbsProps,
+} from './ui/Breadcrumbs';
+export {
+  Combobox,
+  MultiSelect,
+  type ComboboxOption,
+  type ComboboxProps,
+  type MultiComboboxProps,
+  type MultiSelectProps,
+  type SingleComboboxProps,
+} from './ui/Combobox';
 export {
   Button,
   buttonVariants,
@@ -21,7 +35,7 @@ export {
   type PaletteItem,
 } from './ui/CommandPalette';
 export { ConfirmDialog, type ConfirmDialogProps } from './ui/ConfirmDialog';
-export { CopyButton } from './ui/CopyButton';
+export { CopyButton, type CopyButtonProps } from './ui/CopyButton';
 export {
   DataTable,
   type Column,
@@ -34,6 +48,7 @@ export {
   ConflictPanel,
   ErrorState,
   formatApiError,
+  type ErrorFormatter,
   type ErrorStateProps,
   type FormattedApiError,
 } from './ui/ErrorState';
@@ -69,10 +84,46 @@ export {
   type LoadingSpinnerProps,
 } from './ui/LoadingSpinner';
 export { cn } from './lib/cn';
-export { graphColor, graphTokenValue } from './lib/graphTokens';
+export {
+  GRAPH_GEOMETRY,
+  GRAPH_TOKEN_NAMES,
+  graphBrandPortColor,
+  graphColor,
+  graphSemanticColor,
+  graphSemanticTokenName,
+  graphTokenValue,
+  type GraphSemanticToken,
+} from './lib/graphTokens';
+export {
+  useIsDark,
+  useTheme,
+  type ResolvedTheme,
+  type UseThemeResult,
+} from './hooks/useTheme';
+export {
+  DEFAULT_THEME_STORAGE_KEY,
+  THEME_INIT_SCRIPT,
+  themeInitScript,
+  type ThemeInitOptions,
+  type ThemePreference,
+} from './theme-init';
+export {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuItem,
+  MenuLabel,
+  MenuPortal,
+  MenuSeparator,
+  MenuShortcut,
+  MenuTrigger,
+  type MenuContentProps,
+  type MenuItemProps,
+} from './ui/Menu';
 export { Modal, type ModalProps } from './ui/Modal';
 export { Overlay, type OverlayProps } from './ui/Overlay';
 export { PageHeader, type PageHeaderProps } from './ui/PageHeader';
+export { normalizeTone, SEMANTIC_TONES, type SemanticTone } from './ui/toneStyles';
 export { SectionCard } from './ui/SectionCard';
 export { Skeleton } from './ui/Skeleton';
 export { Slideover, type SlideoverProps } from './ui/Slideover';
@@ -86,7 +137,7 @@ export {
   type RevisionBadgeProps,
 } from './ui/StatusBadge';
 export { Switch, type SwitchProps } from './ui/Switch';
-export { Tabs, type Tab } from './ui/Tabs';
+export { Tabs, type Tab, type TabsProps, type TabsVariant } from './ui/Tabs';
 export { Tooltip } from './ui/Tooltip';
 export { UpdateTimestamp } from './ui/UpdateTimestamp';
 
@@ -104,9 +155,13 @@ export {
 export { PageLayout, type PageLayoutProps } from './layout/PageLayout';
 
 export {
+  PLAIN_ROUTER_WARNING,
   UiRouterProvider,
   plainRouterAdapter,
+  useUiNavigate,
+  useUiPathname,
   useUiRouter,
+  useUiRouterHasProvider,
   type RouterAdapter,
   type RouterLinkComponent,
   type RouterLinkProps,

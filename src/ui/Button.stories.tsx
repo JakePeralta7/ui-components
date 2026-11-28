@@ -7,8 +7,11 @@ const meta = {
   component: Button,
   args: { children: 'Save changes' },
   argTypes: {
-    variant: { control: 'inline-radio', options: ['primary', 'secondary', 'danger', 'ghost'] },
-    size: { control: 'inline-radio', options: ['xs', 'sm', 'md'] },
+    variant: {
+      control: 'inline-radio',
+      options: ['primary', 'secondary', 'brand', 'danger', 'ghost', 'outline'],
+    },
+    size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'icon'] },
   },
 } satisfies Meta<typeof Button>;
 
@@ -17,6 +20,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Primary: Story = {};
 export const Secondary: Story = { args: { variant: 'secondary' } };
+/** Uses --accent-* only; no app `!` overrides required. */
+export const Brand: Story = { args: { variant: 'brand' } };
 export const Danger: Story = { args: { variant: 'danger' } };
 export const Ghost: Story = { args: { variant: 'ghost' } };
 export const Loading: Story = { args: { loading: true } };

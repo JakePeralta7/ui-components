@@ -21,7 +21,7 @@ export function LoadingSpinner({ fullPage = false, text, label }: LoadingSpinner
   }
 
   return (
-    <div className="flex items-center justify-center h-full min-h-[200px]" role="status" aria-busy="true">
+    <div className="flex h-full min-h-50 items-center justify-center" role="status" aria-busy="true">
       <div className="flex items-center gap-3">
         <Loader2 size={16} className="animate-spin text-fg-muted" />
         {message ? <p className="text-sm text-fg-muted">{message}</p> : null}

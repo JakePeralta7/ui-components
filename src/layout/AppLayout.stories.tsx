@@ -30,7 +30,7 @@ const meta = {
     (Story, context) => (
       <MemoryRouter initialEntries={[String(context.parameters.initialEntry ?? '/')]}>
         <ReactRouterUiProvider>
-          <div className="h-[640px] bg-bg-app">{Story()}</div>
+          <div className="h-160 bg-bg-app">{Story()}</div>
         </ReactRouterUiProvider>
       </MemoryRouter>
     ),

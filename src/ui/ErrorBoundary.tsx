@@ -30,7 +30,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback;
       return (
-        <div className="flex items-center justify-center min-h-[300px] p-8">
+        <div className="flex min-h-75 items-center justify-center p-8">
           <div className="text-center max-w-md">
             <div className="mx-auto mb-4 w-12 h-12 rounded-full bg-danger-500/10 flex items-center justify-center">
               <AlertTriangle size={24} className="text-danger-500" />

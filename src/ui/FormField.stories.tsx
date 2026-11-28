@@ -17,7 +17,7 @@ const meta = {
     onChange: () => {},
     placeholder: 'https://example.com/webhook',
   },
-  decorators: [(Story) => <div className="w-[420px]">{Story()}</div>],
+  decorators: [(Story) => <div className="w-105">{Story()}</div>],
 } satisfies Meta<typeof FormField>;
 
 export default meta;

@@ -8,7 +8,7 @@ const meta = {
   argTypes: {
     variant: { control: 'inline-radio', options: ['error', 'success', 'warning'] },
   },
-  decorators: [(Story) => <div className="w-[420px]">{Story()}</div>],
+  decorators: [(Story) => <div className="w-105">{Story()}</div>],
 } satisfies Meta<typeof Alert>;
 
 export default meta;
