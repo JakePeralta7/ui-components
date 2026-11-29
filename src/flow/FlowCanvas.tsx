@@ -372,7 +372,7 @@ function FlowCanvasInner(props: FlowCanvasProps) {
       restoreTimerRef.current = window.setTimeout(() => { restoringRef.current = false; }, 260);
     });
     return () => { window.cancelAnimationFrame(frame); if (fitRetryRef.current !== null) { window.clearTimeout(fitRetryRef.current); fitRetryRef.current = null; } };
-  }, [flowId, nodeKeys, readOnly, viewportKey]);
+  }, [flowId, nodeKeys, nodes.length, readOnly, viewportKey]);
 
   useEffect(() => {
     const element = canvasWrapRef.current; if (!element || typeof ResizeObserver === 'undefined') return;
