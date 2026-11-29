@@ -7,6 +7,7 @@ The shared system is identical across apps: **16px roomy typography**, the same 
 ## Requirements
 
 - React 19, React DOM 19, `lucide-react`, and Radix UI (`@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-slot`, `@radix-ui/react-switch`) as peer dependencies.
+- `@xyflow/react` is an **optional** peer: only needed for `@ui/flow`.
 - `react-router-dom` is an **optional** peer: only needed if you use the react-router adapter.
 - `sonner` is an **optional** peer: only needed for `@ui/adapters/sonner`.
 - Tailwind CSS v4 with `@tailwindcss/vite` and `tw-animate-css`.
@@ -185,6 +186,18 @@ Apps may override **only** `--accent-50`, `--accent-100`, `--accent-500`, `--acc
 - `Breadcrumbs` is optional (`<Breadcrumbs items={[{ label: 'Settings', to: '/settings' }, { label: 'Sources' }]} />`) and can be passed to `PageLayout` via `breadcrumbs`. Internal `to` entries use the adapter; external `href` entries stay raw anchors.
 
 Nesting multiple `PageLayout`s or building an ad-hoc page header recreates the drift this contract removes.
+
+## Flow canvas
+
+`@ui/flow` exports a reusable React Flow-based canvas/editor plus layout/model helpers. Import it as a subpath to avoid pulling `@xyflow/react` into the main barrel:
+
+```tsx
+import { FlowCanvas, autoLayout, sanitizeLayout } from '@ui/flow';
+import '@xyflow/react/dist/style.css';
+import '@ui/flow/flow.css';
+```
+
+`FlowCanvas` is domain-agnostic: pass generic nodes/edges/layout and callbacks; keep app-specific data loading, persistence, and domain mapping in the consuming app.
 
 ## Components
 
