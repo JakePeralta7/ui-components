@@ -53,6 +53,13 @@ export {
   type FormattedApiError,
 } from './ui/ErrorState';
 export { ErrorBoundary } from './ui/ErrorBoundary';
+export { FileDropZone, type FileDropZoneProps } from './ui/FileDropZone';
+export {
+  FileTree,
+  formatFileSize,
+  type FileTreeFile,
+  type FileTreeProps,
+} from './ui/FileTree';
 export {
   Field,
   FormActions,
