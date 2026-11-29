@@ -41,7 +41,7 @@ const sizeStyles: Record<ButtonSize, string> = {
   xs: 'px-2 py-1 text-xs rounded-sm',
   sm: 'px-3 py-1.5 text-sm rounded-md',
   md: 'px-4 py-2 text-sm rounded-md',
-  icon: 'h-9 w-9 p-0 rounded-md',
+  icon: 'h-11 w-11 shrink-0 p-0 rounded-md',
 };
 
 /** Shared class helper so links styled as buttons stay visually consistent. */

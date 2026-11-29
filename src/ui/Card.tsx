@@ -3,7 +3,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 type Padding = 'none' | 'sm' | 'md' | 'lg';
 type Variant = 'default' | 'bordered';
 
-export interface CardProps extends HTMLAttributes<HTMLDivElement> {
+export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick'> {
   variant?: Variant;
   padding?: Padding;
   children?: ReactNode;
@@ -26,16 +26,12 @@ export function Card({
   padding = 'md',
   children,
   className = '',
-  onClick,
   ...props
 }: CardProps) {
   return (
     <div
       {...props}
-      onClick={onClick}
-      className={`${variantStyles[variant]} ${paddingStyles[padding]} ${className} ${
-        onClick ? 'cursor-pointer' : ''
-      }`}
+      className={`${variantStyles[variant]} ${paddingStyles[padding]} ${className}`}
     >
       {children}
     </div>

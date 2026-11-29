@@ -54,7 +54,7 @@ export function MenuItem({
         resolved === 'danger'
           ? 'text-danger-500 data-[highlighted]:bg-danger-500/10 data-[highlighted]:text-danger-500'
           : 'text-fg data-[highlighted]:text-fg',
-        inset && 'pl-8',
+        inset && 'ps-8',
         className,
       )}
       {...props}
@@ -87,5 +87,9 @@ export function MenuSeparator({
 }
 
 export function MenuShortcut({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn('ml-auto text-caption tracking-widest text-fg-subtle', className)}>{children}</span>;
+  return (
+    <span className={cn('ms-auto text-caption tracking-widest text-fg-subtle', className)}>
+      {children}
+    </span>
+  );
 }

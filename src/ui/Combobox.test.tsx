@@ -29,4 +29,16 @@ describe('Combobox', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
+
+  it('keeps the filter icon decorative and outside the input hit target', () => {
+    render(<Combobox options={options} />);
+    fireEvent.click(screen.getByRole('combobox'));
+
+    const input = screen.getByLabelText('Filter options');
+    expect(input).toHaveClass('pl-6');
+    const searchRow = input.parentElement!;
+    expect(searchRow).toHaveClass('relative');
+    expect(searchRow.querySelector('svg')).toHaveClass('pointer-events-none', 'absolute', 'left-3');
+    expect(screen.getByRole('combobox')).toHaveClass('text-start');
+  });
 });

@@ -109,10 +109,13 @@ export function AppLayout({
   const hideNav = hideNavOn?.includes(pathname) ?? false;
 
   return (
-    <div className="flex h-screen bg-bg-app">
+    <div className="flex h-dvh bg-bg-app">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
+      <div key={pathname} role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        Navigated to {pathname}
+      </div>
       {hideNav ? null : (
         <Nav
           items={items}

@@ -43,9 +43,13 @@ export interface DataTableProps<T> {
   emptyState?: ReactNode;
   isRowExpanded?: (item: T) => boolean;
   renderExpandedRow?: (item: T) => ReactNode;
+  /** Rows per page; use `Infinity` to render every row at once. */
+  pageSize?: number;
 }
 
 type SortDir = 'asc' | 'desc' | null;
+
+const DEFAULT_PAGE_SIZE = 50;
 
 interface NormalizedColumn<T> {
   id: string;
@@ -73,8 +77,16 @@ function rawValue<T>(item: T, col: NormalizedColumn<T>): string {
   return String(item[col.id as keyof T] ?? '');
 }
 
+function normalizePageSize(pageSize: number | undefined): number {
+  if (pageSize === Infinity) return Infinity;
+  if (pageSize != null && Number.isFinite(pageSize) && pageSize > 0) {
+    return Math.max(1, Math.floor(pageSize));
+  }
+  return DEFAULT_PAGE_SIZE;
+}
+
 function SkeletonCell() {
-  return <div className="h-4 bg-bg-muted rounded animate-pulse w-3/5" />;
+  return <div className="h-6.5 bg-bg-muted rounded animate-pulse w-3/5" />;
 }
 
 function SkeletonRow({ columns }: { columns: NormalizedColumn<unknown>[] }) {
@@ -106,6 +118,7 @@ export function DataTable<T>({
   emptyState,
   isRowExpanded,
   renderExpandedRow,
+  pageSize,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>(null);
@@ -113,9 +126,11 @@ export function DataTable<T>({
   const [filtersVisible, setFiltersVisible] = useState(() =>
     Object.values(filters).some((v) => v.trim()),
   );
+  const [page, setPage] = useState(1);
 
   const normalizedColumns = useMemo(() => columns.map(normalizeColumn), [columns]);
   const sourceRows = useMemo(() => data ?? rows ?? [], [data, rows]);
+  const effectivePageSize = useMemo(() => normalizePageSize(pageSize), [pageSize]);
   const getRowKey = (keyExtractor ?? rowKey ?? ((_item: T, index: number) => index)) as (
     item: T,
     index: number,
@@ -138,9 +153,11 @@ export function DataTable<T>({
       setSortKey(null);
       setSortDir(null);
     }
+    setPage(1);
   };
 
   const setFilter = (colId: string, value: string) => {
+    setPage(1);
     setFilters((prev) => {
       if (value) return { ...prev, [colId]: value };
       const next = { ...prev };
@@ -152,6 +169,7 @@ export function DataTable<T>({
   const clearFilters = useCallback(() => {
     setFilters({});
     setFiltersVisible(false);
+    setPage(1);
   }, []);
 
   const processed = useMemo(() => {
@@ -184,6 +202,15 @@ export function DataTable<T>({
     return result;
   }, [sourceRows, filters, sortKey, sortDir, normalizedColumns]);
 
+  const pageCount = Math.max(1, Math.ceil(processed.length / effectivePageSize));
+
+  useEffect(() => {
+    setPage((current) => Math.min(current, pageCount));
+  }, [pageCount]);
+
+  const startIndex = effectivePageSize === Infinity ? 0 : (page - 1) * effectivePageSize;
+  const visibleRows = processed.slice(startIndex, startIndex + effectivePageSize);
+
   return (
     <div>
       <div className="overflow-x-auto">
@@ -191,61 +218,77 @@ export function DataTable<T>({
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead className="bg-bg-muted sticky top-0">
             <tr>
-              {normalizedColumns.map((col) => (
-                <th
-                  key={col.id}
-                  onClick={() => handleSort(col)}
-                  className={`px-4 py-3 text-left font-medium text-fg ${
-                    col.sortable ? 'cursor-pointer select-none hover:bg-bg-inset' : ''
-                  } ${col.headerClassName || ''}`}
-                >
-                  <span className="inline-flex items-center gap-1">
-                    {col.header}
-                    {col.sortable && sortKey === col.id && sortDir ? (
-                      sortDir === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />
-                    ) : null}
-                    {col.filterable ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setFiltersVisible((v) => !v);
-                        }}
-                        className={`p-0.5 rounded transition-colors ${
-                          filters[col.id]?.trim()
-                            ? 'text-accent-500 bg-accent-500/10'
-                            : 'text-fg-subtle hover:text-fg-muted'
-                        }`}
-                        title={filtersVisible ? 'Hide filters' : 'Show filters'}
-                        aria-label={filtersVisible ? 'Hide filters' : 'Show filters'}
-                      >
-                        <Filter size={12} />
-                      </button>
-                    ) : null}
-                  </span>
-                </th>
-              ))}
+              {normalizedColumns.map((col) => {
+                const activeSort = sortKey === col.id && sortDir ? sortDir : null;
+                return (
+                  <th
+                    key={col.id}
+                    scope="col"
+                    aria-sort={
+                      activeSort ? (activeSort === 'asc' ? 'ascending' : 'descending') : undefined
+                    }
+                    className={`px-4 py-3 text-start font-medium text-fg ${col.headerClassName || ''}`}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      {col.sortable ? (
+                        <button
+                          type="button"
+                          onClick={() => handleSort(col)}
+                          aria-label={`Sort by ${col.header}`}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded hover:text-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/40"
+                        >
+                          {col.header}
+                          {activeSort ? (
+                            activeSort === 'asc' ? (
+                              <ChevronUp size={14} />
+                            ) : (
+                              <ChevronDown size={14} />
+                            )
+                          ) : null}
+                        </button>
+                      ) : (
+                        col.header
+                      )}
+                      {col.filterable ? (
+                        <button
+                          type="button"
+                          onClick={() => setFiltersVisible((v) => !v)}
+                          className={`flex h-11 w-11 items-center justify-center rounded transition-colors focus:outline-none focus:ring-1 focus:ring-accent-500/40 ${
+                            filters[col.id]?.trim()
+                              ? 'text-accent-500 bg-accent-500/10'
+                              : 'text-fg-subtle hover:text-fg-muted'
+                          }`}
+                          title={filtersVisible ? 'Hide filters' : 'Show filters'}
+                          aria-label={filtersVisible ? 'Hide filters' : 'Show filters'}
+                        >
+                          <Filter size={12} />
+                        </button>
+                      ) : null}
+                    </span>
+                  </th>
+                );
+              })}
             </tr>
             {filtersVisible ? (
               <tr>
                 {normalizedColumns.map((col) => (
-                  <th key={col.id} className="px-4 py-2 text-left font-normal">
+                  <th key={col.id} scope="col" className="px-4 py-2 text-start font-normal">
                     {col.filterable ? (
-                      <div className="relative" onClick={(e) => e.stopPropagation()}>
+                      <div className="relative">
                         <input
                           type="text"
                           value={filters[col.id] || ''}
                           onChange={(e) => setFilter(col.id, e.target.value)}
                           placeholder={`Filter ${col.header.toLowerCase()}...`}
                           aria-label={`Filter ${col.header}`}
-                          className="w-full px-2.5 py-1.5 text-xs border border-border/60 rounded-md bg-bg-inset text-fg focus:outline-none focus:ring-1 focus:ring-accent-500/40 focus:border-accent-500/60 placeholder-fg-subtle transition-colors"
+                          className="w-full px-2.5 py-1.5 text-base sm:text-xs border border-border/60 rounded-md bg-bg-inset text-fg focus:outline-none focus:ring-1 focus:ring-accent-500/40 focus:border-accent-500/60 placeholder-fg-subtle transition-colors"
                         />
                         {filters[col.id] ? (
                           <button
                             type="button"
                             onClick={() => setFilter(col.id, '')}
                             aria-label={`Clear ${col.header} filter`}
-                            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg-muted"
+                            className="absolute end-1.5 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg-muted"
                           >
                             <X size={12} />
                           </button>
@@ -276,19 +319,34 @@ export function DataTable<T>({
                 </td>
               </tr>
             ) : (
-              processed.map((item, index) => {
+              visibleRows.map((item, index) => {
                 const expanded = isRowExpanded?.(item) ?? false;
                 return (
-                  <Fragment key={getRowKey(item, index)}>
+                  <Fragment key={getRowKey(item, startIndex + index)}>
                     <tr
-                      onClick={() => onRowClick?.(item)}
-                      className={`${onRowClick ? 'cursor-pointer' : ''} hover:bg-bg-muted transition-colors duration-fast ${rowClassName?.(item) || ''}`}
+                      className={`hover:bg-bg-muted transition-colors duration-fast ${rowClassName?.(item) || ''}`}
                     >
-                      {normalizedColumns.map((col) => (
-                        <td key={col.id} className={`px-4 py-3 ${col.className || ''}`}>
-                          {col.cell(item)}
-                        </td>
-                      ))}
+                      {normalizedColumns.map((col, colIndex) => {
+                        const content = col.cell(item);
+                        if (colIndex === 0 && onRowClick) {
+                          return (
+                            <td key={col.id} className={`px-4 py-3 ${col.className || ''}`}>
+                              <button
+                                type="button"
+                                onClick={() => onRowClick(item)}
+                                className="w-full cursor-pointer text-start focus:outline-none focus:ring-1 focus:ring-accent-500/40"
+                              >
+                                {content}
+                              </button>
+                            </td>
+                          );
+                        }
+                        return (
+                          <td key={col.id} className={`px-4 py-3 ${col.className || ''}`}>
+                            {content}
+                          </td>
+                        );
+                      })}
                     </tr>
                     {expanded && renderExpandedRow ? (
                       <tr className="bg-bg-muted/40">
@@ -306,7 +364,11 @@ export function DataTable<T>({
       </div>
 
       {hasActiveFilters && !loading && error == null ? (
-        <div className="flex items-center gap-2 mt-2 text-xs text-fg-muted">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-2 mt-2 text-xs text-fg-muted"
+        >
           <span>
             {processed.length} of {sourceRows.length} results
           </span>
@@ -314,6 +376,31 @@ export function DataTable<T>({
             Clear filters
           </button>
         </div>
+      ) : null}
+
+      {pageCount > 1 ? (
+        <nav
+          aria-label="Table pagination"
+          className="mt-2 flex items-center justify-end gap-2 text-xs text-fg-muted"
+        >
+          <button
+            type="button"
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            disabled={page === 1}
+            className="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-border px-2 disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <span>Page {page} of {pageCount}</span>
+          <button
+            type="button"
+            onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+            disabled={page === pageCount}
+            className="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-border px-2 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </nav>
       ) : null}
     </div>
   );

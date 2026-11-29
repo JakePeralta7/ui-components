@@ -195,7 +195,7 @@ export function Combobox(props: ComboboxProps) {
         aria-labelledby={label ? labelId : undefined}
         onClick={() => !disabled && setOpen((value) => !value)}
         className={cn(
-          'focus-ring flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-border bg-bg-surface px-3 py-1.5 text-left text-fg',
+          'focus-ring flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-border bg-bg-surface px-3 py-1.5 text-start text-fg',
           disabled
             ? 'cursor-not-allowed opacity-50'
             : 'cursor-pointer hover:bg-bg-muted',
@@ -238,8 +238,8 @@ export function Combobox(props: ComboboxProps) {
       {open ? (
         <div className="absolute left-0 right-0 top-full z-dropdown mt-1 rounded-md border border-border bg-bg-surface shadow-lg">
           {searchable ? (
-            <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-              <Search className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
+            <div className="relative flex items-center gap-2 border-b border-border px-3 py-2">
+              <Search className="pointer-events-none absolute left-3 h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
               <input
                 ref={inputRef}
                 value={query}
@@ -249,7 +249,7 @@ export function Combobox(props: ComboboxProps) {
                 }}
                 placeholder="Filter…"
                 aria-label="Filter options"
-                className="w-full bg-transparent text-small text-fg placeholder:text-fg-subtle focus-ring"
+                className="w-full bg-transparent pl-6 text-small text-fg placeholder:text-fg-subtle focus-ring"
               />
             </div>
           ) : null}

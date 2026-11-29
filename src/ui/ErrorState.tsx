@@ -11,6 +11,8 @@ export interface FormattedApiError {
 const TECHNICAL_DETAIL =
   /network_error|http_\d{3}|traceback|valueerror|validationerror|pydantic|^\s*raise\s|mcpk_|eyJ/i;
 
+const SAFE_ERROR_MESSAGE = "Couldn't complete that request. Try again.";
+
 function errorDetail(error: unknown): string {
   if (typeof error === 'string') return error;
   if (error instanceof Error) return error.message;
@@ -31,9 +33,9 @@ function errorDetail(error: unknown): string {
 /** Small local equivalent of the gateway's API error formatter. */
 export function formatApiError(error: unknown): FormattedApiError {
   const raw = errorDetail(error);
-  if (typeof error === 'string') return { message: raw };
+  if (typeof error === 'string') return { message: SAFE_ERROR_MESSAGE };
   if (error instanceof Error && !(error as Error & { status?: number }).status) {
-    return { message: raw || 'Something went wrong' };
+    return { message: SAFE_ERROR_MESSAGE };
   }
 
   const record = error as Record<string, unknown> | null;
@@ -56,7 +58,7 @@ export function formatApiError(error: unknown): FormattedApiError {
                 ? 'The server could not complete the request. Try again shortly.'
                 : status > 0
                   ? 'The request could not be completed. Check your input and try again.'
-                  : raw || 'Something went wrong';
+                  : SAFE_ERROR_MESSAGE;
   const detail = TECHNICAL_DETAIL.test(raw) || raw === message ? undefined : raw.slice(0, 400);
   return { message, detail };
 }
@@ -100,7 +102,7 @@ export function ErrorState({ error, title, onRetry, className = '', formatError 
         ) : null}
         {onRetry ? (
           <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
-            <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            <RefreshCw className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Try again
           </Button>
         ) : null}

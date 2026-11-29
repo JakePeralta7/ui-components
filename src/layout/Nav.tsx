@@ -222,7 +222,7 @@ export function Nav({
                 ),
               )}
               {item.sub && !collapsed && parentActive ? (
-                <div className="ml-2 mt-1 flex flex-col gap-0.5 border-l border-border pl-3">
+                <div className="ms-2 mt-1 flex flex-col gap-0.5 border-s border-border ps-3">
                   {item.sub.map((sub) => {
                     const SubIcon = sub.icon;
                     const subActive = isSectionActive(sub.path);
@@ -234,7 +234,7 @@ export function Nav({
                             [
                               'flex items-center gap-2 rounded px-3 py-1.5 text-sm transition-colors duration-fast',
                               subActive
-                                ? 'bg-accent-50 font-medium text-accent-700'
+                                ? 'bg-accent-50 text-accent-700'
                                 : 'text-fg-subtle hover:bg-bg-muted hover:text-fg',
                             ].join(' '),
                             <>
@@ -359,7 +359,7 @@ export function Nav({
             aria-hidden="true"
           />
           <nav
-            className="relative flex h-full w-60 flex-col border-r border-border bg-bg-surface"
+            className="relative flex h-full w-60 flex-col border-e border-border bg-bg-surface"
             aria-label="Mobile navigation"
           >
             <div className="flex flex-1 flex-col pt-14">{sidebarContent}</div>
@@ -368,7 +368,7 @@ export function Nav({
       ) : null}
 
       <aside
-        className={`hidden shrink-0 flex-col border-r border-border bg-bg-surface transition-all duration-base sm:flex ${
+        className={`hidden shrink-0 flex-col border-e border-border bg-bg-surface transition-all duration-base sm:flex ${
           collapsed ? 'w-16' : 'w-60'
         }`}
       >

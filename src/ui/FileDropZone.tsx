@@ -107,6 +107,7 @@ export function FileDropZone({
         multiple={multiple}
         disabled={disabled}
         aria-describedby={describedBy || undefined}
+        aria-invalid={Boolean(error)}
         onChange={handleChange}
       />
       <Upload className="h-6 w-6 text-fg-muted" aria-hidden="true" />

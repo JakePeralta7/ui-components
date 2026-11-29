@@ -128,13 +128,13 @@ export function FileTree({
             aria-selected={selectedPath === file.path}
             onClick={() => onSelect?.(file)}
             className={cn(
-              'focus-ring flex min-w-0 flex-1 items-center gap-2 rounded-sm px-1.5 py-1 text-left text-small transition-colors duration-fast hover:bg-bg-muted',
-              selectedPath === file.path && 'bg-bg-muted font-medium text-fg',
+              'focus-ring flex min-w-0 flex-1 items-center gap-2 rounded-sm px-1.5 py-1 text-start text-small transition-colors duration-fast hover:bg-bg-muted',
+              selectedPath === file.path && 'bg-bg-muted text-fg',
             )}
           >
             <span className="truncate">{node.name}</span>
             {file.size !== undefined ? (
-              <span className="ml-auto shrink-0 text-caption text-fg-subtle">
+              <span className="ms-auto shrink-0 text-caption text-fg-subtle">
                 {formatFileSize(file.size)}
               </span>
             ) : null}
@@ -162,7 +162,7 @@ export function FileTree({
           data-path={node.path}
           aria-expanded={open}
           onClick={() => toggle(node.path)}
-          className="focus-ring flex w-full items-center gap-1 rounded-sm px-1.5 py-1 text-left text-small text-fg-muted transition-colors duration-fast hover:bg-bg-muted"
+          className="focus-ring flex w-full items-center gap-1 rounded-sm px-1.5 py-1 text-start text-small text-fg-muted transition-colors duration-fast hover:bg-bg-muted"
         >
           <ChevronRight
             className={cn('h-3.5 w-3.5 shrink-0 transition-transform', open && 'rotate-90')}
@@ -171,7 +171,7 @@ export function FileTree({
           <span className="truncate">{node.name}</span>
         </button>
         {open ? (
-          <ul role="group" className="ml-4 border-l border-border pl-2">
+          <ul role="group" className="ms-4 border-s border-border ps-2">
             {node.children.map(renderNode)}
           </ul>
         ) : null}
