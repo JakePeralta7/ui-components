@@ -46,6 +46,8 @@ export interface NavFooterLink {
   label: string;
   icon?: ReactNode;
   title?: string;
+  /** Route through the UI adapter instead of opening a new browser tab. */
+  internal?: boolean;
 }
 
 export interface NavState {
@@ -206,7 +208,9 @@ export function Nav({
       <nav className="flex flex-col gap-1 px-2" aria-label="Main navigation">
         {items.map((item) => {
           const Icon = item.icon;
-          const parentActive = item.sub ? isSectionActive(item.path) : isActive(item.path);
+          const parentActive = item.sub
+            ? isSectionActive(item.path) || item.sub.some((sub) => isSectionActive(sub.path))
+            : isActive(item.path);
           return (
             <div key={item.path}>
               {renderNavLink(
@@ -300,28 +304,51 @@ export function Nav({
 
       {footerLinks?.length ? (
         <div className="px-2 pb-2">
-          {footerLinks.map((link) => (
-            <a
-              key={`${link.href}-${link.label}`}
-              href={link.href}
-              target="_blank"
-              rel="noreferrer"
-              title={link.title ?? (collapsed ? link.label : undefined)}
-              className={[
-                'flex items-center justify-center gap-2 rounded-md px-3 py-2 text-fg-subtle',
-                'transition-colors duration-fast hover:text-fg',
-                collapsed ? 'hover:bg-bg-muted' : 'bg-bg-muted hover:bg-bg-surface',
-                'focus-ring',
-              ].join(' ')}
-            >
-              {link.icon ? <span className="shrink-0">{link.icon}</span> : null}
-              {collapsed ? (
-                <span className="sr-only">{link.label}</span>
-              ) : (
-                <span className="text-sm font-medium">{link.label}</span>
-              )}
-            </a>
-          ))}
+          {footerLinks.map((link) => {
+            const content = (
+              <>
+                {link.icon ? <span className="shrink-0">{link.icon}</span> : null}
+                {collapsed ? (
+                  <span className="sr-only">{link.label}</span>
+                ) : (
+                  <span className="text-sm font-medium">{link.label}</span>
+                )}
+              </>
+            );
+            const className = [
+              'flex items-center justify-center gap-2 rounded-md px-3 py-2 text-fg-subtle',
+              'transition-colors duration-fast hover:text-fg',
+              collapsed ? 'hover:bg-bg-muted' : 'bg-bg-muted hover:bg-bg-surface',
+              'focus-ring',
+            ].join(' ');
+            const external = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(link.href);
+            const active = Boolean(link.internal) && !external && isSectionActive(link.href);
+            return (
+              <Fragment key={`${link.href}-${link.label}`}>
+                {link.internal && !external ? (
+                  renderNavLink(
+                    linkProps(
+                      link.href,
+                      active ? `${className} bg-accent-50 text-accent-700` : className,
+                      content,
+                      active,
+                      link.title ?? (collapsed ? link.label : undefined),
+                    ),
+                  )
+                ) : (
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={link.title ?? (collapsed ? link.label : undefined)}
+                    className={className}
+                  >
+                    {content}
+                  </a>
+                )}
+              </Fragment>
+            );
+          })}
         </div>
       ) : null}
 

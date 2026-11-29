@@ -30,6 +30,58 @@ describe('app chrome pathnames', () => {
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('expands a grouped item when a child path has a different prefix', () => {
+    render(
+      <UiRouterProvider pathname="/users">
+        <Nav
+          items={[
+            {
+              path: '/workspaces',
+              label: 'Access',
+              icon: Home,
+              sub: [{ path: '/users', label: 'Users' }],
+            },
+          ]}
+          onNavigate={vi.fn()}
+        />
+      </UiRouterProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Users' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Access' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('routes internal footer links through the layout callback', () => {
+    const onNavigate = vi.fn();
+    render(
+      <AppLayout
+        items={items}
+        currentPath="/docs"
+        onNavigate={onNavigate}
+        footerLinks={[{ href: '/docs', label: 'Docs', internal: true, icon: <Home /> }]}
+      >
+        <p>page body</p>
+      </AppLayout>,
+    );
+    const docs = screen.getByRole('link', { name: 'Docs' });
+    expect(docs).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(docs);
+    expect(onNavigate).toHaveBeenCalledWith('/docs');
+  });
+
+  it('keeps external footer links as new-tab anchors', () => {
+    render(
+      <AppLayout
+        items={items}
+        currentPath="/home"
+        onNavigate={vi.fn()}
+        footerLinks={[{ href: 'https://example.com/docs', label: 'External docs' }]}
+      >
+        <p>page body</p>
+      </AppLayout>,
+    );
+    expect(screen.getByRole('link', { name: 'External docs' })).toHaveAttribute('target', '_blank');
+  });
+
   it('routes sidebar and palette navigation through the same callback', () => {
     const onNavigate = vi.fn();
     const paletteItems = [

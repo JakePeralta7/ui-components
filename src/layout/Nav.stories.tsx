@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Cog, ExternalLink, LayoutDashboard, Radio } from 'lucide-react';
+import { BookOpen, Cog, ExternalLink, LayoutDashboard, Radio } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
 import { ReactRouterUiProvider } from '../adapters/react-router';
 import { Nav } from './Nav';
@@ -67,10 +67,17 @@ export const WithAvatarAndFooterLinks: Story = {
     userAvatar: avatarUrl,
     footerLinks: [
       {
-        href: 'https://example.com/docs',
+        href: '/docs',
         label: 'Documentation',
-        icon: <ExternalLink size={16} />,
+        icon: <BookOpen size={16} />,
         title: 'Open documentation',
+        internal: true,
+      },
+      {
+        href: 'https://example.com/docs',
+        label: 'External documentation',
+        icon: <ExternalLink size={16} />,
+        title: 'Open external documentation',
       },
     ],
   },

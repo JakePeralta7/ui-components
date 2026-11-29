@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Cog, ExternalLink, LayoutDashboard, Radio } from 'lucide-react';
+import { BookOpen, Cog, ExternalLink, LayoutDashboard, Radio, Users } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
 import { ReactRouterUiProvider } from '../adapters/react-router';
 import { AppLayout } from './AppLayout';
@@ -70,6 +70,45 @@ export const WithSubNavigationAndFooterLinks: Story = {
     children: (
       <PageLayout title="Sources" subtitle="Nested route inside the shared layout">
         <p className="text-sm text-fg-muted">Sub-navigation and footer links are active here.</p>
+      </PageLayout>
+    ),
+  },
+};
+
+export const WithGroupedNavigationAndInternalFooter: Story = {
+  parameters: { initialEntry: '/users' },
+  args: {
+    items: [
+      { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+      {
+        path: '/workspaces',
+        label: 'Access',
+        icon: Users,
+        sub: [
+          { path: '/workspaces', label: 'Workspaces', icon: Users },
+          { path: '/users', label: 'Users', icon: Users },
+          { path: '/groups', label: 'Groups' },
+          { path: '/policies', label: 'Policies' },
+        ],
+      },
+    ],
+    footerLinks: [
+      {
+        href: '/docs',
+        label: 'Documentation',
+        title: 'Open documentation',
+        internal: true,
+        icon: <BookOpen size={16} />,
+      },
+      {
+        href: 'https://example.com',
+        label: 'External link',
+        icon: <ExternalLink size={16} />,
+      },
+    ],
+    children: (
+      <PageLayout title="Users" subtitle="Grouped navigation can point at unrelated child paths">
+        <p className="text-sm text-fg-muted">The Access group stays open on /users.</p>
       </PageLayout>
     ),
   },
