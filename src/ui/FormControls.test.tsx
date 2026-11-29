@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Button } from './Button';
 import { FileDropZone } from './FileDropZone';
-import { Field, Input, Select } from './FormField';
+import { Field, FormField, Input, Select } from './FormField';
 import { Switch } from './Switch';
 
 describe('form control affordances', () => {
@@ -32,6 +33,28 @@ describe('form control affordances', () => {
     expect(control.querySelector('span[data-state]')).toHaveClass(
       'data-[state=checked]:translate-x-5',
     );
+  });
+
+  it('renders FormField error text and forwards inputRef', () => {
+    const inputRef = createRef<HTMLInputElement>();
+    render(
+      <FormField
+        id="email"
+        label="Email"
+        value="a@example.com"
+        onChange={() => {}}
+        error="Invalid email"
+        inputRef={inputRef}
+      />,
+    );
+
+    const input = screen.getByLabelText('Email');
+    expect(input).toBe(inputRef.current);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAttribute('aria-describedby', 'email-error');
+    expect(input).toHaveClass('border-danger-700');
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid email');
+    expect(screen.getByRole('alert')).toHaveClass('text-danger-700');
   });
 
   it('marks the file input invalid when an error is shown', () => {

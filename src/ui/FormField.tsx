@@ -10,6 +10,7 @@ import {
   type InputHTMLAttributes,
   type LabelHTMLAttributes,
   type ReactNode,
+  type Ref,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
@@ -200,6 +201,8 @@ interface FormFieldProps {
   autoComplete?: string;
   minLength?: number;
   hint?: string;
+  error?: string;
+  inputRef?: Ref<HTMLInputElement>;
   className?: string;
 }
 
@@ -219,10 +222,15 @@ export function FormField({
   autoComplete,
   minLength,
   hint,
+  error,
+  inputRef,
   className = '',
 }: FormFieldProps) {
   const [focused, setFocused] = useState(false);
   const masked = Boolean(secretSet) && !value && !focused;
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
 
   const inputProps = {
     id,
@@ -235,9 +243,11 @@ export function FormField({
     required,
     autoComplete,
     minLength,
+    'aria-describedby': describedBy,
+    'aria-invalid': error ? true : undefined,
     className: `${INPUT_STYLES} ${type === 'textarea' ? 'font-mono resize-y' : ''} ${
       masked ? 'text-fg-subtle' : ''
-    }`,
+    } ${error ? 'border-danger-700' : ''}`,
   };
 
   return (
@@ -249,13 +259,23 @@ export function FormField({
         <textarea {...inputProps} rows={rows} />
       ) : (
         <input
+          ref={inputRef}
           type={type === 'password' ? (masked ? 'text' : 'password') : type}
           min={min}
           step={step}
           {...inputProps}
         />
       )}
-      {hint ? <p className="text-xs text-fg-faint">{hint}</p> : null}
+      {hint ? (
+        <p id={hintId} className="text-xs text-fg-faint">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={errorId} role="alert" className="text-xs text-danger-700">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
