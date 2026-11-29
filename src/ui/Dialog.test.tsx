@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from './Dialog';
+import { OVERLAY_MAX_HEIGHT_CLASS } from './overlayStyles';
 
 describe('Dialog', () => {
   it('caps the panel to the viewport and scrolls only the body', () => {
@@ -11,7 +12,7 @@ describe('Dialog', () => {
     );
 
     const panel = screen.getByRole('dialog');
-    expect(panel.className).toContain('max-h-[calc(100dvh-2rem)]');
+    expect(panel.className).toContain(OVERLAY_MAX_HEIGHT_CLASS);
     expect(panel.className).toContain('flex-col');
     expect(panel.className).toContain('overflow-hidden');
 

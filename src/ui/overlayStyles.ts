@@ -12,6 +12,10 @@ export const OVERLAY_FOOTER_CLASS =
 export const OVERLAY_PANEL_CLASS =
   'flex w-11/12 max-w-lg flex-col overflow-hidden rounded-lg bg-bg-surface shadow-lg';
 
+/** Centered overlays share one viewport cap so Dialog/Modal cannot drift. */
+// ui-token-allow: arbitrary-layout
+export const OVERLAY_MAX_HEIGHT_CLASS = 'max-h-[calc(100dvh-2rem)]';
+
 const sizeStyles = {
   sm: 'max-w-md',
   md: 'max-w-2xl',
@@ -25,6 +29,6 @@ export function overlayPanelClass(placement: 'center' | 'right', size: OverlaySi
   const position =
     placement === 'right'
       ? 'fixed inset-y-0 right-0 h-full w-full'
-      : 'fixed left-1/2 top-1/2 max-h-[calc(100dvh-2rem)] -translate-x-1/2 -translate-y-1/2';
+      : `fixed left-1/2 top-1/2 ${OVERLAY_MAX_HEIGHT_CLASS} w-11/12 -translate-x-1/2 -translate-y-1/2`;
   return `${position} ${sizeStyles[size]} bg-bg-surface shadow-lg flex flex-col overflow-hidden`;
 }

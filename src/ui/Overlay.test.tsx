@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Modal } from './Modal';
 import { Slideover } from './Slideover';
-import { overlayPanelClass } from './overlayStyles';
+import { OVERLAY_MAX_HEIGHT_CLASS, overlayPanelClass } from './overlayStyles';
 
 describe('shared overlays', () => {
   it('renders a titled modal and reports close requests', () => {
@@ -29,8 +29,14 @@ describe('shared overlays', () => {
     expect(screen.getByText('Payload')).toBeInTheDocument();
   });
 
-  it('caps centered panels to the viewport without constraining slideovers', () => {
-    expect(overlayPanelClass('center', 'md')).toContain('max-h-[calc(100dvh-2rem)]');
-    expect(overlayPanelClass('right', 'md')).not.toContain('max-h-[');
+  it('sizes and caps centered panels to the viewport without constraining slideovers', () => {
+    const centered = overlayPanelClass('center', 'md');
+    expect(centered).toContain('w-11/12');
+    expect(centered).toContain('max-w-2xl');
+    expect(centered).toContain(OVERLAY_MAX_HEIGHT_CLASS);
+
+    const slideover = overlayPanelClass('right', 'md');
+    expect(slideover).not.toContain('w-11/12');
+    expect(slideover).not.toContain('max-h-[');
   });
 });

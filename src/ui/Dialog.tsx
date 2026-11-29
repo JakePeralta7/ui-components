@@ -8,6 +8,7 @@ import {
   OVERLAY_BODY_CLASS,
   OVERLAY_FOOTER_CLASS,
   OVERLAY_HEADER_CLASS,
+  OVERLAY_MAX_HEIGHT_CLASS,
   OVERLAY_TITLE_CLASS,
 } from './overlayStyles';
 
@@ -37,7 +38,7 @@ export function Dialog({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={OVERLAY_BACKDROP_CLASS} />
         <DialogPrimitive.Content
-          className={`fixed left-1/2 top-1/2 z-modal flex max-h-[calc(100dvh-2rem)] w-11/12 flex-col overflow-hidden ${maxWidth} -translate-x-1/2 -translate-y-1/2`}
+          className={`fixed left-1/2 top-1/2 z-modal flex ${OVERLAY_MAX_HEIGHT_CLASS} w-11/12 flex-col overflow-hidden ${maxWidth} -translate-x-1/2 -translate-y-1/2`}
         >
           <Card padding="none" className={`flex min-h-0 flex-1 flex-col overflow-hidden shadow-lg ${className}`}>
             <div className={OVERLAY_HEADER_CLASS}>
