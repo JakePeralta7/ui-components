@@ -2,7 +2,14 @@ import { Slot } from '@radix-ui/react-slot';
 import { Loader2 } from 'lucide-react';
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'brand' | 'danger' | 'ghost' | 'outline';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'brand'
+  | 'danger'
+  | 'danger-outline'
+  | 'ghost'
+  | 'outline';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'icon';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -32,6 +39,8 @@ const variantStyles: Record<ButtonVariant, string> = {
     'bg-accent-600 text-accent-fg border border-accent-700 shadow-sm hover:bg-accent-500 hover:border-accent-600 disabled:opacity-50',
   danger:
     'bg-danger-500 text-danger-fg hover:bg-danger-500/90 border border-transparent shadow-sm hover:shadow-md disabled:opacity-50',
+  'danger-outline':
+    'bg-transparent text-danger-700 border border-danger-500/40 hover:bg-danger-500/10 disabled:opacity-50',
   ghost: 'bg-transparent text-fg-muted hover:bg-bg-muted hover:text-fg disabled:opacity-50',
   outline:
     'bg-transparent text-fg border border-border hover:bg-bg-muted disabled:opacity-50',
@@ -51,7 +60,7 @@ export function buttonVariants({
   className = '',
 }: ButtonVariantsOptions = {}) {
   return [
-    'inline-flex items-center justify-center gap-2 font-medium transition-colors duration-fast',
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors duration-fast',
     'focus-ring',
     variantStyles[variant],
     sizeStyles[size],

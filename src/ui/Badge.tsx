@@ -22,7 +22,7 @@ export function Badge({ variant, tone, children, className = '', title }: BadgeP
     <span
       title={title}
       data-tone={resolved}
-      className={`inline-block rounded-sm border px-2 py-1 text-caption font-medium ${toneSurfaceStyles[resolved]} ${className}`}
+      className={`inline-block whitespace-nowrap rounded-sm border px-2 py-1 text-caption font-medium ${toneSurfaceStyles[resolved]} ${className}`}
     >
       {children}
     </span>
