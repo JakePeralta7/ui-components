@@ -134,7 +134,7 @@ export function FileTree({
           >
             <span className="truncate">{node.name}</span>
             {file.size !== undefined ? (
-              <span className="ms-auto shrink-0 text-caption text-fg-subtle">
+              <span className="ms-auto shrink-0 text-caption text-fg-faint">
                 {formatFileSize(file.size)}
               </span>
             ) : null}

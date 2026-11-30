@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Card } from './Card';
+import { Button } from './Button';
+import { Card, CardHeader } from './Card';
 
 const meta = {
   title: 'UI/Card',
@@ -25,3 +26,44 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Bordered: Story = { args: { variant: 'bordered' } };
 export const Compact: Story = { args: { padding: 'sm' } };
+
+export const HeaderWithActions: Story = {
+  render: () => (
+    <Card padding="none">
+      <CardHeader
+        title="Configured MCPs"
+        description="5 MCPs"
+        actions={
+          <>
+            <Button size="sm" variant="secondary">
+              Browse catalog
+            </Button>
+            <Button size="sm">Add MCP</Button>
+          </>
+        }
+      />
+      <div className="p-card text-sm text-fg-muted">Card body</div>
+    </Card>
+  ),
+};
+
+/** Demonstrates the wrap behaviour used when the viewport is narrow. */
+export const HeaderActionsWrap: Story = {
+  decorators: [(Story) => <div className="w-80">{Story()}</div>],
+  render: () => (
+    <Card padding="none">
+      <CardHeader
+        title="Skills"
+        description="Showing global skills and skills owned by default."
+        actions={
+          <>
+            <Button size="sm" variant="secondary">
+              Reload
+            </Button>
+            <Button size="sm">New skill</Button>
+          </>
+        }
+      />
+    </Card>
+  ),
+};

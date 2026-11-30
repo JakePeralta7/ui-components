@@ -113,12 +113,12 @@ export function FileDropZone({
       <Upload className="h-6 w-6 text-fg-muted" aria-hidden="true" />
       <span className="text-sm font-medium text-fg">{title}</span>
       {hint ? (
-        <span id={hintId} className="text-xs text-fg-subtle">
+        <span id={hintId} className="text-xs text-fg-faint">
           {hint}
         </span>
       ) : null}
       {error ? (
-        <span id={errorId} role="alert" className="text-xs text-danger-500">
+        <span id={errorId} role="alert" className="text-xs text-danger-700">
           {error}
         </span>
       ) : null}

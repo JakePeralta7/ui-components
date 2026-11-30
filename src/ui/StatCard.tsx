@@ -55,7 +55,7 @@ export function StatCard({
         <div>
           <p className="text-sm text-fg-muted">{label}</p>
           <p className={valueClassName}>{value ?? children}</p>
-          {hint ? <p className="mt-1 text-xs text-fg-subtle">{hint}</p> : null}
+          {hint ? <p className="mt-1 text-xs text-fg-faint">{hint}</p> : null}
         </div>
       </div>
     );

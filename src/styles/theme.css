@@ -13,6 +13,7 @@
   --color-fg: hsl(var(--fg-default));
   --color-fg-muted: hsl(var(--fg-muted));
   --color-fg-subtle: hsl(var(--fg-subtle));
+  --color-fg-faint: hsl(var(--fg-faint));
   --color-fg-on-accent: hsl(var(--fg-on-accent));
 
   --color-border: hsl(var(--border-default));
@@ -30,11 +31,13 @@
   --color-danger-100: hsl(var(--danger-100));
   --color-danger-500: hsl(var(--danger-500));
   --color-danger-600: hsl(var(--danger-600));
+  --color-danger-700: hsl(var(--danger-700));
   --color-danger-fg: hsl(var(--danger-fg));
   --color-success-50: hsl(var(--success-50));
   --color-success-100: hsl(var(--success-100));
   --color-success-500: hsl(var(--success-500));
   --color-success-600: hsl(var(--success-600));
+  --color-success-700: hsl(var(--success-700));
   --color-warning-50: hsl(var(--warning-50));
   --color-warning-300: hsl(var(--warning-300));
   --color-warning-500: hsl(var(--warning-500));

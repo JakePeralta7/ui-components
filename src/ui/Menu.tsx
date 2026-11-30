@@ -52,7 +52,7 @@ export function MenuItem({
         'focus-ring relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-small outline-none transition-colors duration-fast',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-bg-muted',
         resolved === 'danger'
-          ? 'text-danger-500 data-[highlighted]:bg-danger-500/10 data-[highlighted]:text-danger-500'
+          ? 'text-danger-700 data-[highlighted]:bg-danger-500/10 data-[highlighted]:text-danger-700'
           : 'text-fg data-[highlighted]:text-fg',
         inset && 'ps-8',
         className,
@@ -88,7 +88,7 @@ export function MenuSeparator({
 
 export function MenuShortcut({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className={cn('ms-auto text-caption tracking-widest text-fg-subtle', className)}>
+    <span className={cn('ms-auto text-caption tracking-widest text-fg-faint', className)}>
       {children}
     </span>
   );

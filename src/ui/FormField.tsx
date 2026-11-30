@@ -17,7 +17,7 @@ import { cn } from '../lib/cn';
 import { Button } from './Button';
 
 const INPUT_STYLES =
-  'w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-base sm:text-sm text-fg placeholder:text-fg-subtle focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500 transition-colors duration-fast disabled:opacity-50';
+  'w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-base sm:text-sm text-fg placeholder:text-fg-faint focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500 transition-colors duration-fast disabled:opacity-50';
 
 const SELECT_STYLES =
   'w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-base sm:text-sm text-fg focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500 transition-colors duration-fast cursor-pointer disabled:opacity-50';
@@ -61,12 +61,12 @@ export function Field({ id, htmlFor, label, hint, error, className = '', childre
         {label ? <Label>{label}</Label> : null}
         {children}
         {hint ? (
-          <p id={descriptionId} className="text-xs text-fg-subtle">
+          <p id={descriptionId} className="text-xs text-fg-faint">
             {hint}
           </p>
         ) : null}
         {invalid && error !== true ? (
-          <p id={errorId} role="alert" className="text-xs text-danger-500">
+          <p id={errorId} role="alert" className="text-xs text-danger-700">
             {error}
           </p>
         ) : null}
@@ -255,7 +255,7 @@ export function FormField({
           {...inputProps}
         />
       )}
-      {hint ? <p className="text-xs text-fg-subtle">{hint}</p> : null}
+      {hint ? <p className="text-xs text-fg-faint">{hint}</p> : null}
     </div>
   );
 }
@@ -314,7 +314,7 @@ export function CheckboxField({ id, label, checked, onChange, hint }: CheckboxFi
         <label htmlFor={id} className="text-sm text-fg cursor-pointer">
           {label}
         </label>
-        {hint ? <p className="text-xs text-fg-subtle">{hint}</p> : null}
+        {hint ? <p className="text-xs text-fg-faint">{hint}</p> : null}
       </div>
     </div>
   );
@@ -345,7 +345,7 @@ export function CheckboxGroup({
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium text-fg-muted">{legend}</legend>
       {options.length === 0 ? (
-        <p className="text-sm text-fg-subtle">{emptyMessage}</p>
+        <p className="text-sm text-fg-faint">{emptyMessage}</p>
       ) : (
         <div className="flex flex-wrap gap-x-6 gap-y-2 pt-1">
           {options.map((option) => (

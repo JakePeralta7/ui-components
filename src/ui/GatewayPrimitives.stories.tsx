@@ -57,6 +57,22 @@ export const Toggle: Story = {
   ),
 };
 
+export const SwitchStates: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <Field label="Off" className="w-64">
+        <Switch aria-label="Off" />
+      </Field>
+      <Field label="On" className="w-64">
+        <Switch aria-label="On" defaultChecked />
+      </Field>
+      <Field label="Disabled" className="w-64">
+        <Switch aria-label="Disabled" disabled />
+      </Field>
+    </div>
+  ),
+};
+
 export const Header: Story = {
   render: () => (
     <PageHeader

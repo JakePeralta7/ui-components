@@ -203,7 +203,7 @@ export function Combobox(props: ComboboxProps) {
       >
         <span className="flex min-w-0 flex-wrap items-center gap-1">
           {selectedOptions.length === 0 ? (
-            <span className="text-fg-subtle">{placeholder}</span>
+            <span className="text-fg-faint">{placeholder}</span>
           ) : multiple ? (
             selectedOptions.map((option) => (
               <span
@@ -249,7 +249,7 @@ export function Combobox(props: ComboboxProps) {
                 }}
                 placeholder="Filter…"
                 aria-label="Filter options"
-                className="w-full bg-transparent pl-6 text-small text-fg placeholder:text-fg-subtle focus-ring"
+                className="w-full bg-transparent pl-6 text-small text-fg placeholder:text-fg-faint focus-ring"
               />
             </div>
           ) : null}
@@ -287,7 +287,7 @@ export function Combobox(props: ComboboxProps) {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{option.label}</span>
                       {option.description ? (
-                        <span className="block truncate text-caption text-fg-subtle">
+                        <span className="block truncate text-caption text-fg-faint">
                           {option.description}
                         </span>
                       ) : null}

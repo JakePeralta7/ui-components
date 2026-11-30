@@ -22,15 +22,15 @@ describe('form control affordances', () => {
     expect(screen.getByLabelText('Choice')).toHaveClass('text-base', 'sm:text-sm');
   });
 
-  it('keeps icon buttons and switches at a 44px hit target', () => {
+  it('renders a compact switch track with a 44px hit area', () => {
     render(<Button size="icon" aria-label="Refresh" />);
     expect(screen.getByRole('button', { name: 'Refresh' })).toHaveClass('h-11', 'w-11');
 
     render(<Switch aria-label="Notifications" />);
     const control = screen.getByRole('switch');
-    expect(control).toHaveClass('h-11', 'w-11');
+    expect(control).toHaveClass('h-6', 'w-11', 'before:-inset-2.5');
     expect(control.querySelector('span[data-state]')).toHaveClass(
-      'data-[state=checked]:translate-x-6',
+      'data-[state=checked]:translate-x-5',
     );
   });
 

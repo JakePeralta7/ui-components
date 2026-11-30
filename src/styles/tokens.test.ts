@@ -11,6 +11,44 @@ function declares(css: string, name: string): boolean {
   return css.includes(`${name}:`);
 }
 
+type Rgb = [number, number, number];
+
+const lightTokens = tokensCss.split('.dark {')[0];
+const darkTokens = tokensCss.split('.dark {')[1] ?? '';
+
+function hslChannels(css: string, name: string): Rgb {
+  const match = new RegExp(`${name}:\\s*([\\d.]+)\\s+([\\d.]+)%\\s+([\\d.]+)%`).exec(css);
+  if (!match) throw new Error(`${name} not found`);
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+function hslToRgb([h, s, l]: Rgb): Rgb {
+  const sat = s / 100;
+  const light = l / 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = sat * Math.min(light, 1 - light);
+  const f = (n: number) => light - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+
+function luminance(rgb: Rgb): number {
+  const [r, g, b] = rgb.map((value) => {
+    const channel = value / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(foreground: Rgb, background: Rgb): number {
+  const fg = luminance(foreground);
+  const bg = luminance(background);
+  return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+}
+
+function blend(foreground: Rgb, background: Rgb, alpha: number): Rgb {
+  return foreground.map((channel, index) => channel * alpha + background[index] * (1 - alpha)) as Rgb;
+}
+
 describe('shared token mapping', () => {
   it('declares the typography scale in both themes', () => {
     for (const name of [
@@ -75,5 +113,31 @@ describe('shared token mapping', () => {
     for (const selector of ['.animate-spin', '.animate-pulse', '.animate-in', '.animate-out']) {
       expect(themeCss).toContain(selector);
     }
+  });
+
+  it('keeps informational small text and status badges at AA contrast', () => {
+    const white = hslToRgb(hslChannels(lightTokens, '--fg-on-accent'));
+    const lightSurface = hslToRgb(hslChannels(lightTokens, '--bg-surface'));
+    const lightApp = hslToRgb(hslChannels(lightTokens, '--bg-app'));
+    const lightMuted = hslToRgb(hslChannels(lightTokens, '--bg-muted'));
+    const faint = hslToRgb(hslChannels(lightTokens, '--fg-faint'));
+
+    for (const background of [white, lightSurface, lightApp, lightMuted]) {
+      expect(contrast(faint, background)).toBeGreaterThanOrEqual(4.5);
+    }
+
+    const successTint = blend(hslToRgb(hslChannels(lightTokens, '--success-500')), lightSurface, 0.1);
+    const dangerTint = blend(hslToRgb(hslChannels(lightTokens, '--danger-500')), lightSurface, 0.1);
+    expect(contrast(hslToRgb(hslChannels(lightTokens, '--success-700')), successTint)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hslToRgb(hslChannels(lightTokens, '--danger-700')), dangerTint)).toBeGreaterThanOrEqual(4.5);
+
+    const darkSurface = hslToRgb(hslChannels(darkTokens, '--bg-surface'));
+    const darkFaint = hslToRgb(hslChannels(darkTokens, '--fg-faint'));
+    expect(contrast(darkFaint, darkSurface)).toBeGreaterThanOrEqual(4.5);
+
+    const darkSuccessTint = blend(hslToRgb(hslChannels(darkTokens, '--success-500')), darkSurface, 0.1);
+    const darkDangerTint = blend(hslToRgb(hslChannels(darkTokens, '--danger-500')), darkSurface, 0.1);
+    expect(contrast(hslToRgb(hslChannels(darkTokens, '--success-700')), darkSuccessTint)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hslToRgb(hslChannels(darkTokens, '--danger-700')), darkDangerTint)).toBeGreaterThanOrEqual(4.5);
   });
 });

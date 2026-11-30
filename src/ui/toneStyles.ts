@@ -12,9 +12,9 @@ export const SEMANTIC_TONES: readonly SemanticTone[] = [
 export const toneSurfaceStyles: Record<SemanticTone, string> = {
   neutral: 'bg-bg-muted text-fg-muted border-border',
   info: 'bg-accent-50 text-accent-700 border-accent-100',
-  success: 'bg-success-500/10 text-success-500 border-success-500/20',
+  success: 'bg-success-500/10 text-success-700 border-success-500/20',
   warning: 'bg-warning-50/10 text-warning-700 border-warning-300/20',
-  danger: 'bg-danger-500/10 text-danger-500 border-danger-500/20',
+  danger: 'bg-danger-500/10 text-danger-700 border-danger-500/20',
 };
 
 export function normalizeTone(tone: string | undefined | null): SemanticTone {

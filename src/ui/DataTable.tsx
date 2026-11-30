@@ -43,6 +43,11 @@ export interface DataTableProps<T> {
   emptyState?: ReactNode;
   isRowExpanded?: (item: T) => boolean;
   renderExpandedRow?: (item: T) => ReactNode;
+  /**
+   * Optional mobile card renderer. When provided, the table is hidden below
+   * `md` and each visible row is rendered through this function instead.
+   */
+  renderCard?: (item: T) => ReactNode;
   /** Rows per page; use `Infinity` to render every row at once. */
   pageSize?: number;
 }
@@ -118,6 +123,7 @@ export function DataTable<T>({
   emptyState,
   isRowExpanded,
   renderExpandedRow,
+  renderCard,
   pageSize,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
@@ -210,10 +216,11 @@ export function DataTable<T>({
 
   const startIndex = effectivePageSize === Infinity ? 0 : (page - 1) * effectivePageSize;
   const visibleRows = processed.slice(startIndex, startIndex + effectivePageSize);
+  const showCards = Boolean(renderCard) && !loading && error == null && processed.length > 0;
 
   return (
     <div>
-      <div className="overflow-x-auto">
+      <div className={showCards ? 'hidden overflow-x-auto md:block' : 'overflow-x-auto'}>
         <table className="w-full text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead className="bg-bg-muted sticky top-0">
@@ -281,7 +288,7 @@ export function DataTable<T>({
                           onChange={(e) => setFilter(col.id, e.target.value)}
                           placeholder={`Filter ${col.header.toLowerCase()}...`}
                           aria-label={`Filter ${col.header}`}
-                          className="w-full px-2.5 py-1.5 text-base sm:text-xs border border-border/60 rounded-md bg-bg-inset text-fg focus:outline-none focus:ring-1 focus:ring-accent-500/40 focus:border-accent-500/60 placeholder-fg-subtle transition-colors"
+                          className="w-full px-2.5 py-1.5 text-base sm:text-xs border border-border/60 rounded-md bg-bg-inset text-fg focus:outline-none focus:ring-1 focus:ring-accent-500/40 focus:border-accent-500/60 placeholder-fg-faint transition-colors"
                         />
                         {filters[col.id] ? (
                           <button
@@ -362,6 +369,14 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
+
+      {showCards ? (
+        <ul className="divide-y divide-border md:hidden">
+          {visibleRows.map((item, index) => (
+            <li key={getRowKey(item, startIndex + index)}>{renderCard?.(item)}</li>
+          ))}
+        </ul>
+      ) : null}
 
       {hasActiveFilters && !loading && error == null ? (
         <div

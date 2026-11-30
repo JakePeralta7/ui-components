@@ -185,7 +185,7 @@ export function Nav({
     isActive(itemPath) || currentPath.startsWith(`${itemPath}/`);
   const linkClass = (itemPath: string, active = isActive(itemPath)) =>
     [
-      'flex items-center gap-3 rounded-md px-3 py-2 transition-colors duration-fast',
+      'flex items-center gap-3 rounded-md px-3 py-2 transition-colors duration-fast max-sm:min-h-11',
       'text-fg-muted hover:bg-bg-muted hover:text-fg',
       active && 'bg-accent-50 text-accent-700',
       'focus-ring',
@@ -200,7 +200,7 @@ export function Nav({
         {!collapsed ? (
           <div className="flex flex-col leading-tight">
             <span className="font-bold text-accent-700">{title}</span>
-            {subtitle ? <span className="text-xs text-fg-subtle">{subtitle}</span> : null}
+            {subtitle ? <span className="text-xs text-fg-faint">{subtitle}</span> : null}
           </div>
         ) : null}
       </div>
@@ -236,10 +236,10 @@ export function Nav({
                           linkProps(
                             sub.path,
                             [
-                              'flex items-center gap-2 rounded px-3 py-1.5 text-sm transition-colors duration-fast',
+                              'flex items-center gap-2 rounded px-3 py-1.5 text-sm transition-colors duration-fast max-sm:min-h-11',
                               subActive
                                 ? 'bg-accent-50 text-accent-700'
-                                : 'text-fg-subtle hover:bg-bg-muted hover:text-fg',
+                                : 'text-fg-faint hover:bg-bg-muted hover:text-fg',
                             ].join(' '),
                             <>
                               {SubIcon ? (
@@ -316,7 +316,7 @@ export function Nav({
               </>
             );
             const className = [
-              'flex items-center justify-center gap-2 rounded-md px-3 py-2 text-fg-subtle',
+              'flex items-center justify-center gap-2 rounded-md px-3 py-2 text-fg-faint',
               'transition-colors duration-fast hover:text-fg',
               collapsed ? 'hover:bg-bg-muted' : 'bg-bg-muted hover:bg-bg-surface',
               'focus-ring',
@@ -356,7 +356,7 @@ export function Nav({
         type="button"
         onClick={toggleCollapsed}
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        className="m-2 self-start rounded-md p-2 text-fg-subtle transition-colors duration-fast hover:bg-bg-muted"
+        className="m-2 hidden self-start rounded-md p-2 text-fg-subtle transition-colors duration-fast hover:bg-bg-muted sm:block"
       >
         {collapsed ? (
           <PanelLeftOpen className="h-4 w-4" aria-hidden />

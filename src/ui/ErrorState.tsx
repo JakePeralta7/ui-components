@@ -93,7 +93,7 @@ export function ErrorState({ error, title, onRetry, className = '', formatError 
         </div>
         {title ? <p className="text-sm text-fg-muted">{message}</p> : null}
         {detail ? (
-          <details className="max-w-full text-xs text-fg-subtle">
+          <details className="max-w-full text-xs text-fg-faint">
             <summary className="cursor-pointer">Technical details</summary>
             <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words">
               {detail}

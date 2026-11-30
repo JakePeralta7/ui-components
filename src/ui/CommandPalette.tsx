@@ -116,7 +116,7 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder="Go to..."
-                className="h-12 w-full border-none bg-transparent pl-8 text-fg placeholder:text-fg-subtle focus-ring"
+                className="h-12 w-full border-none bg-transparent pl-8 text-fg placeholder:text-fg-faint focus-ring"
               />
             </div>
           </div>

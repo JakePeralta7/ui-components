@@ -11,7 +11,10 @@
 
   --fg-default: 222 25% 12%;
   --fg-muted: 215 16% 40%;
+  /* Decorative text only (masked values, separators). Informational hint/meta
+     copy uses --fg-faint so 12px text keeps AA contrast. */
   --fg-subtle: 215 14% 55%;
+  --fg-faint: 215 18% 42%;
   --fg-on-accent: 0 0% 100%;
   /* Compatibility alias for legacy raw CSS foreground variables. */
   --fg: var(--fg-default);
@@ -32,11 +35,13 @@
   --danger-100: 0 86% 94%;
   --danger-500: 0 72% 51%;
   --danger-600: 0 72% 45%;
+  --danger-700: 0 72% 42%;
   --danger-fg: 0 0% 100%;
   --success-50: 142 40% 95%;
   --success-100: 142 60% 90%;
   --success-500: 142 70% 40%;
   --success-600: 142 70% 33%;
+  --success-700: 142 70% 28%;
   --warning-50: 38 92% 95%;
   --warning-300: 38 92% 70%;
   --warning-500: 38 92% 50%;
@@ -137,6 +142,7 @@
   --fg-default: 210 20% 96%;
   --fg-muted: 215 14% 70%;
   --fg-subtle: 215 12% 55%;
+  --fg-faint: 215 13% 62%;
   --fg-on-accent: 0 0% 100%;
   --fg: var(--fg-default);
 
@@ -155,11 +161,13 @@
   --danger-100: 0 55% 20%;
   --danger-500: 0 70% 60%;
   --danger-600: 0 75% 68%;
+  --danger-700: 0 75% 72%;
   --danger-fg: 0 0% 100%;
   --success-50: 142 30% 14%;
   --success-100: 142 35% 20%;
   --success-500: 142 60% 50%;
   --success-600: 142 65% 58%;
+  --success-700: 142 65% 70%;
   --warning-50: 38 60% 12%;
   --warning-300: 38 80% 40%;
   --warning-500: 38 85% 45%;
