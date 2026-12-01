@@ -131,6 +131,7 @@ export { Modal, type ModalProps } from './ui/Modal';
 export { Overlay, type OverlayProps } from './ui/Overlay';
 export { PageHeader, type PageHeaderProps } from './ui/PageHeader';
 export { normalizeTone, SEMANTIC_TONES, type SemanticTone } from './ui/toneStyles';
+export { ScrollRow, type ScrollRowGap, type ScrollRowProps } from './ui/ScrollRow';
 export { SectionCard } from './ui/SectionCard';
 export { Skeleton } from './ui/Skeleton';
 export { Slideover, type SlideoverProps } from './ui/Slideover';

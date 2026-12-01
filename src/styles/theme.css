@@ -183,6 +183,25 @@
   }
 }
 
+/* ScrollRow edge fades: softly mask the sides that still hide content. */
+@utility rail-fade-back {
+  mask-image: linear-gradient(to right, transparent 0, black var(--space-10), black 100%);
+}
+
+@utility rail-fade-forward {
+  mask-image: linear-gradient(to right, black 0, black calc(100% - var(--space-10)), transparent 100%);
+}
+
+@utility rail-fade-both {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--space-10),
+    black calc(100% - var(--space-10)),
+    transparent 100%
+  );
+}
+
 @utility top-palette {
   top: 15vh;
 }

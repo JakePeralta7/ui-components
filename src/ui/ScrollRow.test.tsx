@@ -1,0 +1,94 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { ScrollRow } from './ScrollRow';
+
+const items = ['One', 'Two', 'Three'];
+
+function renderRow(props: Partial<Parameters<typeof ScrollRow>[0]> = {}) {
+  render(
+    <ScrollRow label="Top Songs" {...props}>
+      {items.map((item) => (
+        <div key={item}>{item}</div>
+      ))}
+    </ScrollRow>,
+  );
+  return screen.getByRole('region', { name: 'Top Songs' });
+}
+
+function setLayout(
+  element: HTMLElement,
+  { scrollWidth, clientWidth, scrollLeft = 0 }: { scrollWidth: number; clientWidth: number; scrollLeft?: number },
+) {
+  Object.defineProperty(element, 'scrollWidth', { configurable: true, value: scrollWidth });
+  Object.defineProperty(element, 'clientWidth', { configurable: true, value: clientWidth });
+  Object.defineProperty(element, 'scrollLeft', { configurable: true, value: scrollLeft });
+  fireEvent.scroll(element);
+}
+
+describe('ScrollRow', () => {
+  it('renders a labelled scrolling region with every item', () => {
+    const region = renderRow();
+
+    expect(region).toHaveAttribute('role', 'region');
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(screen.getByText('One')).toBeInTheDocument();
+    expect(screen.getByText('Three')).toBeInTheDocument();
+  });
+
+  it('renders no controls when the items fit', () => {
+    renderRow();
+
+    expect(screen.queryByRole('button', { name: /scroll .* left/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /scroll .* right/i })).not.toBeInTheDocument();
+  });
+
+  it('shows controls and edge fades once the row overflows', () => {
+    const region = renderRow();
+
+    setLayout(region, { scrollWidth: 900, clientWidth: 300 });
+
+    expect(screen.getByRole('button', { name: 'Scroll Top Songs right' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Scroll Top Songs left' })).toBeDisabled();
+    expect(region).toHaveClass('rail-fade-forward');
+  });
+
+  it('pages in the physical direction of each control', () => {
+    const region = renderRow();
+    const scrollBy = vi.fn();
+    Object.defineProperty(region, 'scrollBy', { configurable: true, value: scrollBy });
+
+    setLayout(region, { scrollWidth: 900, clientWidth: 300 });
+    fireEvent.click(screen.getByRole('button', { name: 'Scroll Top Songs right' }));
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: 240 });
+
+    setLayout(region, { scrollWidth: 900, clientWidth: 300, scrollLeft: 600 });
+    fireEvent.click(screen.getByRole('button', { name: 'Scroll Top Songs left' }));
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: -240 });
+  });
+
+  it('disables the control at the end of the row', () => {
+    const region = renderRow();
+
+    setLayout(region, { scrollWidth: 900, clientWidth: 300, scrollLeft: 600 });
+
+    expect(screen.getByRole('button', { name: 'Scroll Top Songs right' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Scroll Top Songs left' })).toBeEnabled();
+    expect(region).toHaveClass('rail-fade-back');
+  });
+
+  it('keeps the row scrollable without controls when asked', () => {
+    const region = renderRow({ controls: false });
+
+    setLayout(region, { scrollWidth: 900, clientWidth: 300 });
+
+    expect(screen.queryByRole('button', { name: /scroll top songs/i })).not.toBeInTheDocument();
+    expect(region).toHaveClass('rail-fade-forward');
+  });
+
+  it('marks items as snap targets when snap is enabled', () => {
+    const region = renderRow({ snap: true });
+
+    expect(region).toHaveClass('snap-x', 'snap-mandatory');
+    expect(screen.getByText('One').parentElement).toHaveClass('snap-start', 'shrink-0');
+  });
+});
