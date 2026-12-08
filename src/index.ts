@@ -127,6 +127,7 @@ export {
   type MenuContentProps,
   type MenuItemProps,
 } from './ui/Menu';
+export { Meter, type MeterProps, type MeterSegment } from './ui/Meter';
 export { Modal, type ModalProps } from './ui/Modal';
 export { Overlay, type OverlayProps } from './ui/Overlay';
 export { PageHeader, type PageHeaderProps } from './ui/PageHeader';
@@ -135,6 +136,7 @@ export { ScrollRow, type ScrollRowGap, type ScrollRowProps } from './ui/ScrollRo
 export { SectionCard } from './ui/SectionCard';
 export { Skeleton } from './ui/Skeleton';
 export { Slideover, type SlideoverProps } from './ui/Slideover';
+export { Stamp, type StampProps } from './ui/Stamp';
 export { StatCard, type StatCardProps } from './ui/StatCard';
 export {
   StatusBadge,
