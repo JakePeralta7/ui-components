@@ -59,6 +59,32 @@ describe('CommandPalette', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it('tracks the highlighted command with aria-activedescendant', () => {
+    const onNavigate = vi.fn();
+    render(<CommandPalette open onOpenChange={vi.fn()} items={items} onNavigate={onNavigate} />);
+
+    const input = screen.getByRole('searchbox', { name: 'Search commands' });
+    const listbox = screen.getByRole('listbox', { name: 'Commands' });
+    const [first, second] = screen.getAllByRole('option');
+
+    expect(input).toHaveAttribute('aria-controls', listbox.id);
+    expect(input).toHaveAttribute('aria-autocomplete', 'list');
+    expect(input).toHaveAttribute('aria-activedescendant', first.id);
+    expect(first).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveAttribute('aria-activedescendant', second.id);
+    expect(second).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(input, { key: 'End' });
+    expect(input).toHaveAttribute('aria-activedescendant', second.id);
+    fireEvent.keyDown(input, { key: 'Home' });
+    expect(input).toHaveAttribute('aria-activedescendant', first.id);
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onNavigate).toHaveBeenCalledWith('/home');
+  });
+
   it('restores focus to the element that opened the palette', async () => {
     function Harness() {
       const [open, setOpen] = useState(false);

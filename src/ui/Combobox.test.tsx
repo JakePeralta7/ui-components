@@ -41,4 +41,54 @@ describe('Combobox', () => {
     expect(searchRow.querySelector('svg')).toHaveClass('pointer-events-none', 'absolute', 'left-3');
     expect(screen.getByRole('combobox')).toHaveClass('text-start');
   });
+
+  it('tracks the highlighted option with aria-activedescendant', () => {
+    render(<Combobox options={options} label="Targets" />);
+    const trigger = screen.getByRole('combobox', { name: 'Targets' });
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+
+    const input = screen.getByLabelText('Filter options');
+    const listbox = screen.getByRole('listbox');
+    expect(input).toHaveAttribute('aria-controls', listbox.id);
+    expect(input).toHaveAttribute('aria-autocomplete', 'list');
+
+    const first = screen.getByRole('option', { name: /Alpha/ });
+    const second = screen.getByRole('option', { name: /Beta/ });
+    expect(input).toHaveAttribute('aria-activedescendant', first.id);
+    expect(first).toHaveAttribute('aria-selected', 'false');
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveAttribute('aria-activedescendant', second.id);
+    fireEvent.keyDown(input, { key: 'End' });
+    expect(input).toHaveAttribute('aria-activedescendant', second.id);
+    fireEvent.keyDown(input, { key: 'Home' });
+    expect(input).toHaveAttribute('aria-activedescendant', first.id);
+  });
+
+  it('selects the active option on Enter and keeps focus in multiple mode', () => {
+    const onChange = vi.fn();
+    render(<Combobox multiple options={options} onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+
+    const input = screen.getByLabelText('Filter options');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(onChange).toHaveBeenCalledWith(['b']);
+    expect(input).toHaveFocus();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  it('closes a single select on Enter and returns focus to the trigger', () => {
+    const onChange = vi.fn();
+    render(<Combobox options={options} onChange={onChange} />);
+    const trigger = screen.getByRole('combobox');
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+
+    fireEvent.keyDown(screen.getByLabelText('Filter options'), { key: 'Enter' });
+
+    expect(onChange).toHaveBeenCalledWith('a');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
 });

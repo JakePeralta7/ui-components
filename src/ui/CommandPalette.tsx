@@ -1,7 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { type LucideIcon, Search } from 'lucide-react';
 import type { ComponentType, KeyboardEvent } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 export interface PaletteItem {
   to: string;
@@ -22,11 +22,19 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const generatedId = useId();
+  const inputId = `${generatedId}-input`;
+  const listId = `${generatedId}-listbox`;
+  const optionId = (index: number) => `${listId}-option-${index}`;
 
   const filtered = items.filter((item) => {
     const search = `${item.parentLabel ?? ''} ${item.label}`.toLowerCase();
     return search.includes(query.toLowerCase());
   });
+  const safeIndex = filtered.length
+    ? Math.min(selectedIndex, filtered.length - 1)
+    : -1;
+  const activeOptionId = safeIndex >= 0 ? optionId(safeIndex) : undefined;
 
   useEffect(() => {
     if (!open) return;
@@ -51,12 +59,18 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setSelectedIndex((i) => (i - 1 + filtered.length) % filtered.length);
-      } else if (e.key === 'Enter' && filtered[selectedIndex]) {
+      } else if (e.key === 'Home') {
         e.preventDefault();
-        handleNavigate(filtered[selectedIndex].to);
+        setSelectedIndex(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        setSelectedIndex(filtered.length - 1);
+      } else if (e.key === 'Enter' && filtered[safeIndex]) {
+        e.preventDefault();
+        handleNavigate(filtered[safeIndex].to);
       }
     },
-    [filtered, selectedIndex, handleNavigate],
+    [filtered, safeIndex, handleNavigate],
   );
 
   const handleClearSearch = useCallback(() => {
@@ -106,9 +120,13 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
               />
               <input
                 ref={inputRef}
+                id={inputId}
                 type="search"
                 autoComplete="off"
                 aria-label="Search commands"
+                aria-autocomplete="list"
+                aria-controls={filtered.length > 0 ? listId : undefined}
+                aria-activedescendant={activeOptionId}
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -123,13 +141,19 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
 
           {filtered.length > 0 ? (
             <div className="border-t border-border pb-2 pt-1">
-              <div role="listbox" className="max-h-80 overflow-y-auto">
+              <div
+                id={listId}
+                role="listbox"
+                aria-label="Commands"
+                className="max-h-80 overflow-y-auto"
+              >
                 {filtered.map((item, index) => {
                   const Icon = item.icon;
-                  const isSelected = index === selectedIndex;
+                  const isSelected = index === safeIndex;
                   return (
                     <div
                       key={`${item.parentLabel ?? ''}-${item.label}`}
+                      id={optionId(index)}
                       role="option"
                       aria-selected={isSelected}
                       tabIndex={-1}

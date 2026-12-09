@@ -27,6 +27,8 @@ interface ComboboxBaseProps {
   disabled?: boolean;
   emptyMessage?: string;
   className?: string;
+  /** Accessible name when `label` is not rendered. */
+  'aria-label'?: string;
 }
 
 export interface SingleComboboxProps extends ComboboxBaseProps {
@@ -57,6 +59,7 @@ export function Combobox(props: ComboboxProps) {
     emptyMessage = 'No matches',
     className = '',
     multiple,
+    'aria-label': ariaLabel,
   } = props;
   const [internalSingle, setInternalSingle] = useState('');
   const [internalMulti, setInternalMulti] = useState<string[]>([]);
@@ -69,6 +72,7 @@ export function Combobox(props: ComboboxProps) {
   const generatedId = useId();
   const listId = `${generatedId}-listbox`;
   const labelId = `${generatedId}-label`;
+  const optionId = (index: number) => `${listId}-option-${index}`;
 
   const selectedValues = useMemo(() => {
     if (multiple) return Array.isArray(props.value) ? props.value : internalMulti;
@@ -146,6 +150,19 @@ export function Combobox(props: ComboboxProps) {
     [filtered],
   );
 
+  const moveActiveToEdge = useCallback(
+    (edge: 'first' | 'last') => {
+      if (filtered.length === 0) return;
+      const indices =
+        edge === 'first'
+          ? filtered.map((_, index) => index)
+          : filtered.map((_, index) => filtered.length - 1 - index);
+      const target = indices.find((index) => !filtered[index]?.disabled);
+      if (target !== undefined) setActiveIndex(target);
+    },
+    [filtered],
+  );
+
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
       if (disabled) return;
@@ -163,6 +180,9 @@ export function Combobox(props: ComboboxProps) {
       } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         moveActive(event.key === 'ArrowDown' ? 1 : -1);
+      } else if (event.key === 'Home' || event.key === 'End') {
+        event.preventDefault();
+        moveActiveToEdge(event.key === 'Home' ? 'first' : 'last');
       } else if (event.key === 'Enter') {
         event.preventDefault();
         const option = filtered[activeIndex];
@@ -171,11 +191,12 @@ export function Combobox(props: ComboboxProps) {
         setOpen(false);
       }
     },
-    [activeIndex, disabled, filtered, moveActive, open, toggleOption],
+    [activeIndex, disabled, filtered, moveActive, moveActiveToEdge, open, toggleOption],
   );
 
   const selectedOptions = options.filter((option) => selectedValues.includes(option.value));
   const safeIndex = filtered.length ? Math.min(activeIndex, filtered.length - 1) : -1;
+  const activeOptionId = safeIndex >= 0 ? optionId(safeIndex) : undefined;
 
   return (
     <div ref={rootRef} className={cn('relative text-small', className)} onKeyDown={onKeyDown}>
@@ -192,7 +213,9 @@ export function Combobox(props: ComboboxProps) {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && !searchable ? activeOptionId : undefined}
         aria-labelledby={label ? labelId : undefined}
+        aria-label={!label ? ariaLabel : undefined}
         onClick={() => !disabled && setOpen((value) => !value)}
         className={cn(
           'focus-ring flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-border bg-bg-surface px-3 py-1.5 text-start text-fg',
@@ -249,6 +272,9 @@ export function Combobox(props: ComboboxProps) {
                 }}
                 placeholder="Filter…"
                 aria-label="Filter options"
+                aria-autocomplete="list"
+                aria-controls={listId}
+                aria-activedescendant={activeOptionId}
                 className="w-full bg-transparent pl-6 text-small text-fg placeholder:text-fg-faint focus-ring"
               />
             </div>
@@ -268,10 +294,11 @@ export function Combobox(props: ComboboxProps) {
                 return (
                   <div
                     key={option.value}
+                    id={optionId(index)}
                     role="option"
                     aria-selected={selected}
                     aria-disabled={option.disabled || undefined}
-                    tabIndex={-1}
+                    onMouseDown={(event) => event.preventDefault()}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => toggleOption(option)}
                     className={cn(
