@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -45,6 +46,12 @@ interface TabsContextValue {
   variant: TabsVariant;
   orientation: TabsOrientation;
   dir: TabsDir;
+  /** Mounted tab ids, in render order. */
+  tabIds: string[];
+  /** Mounted panel ids. */
+  panelIds: string[];
+  registerTab: (id: string, disabled: boolean) => () => void;
+  registerPanel: (id: string) => () => void;
 }
 
 const TabsContext = createContext<TabsContextValue | null>(null);
@@ -107,8 +114,14 @@ function handleTabKey(
   const target = arrowTarget(event.key, index, tabs.length, dir);
   if (target === null) return;
   event.preventDefault();
-  const step: 1 | -1 =
-    event.key === 'ArrowLeft' || event.key === 'ArrowUp' || event.key === 'End' ? -1 : 1;
+  // Skip disabled tabs in the direction the key actually moved (RTL flips Left/Right).
+  const rtl = dir === 'rtl';
+  const forward =
+    event.key === 'ArrowDown' ||
+    event.key === 'Home' ||
+    (event.key === 'ArrowRight' && !rtl) ||
+    (event.key === 'ArrowLeft' && rtl);
+  const step: 1 | -1 = forward ? 1 : -1;
   const resolved = firstEnabled(tabs, target, step);
   if (resolved < 0) return;
   select(tabs[resolved].id);
@@ -165,6 +178,8 @@ export function Tabs({
   const baseId = useId();
   const [uncontrolled, setUncontrolled] = useState(defaultActiveTab ?? tabs?.[0]?.id ?? '');
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [tabEntries, setTabEntries] = useState<{ id: string; disabled: boolean }[]>([]);
+  const [panelIds, setPanelIds] = useState<string[]>([]);
   const current = activeTab ?? uncontrolled;
   const resolvedDir = resolveDir(dir);
   const selectTab = useCallback(
@@ -174,6 +189,32 @@ export function Tabs({
     },
     [onChange],
   );
+
+  const registerTab = useCallback((id: string, disabled: boolean) => {
+    setTabEntries((entries) => {
+      const index = entries.findIndex((entry) => entry.id === id);
+      if (index === -1) return [...entries, { id, disabled }];
+      if (entries[index].disabled === disabled) return entries;
+      const next = [...entries];
+      next[index] = { id, disabled };
+      return next;
+    });
+    return () => setTabEntries((entries) => entries.filter((entry) => entry.id !== id));
+  }, []);
+
+  const registerPanel = useCallback((id: string) => {
+    setPanelIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
+    return () => setPanelIds((ids) => ids.filter((panelId) => panelId !== id));
+  }, []);
+
+  // Uncontrolled compound usage with no default: enter the tablist on the first
+  // enabled tab so it is reachable by keyboard. Controlled/default behavior is
+  // untouched and this never fires onChange.
+  useEffect(() => {
+    if (tabs || activeTab !== undefined || defaultActiveTab !== undefined || uncontrolled) return;
+    const first = tabEntries.find((entry) => !entry.disabled);
+    if (first) setUncontrolled(first.id);
+  }, [activeTab, defaultActiveTab, tabEntries, tabs, uncontrolled]);
 
   if (!tabs) {
     return (
@@ -185,6 +226,10 @@ export function Tabs({
           variant,
           orientation,
           dir: resolvedDir,
+          tabIds: tabEntries.map((entry) => entry.id),
+          panelIds,
+          registerTab,
+          registerPanel,
         }}
       >
         {children}
@@ -285,8 +330,11 @@ export interface TabItemProps {
 }
 
 export function TabItem({ id, children, disabled = false, className }: TabItemProps) {
-  const context = useTabsContext('TabItem');
-  const active = context.activeTab === id;
+  const { activeTab, baseId, dir, panelIds, registerTab, selectTab, variant } =
+    useTabsContext('TabItem');
+  const active = activeTab === id;
+
+  useEffect(() => registerTab(id, disabled), [disabled, id, registerTab]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const list = event.currentTarget.closest('[role="tablist"]');
@@ -296,7 +344,7 @@ export function TabItem({ id, children, disabled = false, className }: TabItemPr
       disabled: button.disabled,
     }));
     const index = buttons.indexOf(event.currentTarget);
-    handleTabKey(event, tabs, index, context.dir, context.selectTab, (targetId) => {
+    handleTabKey(event, tabs, index, dir, selectTab, (targetId) => {
       buttons.find((button) => button.dataset.tabId === targetId)?.focus();
     });
   };
@@ -305,17 +353,17 @@ export function TabItem({ id, children, disabled = false, className }: TabItemPr
     <button
       type="button"
       role="tab"
-      id={`${context.baseId}-tab-${id}`}
+      id={`${baseId}-tab-${id}`}
       data-tab-id={id}
-      aria-controls={`${context.baseId}-panel-${id}`}
+      aria-controls={panelIds.includes(id) ? `${baseId}-panel-${id}` : undefined}
       aria-selected={active}
       disabled={disabled}
       tabIndex={active ? 0 : -1}
       onClick={() => {
-        if (!disabled) context.selectTab(id);
+        if (!disabled) selectTab(id);
       }}
       onKeyDown={onKeyDown}
-      className={tabClassName(context.variant, active, className)}
+      className={tabClassName(variant, active, className)}
     >
       {children}
     </button>
@@ -331,14 +379,20 @@ export interface TabPanelProps {
 }
 
 export function TabPanel({ id, children, className, keepMounted = true }: TabPanelProps) {
-  const context = useTabsContext('TabPanel');
-  const active = context.activeTab === id;
+  const { activeTab, baseId, registerPanel, tabIds } = useTabsContext('TabPanel');
+  const active = activeTab === id;
+
+  useEffect(() => {
+    if (!active && !keepMounted) return;
+    return registerPanel(id);
+  }, [active, id, keepMounted, registerPanel]);
+
   if (!active && !keepMounted) return null;
   return (
     <div
       role="tabpanel"
-      id={`${context.baseId}-panel-${id}`}
-      aria-labelledby={`${context.baseId}-tab-${id}`}
+      id={`${baseId}-panel-${id}`}
+      aria-labelledby={tabIds.includes(id) ? `${baseId}-tab-${id}` : undefined}
       tabIndex={0}
       hidden={!active}
       className={className}

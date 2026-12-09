@@ -91,4 +91,27 @@ describe('Combobox', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
+
+  it('selects the visibly highlighted option when the list shrinks', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<Combobox options={options} onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+    const input = screen.getByLabelText('Filter options');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('option', { name: /Beta/ }).id,
+    );
+
+    // The active index (1) is now out of range; the highlight clamps to Alpha.
+    rerender(<Combobox options={[options[0]]} onChange={onChange} />);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(input).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('option', { name: /Alpha/ }).id,
+    );
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('a');
+  });
 });

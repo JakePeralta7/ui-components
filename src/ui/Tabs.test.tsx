@@ -103,4 +103,73 @@ describe('Tabs', () => {
     fireEvent.keyDown(summary, { key: 'ArrowRight' });
     expect(onChange).toHaveBeenCalledWith('details');
   });
+
+  it('auto-selects the first enabled tab in uncontrolled compound usage', () => {
+    const onChange = vi.fn();
+    render(
+      <Tabs onChange={onChange}>
+        <TabList>
+          <TabItem id="a" disabled>
+            A
+          </TabItem>
+          <TabItem id="b">B</TabItem>
+          <TabItem id="c">C</TabItem>
+        </TabList>
+        <TabPanel id="b">B body</TabPanel>
+        <TabPanel id="c">C body</TabPanel>
+      </Tabs>,
+    );
+
+    const b = screen.getByRole('tab', { name: 'B' });
+    expect(b).toHaveAttribute('aria-selected', 'true');
+    expect(b).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('B body');
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(b, { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenCalledWith('c');
+  });
+
+  it('skips disabled tabs in the RTL direction', () => {
+    const onChange = vi.fn();
+    render(
+      <Tabs
+        tabs={[
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B', disabled: true },
+          { id: 'c', label: 'C' },
+        ]}
+        activeTab="a"
+        onChange={onChange}
+        dir="rtl"
+      />,
+    );
+
+    // RTL ArrowLeft moves forward, so the disabled B is skipped towards C.
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'A' }), { key: 'ArrowLeft' });
+    expect(onChange).toHaveBeenCalledWith('c');
+  });
+
+  it('only links tabs and panels that are both mounted', () => {
+    render(
+      <Tabs activeTab="summary">
+        <TabList>
+          <TabItem id="summary">Summary</TabItem>
+          <TabItem id="details">Details</TabItem>
+        </TabList>
+        <TabPanel id="summary">Summary body</TabPanel>
+        <TabPanel id="details" keepMounted={false}>
+          Details body
+        </TabPanel>
+      </Tabs>,
+    );
+
+    const summary = screen.getByRole('tab', { name: 'Summary' });
+    const details = screen.getByRole('tab', { name: 'Details' });
+    const panel = screen.getByRole('tabpanel');
+    expect(summary).toHaveAttribute('aria-controls', panel.id);
+    expect(panel).toHaveAttribute('aria-labelledby', summary.id);
+    // The inactive panel is unmounted, so the tab must not point at it.
+    expect(details).not.toHaveAttribute('aria-controls');
+  });
 });

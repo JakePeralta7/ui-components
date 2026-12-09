@@ -163,6 +163,10 @@ export function Combobox(props: ComboboxProps) {
     [filtered],
   );
 
+  // Clamp the highlight when the filtered list shrinks so every consumer
+  // (render, aria-activedescendant and Enter) agrees on the same option.
+  const safeIndex = filtered.length ? Math.min(activeIndex, filtered.length - 1) : -1;
+
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
       if (disabled) return;
@@ -185,17 +189,16 @@ export function Combobox(props: ComboboxProps) {
         moveActiveToEdge(event.key === 'Home' ? 'first' : 'last');
       } else if (event.key === 'Enter') {
         event.preventDefault();
-        const option = filtered[activeIndex];
+        const option = filtered[safeIndex];
         if (option) toggleOption(option);
       } else if (event.key === 'Tab') {
         setOpen(false);
       }
     },
-    [activeIndex, disabled, filtered, moveActive, moveActiveToEdge, open, toggleOption],
+    [disabled, filtered, moveActive, moveActiveToEdge, open, safeIndex, toggleOption],
   );
 
   const selectedOptions = options.filter((option) => selectedValues.includes(option.value));
-  const safeIndex = filtered.length ? Math.min(activeIndex, filtered.length - 1) : -1;
   const activeOptionId = safeIndex >= 0 ? optionId(safeIndex) : undefined;
 
   return (

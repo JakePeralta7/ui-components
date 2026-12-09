@@ -72,6 +72,14 @@ export function Tooltip({
     setVisible(false);
   }, []);
 
+  const hideOnMouseLeave = useCallback(() => {
+    const trigger = triggerRef.current;
+    const focused = document.activeElement;
+    // Keep the tooltip for keyboard users: hover-out must not hide a focused trigger.
+    if (trigger && focused && trigger.contains(focused)) return;
+    hide();
+  }, [hide]);
+
   useLayoutEffect(() => {
     if (!visible) return;
     const trigger = triggerRef.current?.getBoundingClientRect();
@@ -110,15 +118,20 @@ export function Tooltip({
     if (!visible) return;
     const dismiss = () => hide();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') hide();
+      if (event.key !== 'Escape') return;
+      // Claim Escape so an enclosing Dialog does not also close.
+      event.preventDefault();
+      event.stopPropagation();
+      hide();
     };
     window.addEventListener('scroll', dismiss, true);
     window.addEventListener('resize', dismiss);
-    document.addEventListener('keydown', onKeyDown);
+    // Capture runs before bubble-phase Escape handlers registered on document.
+    document.addEventListener('keydown', onKeyDown, true);
     return () => {
       window.removeEventListener('scroll', dismiss, true);
       window.removeEventListener('resize', dismiss);
-      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown, true);
     };
   }, [visible, hide]);
 
@@ -143,7 +156,7 @@ export function Tooltip({
         ref={triggerRef}
         aria-describedby={visible && !isValidElement(children) ? tooltipId : undefined}
         onMouseEnter={show}
-        onMouseLeave={hide}
+        onMouseLeave={hideOnMouseLeave}
         onFocus={show}
         onBlur={hide}
         className="inline-block"
