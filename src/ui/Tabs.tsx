@@ -164,6 +164,7 @@ export function Tabs({
 }: TabsProps) {
   const baseId = useId();
   const [uncontrolled, setUncontrolled] = useState(defaultActiveTab ?? tabs?.[0]?.id ?? '');
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const current = activeTab ?? uncontrolled;
   const resolvedDir = resolveDir(dir);
   const selectTab = useCallback(
@@ -190,8 +191,6 @@ export function Tabs({
       </TabsContext.Provider>
     );
   }
-
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   return (
     <>
