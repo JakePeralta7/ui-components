@@ -1,6 +1,6 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Button } from './Button';
 import { Card } from './Card';
 import {
@@ -33,11 +33,25 @@ export function Dialog({
   className = '',
   maxWidth = 'max-w-lg',
 }: DialogProps) {
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={OVERLAY_BACKDROP_CLASS} />
         <DialogPrimitive.Content
+          onOpenAutoFocus={() => {
+            restoreFocusRef.current = document.activeElement as HTMLElement | null;
+          }}
+          onCloseAutoFocus={(event) => {
+            const opener = restoreFocusRef.current;
+            restoreFocusRef.current = null;
+            // Radix has no Trigger here, so restore the opener ourselves.
+            if (opener?.isConnected) {
+              event.preventDefault();
+              opener.focus();
+            }
+          }}
           className={`fixed left-1/2 top-1/2 z-modal flex ${OVERLAY_MAX_HEIGHT_CLASS} w-11/12 flex-col overflow-hidden ${maxWidth} -translate-x-1/2 -translate-y-1/2`}
         >
           <Card padding="none" className={`flex min-h-0 flex-1 flex-col overflow-hidden shadow-lg ${className}`}>
