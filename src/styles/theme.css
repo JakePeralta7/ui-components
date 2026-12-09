@@ -273,6 +273,20 @@ body {
   outline-offset: var(--focus-ring-offset);
 }
 
+/* Forced colors (Windows High Contrast) replaces the palette with system
+   colors; pin the ring and scrollbar affordances to system keywords so they
+   stay visible. Redaction/silhouette fallbacks live with their app styles. */
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible,
+  .focus-ring:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .scrollbar-thin {
+    scrollbar-color: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

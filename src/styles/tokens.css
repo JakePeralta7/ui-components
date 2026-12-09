@@ -1,8 +1,10 @@
 /* Shared raw tokens. Values are HSL channels unless the name says otherwise so
    Tailwind can wrap them in hsl() and apps can override only --accent-*.
-   New semantic tokens must be declared in BOTH :root/.light and .dark. */
+   Declare a token once in :root/.light; .dark only overrides values that differ. */
 :root,
 .light {
+  color-scheme: light;
+
   /* Surfaces and foregrounds */
   --bg-app: 210 20% 98%;
   --bg-surface: 0 0% 100%;
@@ -134,6 +136,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg-app: 222 25% 7%;
   --bg-surface: 222 22% 10%;
   --bg-muted: 222 18% 14%;
@@ -143,8 +146,6 @@
   --fg-muted: 215 14% 70%;
   --fg-subtle: 215 12% 55%;
   --fg-faint: 215 13% 62%;
-  --fg-on-accent: 0 0% 100%;
-  --fg: var(--fg-default);
 
   --border-default: 222 16% 22%;
   --border-strong: 222 14% 32%;
@@ -176,27 +177,9 @@
   --warning-800: 38 92% 65%;
   --warning-900: 40 95% 80%;
 
-  /* Dark equivalents for every new semantic token. */
-  --focus-ring-width: 2px;
-  --focus-ring-offset: 2px;
-  --focus-ring-color: var(--border-focus);
-  --scrollbar-width: 10px;
-  --scrollbar-track: var(--bg-muted);
-  --scrollbar-thumb: var(--border-strong);
-  --scrollbar-thumb-hover: var(--fg-subtle);
-  --selection-bg: var(--accent-100);
-  --selection-fg: var(--fg-default);
+  /* Only tokens whose value differs from the light theme are overridden. */
   --overlay-scrim: 222 40% 3%;
   --overlay-fg: 210 20% 96%;
-
-  --graph-node-bg: var(--bg-surface);
-  --graph-node-border: var(--border-default);
-  --graph-node-fg: var(--fg-default);
-  --graph-edge: var(--fg-subtle);
-  --graph-port: var(--border-strong);
-  --graph-brand-port: var(--accent-500);
-  --graph-grid: var(--border-default);
-  --graph-selection: var(--accent-500);
 }
 
 @media (prefers-reduced-motion: reduce) {
