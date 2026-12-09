@@ -1,6 +1,7 @@
-import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { Dialog } from './Dialog';
 import { Tooltip } from './Tooltip';
 
 function renderTooltip(delay = 0) {
@@ -73,40 +74,34 @@ describe('Tooltip', () => {
     await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
   });
 
-  it('claims Escape so enclosing handlers do not also see it', async () => {
-    function EscapeProbe({ children }: { children: ReactNode }) {
-      const [escaped, setEscaped] = useState(false);
-      useEffect(() => {
-        const onKeyDown = (event: KeyboardEvent) => {
-          if (event.key === 'Escape') setEscaped(true);
-        };
-        document.addEventListener('keydown', onKeyDown);
-        return () => document.removeEventListener('keydown', onKeyDown);
-      }, []);
+  it('closes only the tooltip on Escape, not an enclosing dialog', async () => {
+    function Harness() {
+      const [open, setOpen] = useState(true);
       return (
         <>
-          {children}
-          <output>{escaped ? 'escaped' : 'not escaped'}</output>
+          <Dialog open={open} onOpenChange={setOpen} title="Tooltip host">
+            <Tooltip content="Tip" delay={0}>
+              <button type="button">Copy</button>
+            </Tooltip>
+          </Dialog>
+          <output>{open ? 'dialog open' : 'dialog closed'}</output>
         </>
       );
     }
 
-    render(
-      <EscapeProbe>
-        <Tooltip content="Tip" delay={0}>
-          <button type="button">Copy</button>
-        </Tooltip>
-      </EscapeProbe>,
-    );
-    const trigger = screen.getByRole('button', { name: 'Copy' });
-    fireEvent.focus(trigger);
+    render(<Harness />);
+    const copy = await screen.findByRole('button', { name: 'Copy' });
+    act(() => copy.focus());
     await screen.findByRole('tooltip');
 
-    const escape = createEvent.keyDown(trigger, { key: 'Escape' });
-    fireEvent(trigger, escape);
-
-    expect(escape.defaultPrevented).toBe(true);
+    // First Escape belongs to the tooltip: the dialog must stay open.
+    fireEvent.keyDown(copy, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
-    expect(screen.getByText('not escaped')).toBeInTheDocument();
+    expect(screen.getByText('dialog open')).toBeInTheDocument();
+
+    // With no tooltip visible the next Escape reaches the dialog again.
+    fireEvent.keyDown(copy, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText('dialog closed')).toBeInTheDocument();
   });
 });

@@ -126,12 +126,14 @@ export function Tooltip({
     };
     window.addEventListener('scroll', dismiss, true);
     window.addEventListener('resize', dismiss);
-    // Capture runs before bubble-phase Escape handlers registered on document.
-    document.addEventListener('keydown', onKeyDown, true);
+    // Window capture runs before document capture, where Radix's
+    // DismissableLayer listens; stopping propagation there keeps an enclosing
+    // Dialog from closing on the same Escape.
+    window.addEventListener('keydown', onKeyDown, true);
     return () => {
       window.removeEventListener('scroll', dismiss, true);
       window.removeEventListener('resize', dismiss);
-      document.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keydown', onKeyDown, true);
     };
   }, [visible, hide]);
 
