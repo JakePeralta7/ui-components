@@ -19,7 +19,12 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   startIcon?: ReactNode;
   endIcon?: ReactNode;
   icon?: ReactNode;
-  /** Merge styling onto the single child element instead of rendering a button. */
+  /**
+   * Merge styling onto the single child element instead of rendering a button.
+   * The child owns its content: `loading`, `icon`, `startIcon` and `endIcon` are
+   * not injected (loading still sets `aria-busy`/`data-loading`); a dev warning
+   * fires when they are passed together.
+   */
   asChild?: boolean;
 }
 
@@ -91,12 +96,24 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
   // Slot requires exactly one child; let the caller own its internal composition.
   if (asChild) {
+    const dropsContent = loading || Boolean(startIcon) || Boolean(endIcon) || Boolean(icon);
+    if (
+      dropsContent &&
+      typeof process !== 'undefined' &&
+      process.env.NODE_ENV !== 'production'
+    ) {
+      console.warn(
+        'Button: asChild renders the child as-is, so loading, icon, startIcon and endIcon are not injected. Compose them inside the child element or drop asChild.',
+      );
+    }
     return (
       <Slot
         ref={ref as Ref<HTMLElement>}
         className={classes}
         data-variant={variant}
+        data-loading={loading || undefined}
         aria-disabled={isDisabled || undefined}
+        aria-busy={loading || undefined}
         {...props}
       >
         {children}
