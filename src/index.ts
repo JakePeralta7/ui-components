@@ -147,7 +147,20 @@ export {
   type RevisionBadgeProps,
 } from './ui/StatusBadge';
 export { Switch, type SwitchProps } from './ui/Switch';
-export { Tabs, type Tab, type TabsProps, type TabsVariant } from './ui/Tabs';
+export {
+  TabItem,
+  TabList,
+  TabPanel,
+  Tabs,
+  type Tab,
+  type TabItemProps,
+  type TabListProps,
+  type TabPanelProps,
+  type TabsDir,
+  type TabsOrientation,
+  type TabsProps,
+  type TabsVariant,
+} from './ui/Tabs';
 export { Tooltip } from './ui/Tooltip';
 export { UpdateTimestamp } from './ui/UpdateTimestamp';
 

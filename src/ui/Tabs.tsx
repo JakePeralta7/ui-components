@@ -1,100 +1,350 @@
-import { useId, useRef, type KeyboardEvent } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { cn } from '../lib/cn';
 
 export interface Tab {
   id: string;
   label: string;
+  disabled?: boolean;
 }
 
 export type TabsVariant = 'underline' | 'segmented';
+export type TabsOrientation = 'horizontal' | 'vertical';
+export type TabsDir = 'ltr' | 'rtl';
 
 export interface TabsProps {
-  tabs: Tab[];
-  activeTab: string;
-  onChange: (id: string) => void;
+  /** Convenience API: render the tablist from this array. Omit it to use the compound API. */
+  tabs?: Tab[];
+  /** Controlled active tab (both APIs). */
+  activeTab?: string;
+  onChange?: (id: string) => void;
+  /** Initial tab for the uncontrolled compound API. */
+  defaultActiveTab?: string;
   variant?: TabsVariant;
   label?: string;
+  orientation?: TabsOrientation;
+  dir?: TabsDir;
   className?: string;
+  /** Convenience API: panel content keyed by tab id, rendered under the tablist. */
+  panels?: Partial<Record<string, ReactNode>>;
+  children?: ReactNode;
 }
 
-/** Accessible tablist with arrow-key navigation and an optional segmented look. */
+interface TabsContextValue {
+  baseId: string;
+  activeTab: string;
+  selectTab: (id: string) => void;
+  variant: TabsVariant;
+  orientation: TabsOrientation;
+  dir: TabsDir;
+}
+
+const TabsContext = createContext<TabsContextValue | null>(null);
+
+function useTabsContext(component: string): TabsContextValue {
+  const context = useContext(TabsContext);
+  if (!context) throw new Error(`<${component}> must be rendered inside <Tabs>.`);
+  return context;
+}
+
+function resolveDir(dir?: TabsDir): TabsDir {
+  if (dir) return dir;
+  return typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
+}
+
+/** Index the arrow keys should move to, before skipping disabled tabs. */
+function arrowTarget(key: string, index: number, count: number, dir: TabsDir): number | null {
+  const rtl = dir === 'rtl';
+  switch (key) {
+    case 'ArrowRight':
+      return (index + (rtl ? -1 : 1) + count) % count;
+    case 'ArrowLeft':
+      return (index + (rtl ? 1 : -1) + count) % count;
+    // Up/Down keep their LTR meaning in RTL: Down is always "next".
+    case 'ArrowDown':
+      return (index + 1) % count;
+    case 'ArrowUp':
+      return (index - 1 + count) % count;
+    case 'Home':
+      return 0;
+    case 'End':
+      return count - 1;
+    default:
+      return null;
+  }
+}
+
+function firstEnabled(
+  tabs: { disabled?: boolean }[],
+  start: number,
+  step: 1 | -1,
+): number {
+  let index = start;
+  for (let attempt = 0; attempt < tabs.length; attempt += 1) {
+    if (!tabs[index]?.disabled) return index;
+    index = (index + step + tabs.length) % tabs.length;
+  }
+  return -1;
+}
+
+function handleTabKey(
+  event: KeyboardEvent<HTMLButtonElement>,
+  tabs: { id: string; disabled?: boolean }[],
+  index: number,
+  dir: TabsDir,
+  select: (id: string) => void,
+  focus: (id: string) => void,
+) {
+  if (tabs.length === 0) return;
+  const target = arrowTarget(event.key, index, tabs.length, dir);
+  if (target === null) return;
+  event.preventDefault();
+  const step: 1 | -1 =
+    event.key === 'ArrowLeft' || event.key === 'ArrowUp' || event.key === 'End' ? -1 : 1;
+  const resolved = firstEnabled(tabs, target, step);
+  if (resolved < 0) return;
+  select(tabs[resolved].id);
+  focus(tabs[resolved].id);
+}
+
+function tabClassName(variant: TabsVariant, active: boolean, className?: string) {
+  return cn(
+    'focus-ring font-medium transition-colors duration-fast',
+    variant === 'segmented'
+      ? cn(
+          'rounded-sm px-3 py-1.5 text-small',
+          active ? 'bg-bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg',
+        )
+      : cn(
+          'border-b-2 px-3 py-2 text-small',
+          active
+            ? 'border-accent-500 text-accent-500'
+            : 'border-transparent text-fg-muted hover:text-fg',
+        ),
+    className,
+  );
+}
+
+function tabListClassName(variant: TabsVariant, className?: string) {
+  return cn(
+    'flex items-center gap-1',
+    variant === 'segmented'
+      ? 'mb-4 inline-flex rounded-md border border-border bg-bg-muted p-1'
+      : 'mb-4 border-b border-border',
+    className,
+  );
+}
+
+/**
+ * Accessible tabs. The `tabs` array convenience API renders a tablist (and
+ * optional panels); without it, `TabList`/`TabItem`/`TabPanel` compose the
+ * compound API. Arrow keys honor RTL, Home/End jump to the edges, and the
+ * active tab owns the roving tabindex.
+ */
 export function Tabs({
   tabs,
   activeTab,
   onChange,
+  defaultActiveTab,
   variant = 'underline',
   label = 'Sections',
+  orientation = 'horizontal',
+  dir,
   className = '',
+  panels,
+  children,
 }: TabsProps) {
-  const generatedId = useId();
+  const baseId = useId();
+  const [uncontrolled, setUncontrolled] = useState(defaultActiveTab ?? tabs?.[0]?.id ?? '');
+  const current = activeTab ?? uncontrolled;
+  const resolvedDir = resolveDir(dir);
+  const selectTab = useCallback(
+    (id: string) => {
+      setUncontrolled(id);
+      onChange?.(id);
+    },
+    [onChange],
+  );
+
+  if (!tabs) {
+    return (
+      <TabsContext.Provider
+        value={{
+          baseId,
+          activeTab: current,
+          selectTab,
+          variant,
+          orientation,
+          dir: resolvedDir,
+        }}
+      >
+        {children}
+      </TabsContext.Provider>
+    );
+  }
+
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (tabs.length === 0) return;
-    const target =
-      event.key === 'ArrowRight'
-        ? (index + 1) % tabs.length
-        : event.key === 'ArrowLeft'
-          ? (index - 1 + tabs.length) % tabs.length
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? tabs.length - 1
-              : -1;
-    if (target < 0) return;
-    event.preventDefault();
-    const next = tabs[target];
-    onChange(next.id);
-    tabRefs.current[next.id]?.focus();
-  };
+  return (
+    <>
+      <div
+        role="tablist"
+        aria-label={label}
+        aria-orientation={orientation}
+        data-variant={variant}
+        className={tabListClassName(variant, className)}
+      >
+        {tabs.map((tab, index) => {
+          const active = current === tab.id;
+          return (
+            <button
+              key={tab.id}
+              ref={(node) => {
+                tabRefs.current[tab.id] = node;
+              }}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${tab.id}`}
+              aria-controls={panels ? `${baseId}-panel-${tab.id}` : undefined}
+              aria-selected={active}
+              disabled={tab.disabled}
+              tabIndex={active ? 0 : -1}
+              onClick={() => selectTab(tab.id)}
+              onKeyDown={(event) =>
+                handleTabKey(event, tabs, index, resolvedDir, selectTab, (id) =>
+                  tabRefs.current[id]?.focus(),
+                )
+              }
+              className={tabClassName(variant, active)}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+      {panels
+        ? tabs.map((tab) => (
+            <div
+              key={tab.id}
+              role="tabpanel"
+              id={`${baseId}-panel-${tab.id}`}
+              aria-labelledby={`${baseId}-tab-${tab.id}`}
+              tabIndex={0}
+              hidden={current !== tab.id}
+            >
+              {panels[tab.id]}
+            </div>
+          ))
+        : null}
+    </>
+  );
+}
 
-  const segmented = variant === 'segmented';
+export interface TabListProps {
+  children: ReactNode;
+  label?: string;
+  variant?: TabsVariant;
+  orientation?: TabsOrientation;
+  className?: string;
+}
+
+export function TabList({
+  children,
+  label = 'Sections',
+  variant,
+  orientation,
+  className,
+}: TabListProps) {
+  const context = useTabsContext('TabList');
+  const resolvedVariant = variant ?? context.variant;
   return (
     <div
       role="tablist"
       aria-label={label}
-      data-variant={variant}
-      className={cn(
-        'flex items-center gap-1',
-        segmented ? 'mb-4 inline-flex rounded-md border border-border bg-bg-muted p-1' : 'mb-4 border-b border-border',
-        className,
-      )}
+      aria-orientation={orientation ?? context.orientation}
+      data-variant={resolvedVariant}
+      className={tabListClassName(resolvedVariant, className)}
     >
-      {tabs.map((tab, index) => {
-        const active = activeTab === tab.id;
-        return (
-          <button
-            key={tab.id}
-            ref={(node) => {
-              tabRefs.current[tab.id] = node;
-            }}
-            type="button"
-            role="tab"
-            id={`${generatedId}-tab-${tab.id}`}
-            aria-controls={`${generatedId}-panel-${tab.id}`}
-            aria-selected={active}
-            tabIndex={active ? 0 : -1}
-            onClick={() => onChange(tab.id)}
-            onKeyDown={(event) => handleKeyDown(event, index)}
-            className={cn(
-              'focus-ring font-medium transition-colors duration-fast',
-              segmented
-                ? cn(
-                    'rounded-sm px-3 py-1.5 text-small',
-                    active ? 'bg-bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg',
-                  )
-                : cn(
-                    'border-b-2 px-3 py-2 text-small',
-                    active
-                      ? 'border-accent-500 text-accent-500'
-                      : 'border-transparent text-fg-muted hover:text-fg',
-                  ),
-            )}
-          >
-            {tab.label}
-          </button>
-        );
-      })}
+      {children}
+    </div>
+  );
+}
+
+export interface TabItemProps {
+  id: string;
+  children: ReactNode;
+  disabled?: boolean;
+  className?: string;
+}
+
+export function TabItem({ id, children, disabled = false, className }: TabItemProps) {
+  const context = useTabsContext('TabItem');
+  const active = context.activeTab === id;
+
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const list = event.currentTarget.closest('[role="tablist"]');
+    const buttons = Array.from(list?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []);
+    const tabs = buttons.map((button) => ({
+      id: button.dataset.tabId ?? '',
+      disabled: button.disabled,
+    }));
+    const index = buttons.indexOf(event.currentTarget);
+    handleTabKey(event, tabs, index, context.dir, context.selectTab, (targetId) => {
+      buttons.find((button) => button.dataset.tabId === targetId)?.focus();
+    });
+  };
+
+  return (
+    <button
+      type="button"
+      role="tab"
+      id={`${context.baseId}-tab-${id}`}
+      data-tab-id={id}
+      aria-controls={`${context.baseId}-panel-${id}`}
+      aria-selected={active}
+      disabled={disabled}
+      tabIndex={active ? 0 : -1}
+      onClick={() => {
+        if (!disabled) context.selectTab(id);
+      }}
+      onKeyDown={onKeyDown}
+      className={tabClassName(context.variant, active, className)}
+    >
+      {children}
+    </button>
+  );
+}
+
+export interface TabPanelProps {
+  id: string;
+  children: ReactNode;
+  className?: string;
+  /** Keep the panel mounted (hidden) when it is not active. Defaults to true. */
+  keepMounted?: boolean;
+}
+
+export function TabPanel({ id, children, className, keepMounted = true }: TabPanelProps) {
+  const context = useTabsContext('TabPanel');
+  const active = context.activeTab === id;
+  if (!active && !keepMounted) return null;
+  return (
+    <div
+      role="tabpanel"
+      id={`${context.baseId}-panel-${id}`}
+      aria-labelledby={`${context.baseId}-tab-${id}`}
+      tabIndex={0}
+      hidden={!active}
+      className={className}
+    >
+      {children}
     </div>
   );
 }
