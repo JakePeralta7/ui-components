@@ -1,4 +1,15 @@
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  cloneElement,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 type Position = 'top' | 'bottom' | 'left' | 'right';
@@ -31,6 +42,10 @@ const arrowStyles: Record<Position, string> = {
   right: 'right-full top-1/2 -translate-y-1/2 border-r-accent-500',
 };
 
+/**
+ * Hover/focus tooltip. The trigger is described by the tooltip only while it is
+ * open, and it closes on Escape or blur.
+ */
 export function Tooltip({
   content,
   children,
@@ -42,6 +57,7 @@ export function Tooltip({
   const triggerRef = useRef<HTMLSpanElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | null>(null);
+  const tooltipId = useId();
 
   const show = useCallback(() => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
@@ -93,33 +109,55 @@ export function Tooltip({
   useEffect(() => {
     if (!visible) return;
     const dismiss = () => hide();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') hide();
+    };
     window.addEventListener('scroll', dismiss, true);
     window.addEventListener('resize', dismiss);
+    document.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('scroll', dismiss, true);
       window.removeEventListener('resize', dismiss);
+      document.removeEventListener('keydown', onKeyDown);
     };
   }, [visible, hide]);
+
+  // Prefer describing the actual focusable child; fall back to the wrapper when
+  // the child is plain text so the tooltip still has a described trigger.
+  let trigger = children;
+  if (isValidElement(children)) {
+    const child = children as ReactElement<Record<string, unknown>>;
+    const existing = child.props['aria-describedby'];
+    trigger = cloneElement(child, {
+      'aria-describedby': visible
+        ? [typeof existing === 'string' ? existing : null, tooltipId]
+            .filter(Boolean)
+            .join(' ')
+        : existing,
+    });
+  }
 
   return (
     <>
       <span
         ref={triggerRef}
+        aria-describedby={visible && !isValidElement(children) ? tooltipId : undefined}
         onMouseEnter={show}
         onMouseLeave={hide}
         onFocus={show}
         onBlur={hide}
         className="inline-block"
       >
-        {children}
+        {trigger}
       </span>
       {visible
         ? createPortal(
             <div
               ref={tooltipRef}
+              id={tooltipId}
               role="tooltip"
               style={{ top: coords.top, left: coords.left }}
-              className={`pointer-events-none fixed z-50 rounded bg-accent-500 px-2 py-1 text-xs whitespace-nowrap text-accent-fg shadow-lg ${positionStyles[position]}`}
+              className={`pointer-events-none fixed z-tooltip rounded bg-accent-500 px-2 py-1 text-xs whitespace-nowrap text-accent-fg shadow-lg ${positionStyles[position]}`}
             >
               {content}
               <span
