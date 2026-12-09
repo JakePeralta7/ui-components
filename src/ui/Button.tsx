@@ -97,11 +97,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // Slot requires exactly one child; let the caller own its internal composition.
   if (asChild) {
     const dropsContent = loading || Boolean(startIcon) || Boolean(endIcon) || Boolean(icon);
-    if (
-      dropsContent &&
-      typeof process !== 'undefined' &&
-      process.env.NODE_ENV !== 'production'
-    ) {
+    // Read NODE_ENV through globalThis so consumers without @types/node still compile.
+    const nodeEnv = (
+      globalThis as { process?: { env?: Record<string, string | undefined> } }
+    ).process?.env?.NODE_ENV;
+    if (dropsContent && nodeEnv !== 'production') {
       console.warn(
         'Button: asChild renders the child as-is, so loading, icon, startIcon and endIcon are not injected. Compose them inside the child element or drop asChild.',
       );

@@ -45,4 +45,29 @@ describe('Button asChild', () => {
     );
     expect(warn).not.toHaveBeenCalled();
   });
+
+  it('reads NODE_ENV through globalThis: warns in development, silent in production', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const original = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'development';
+      render(
+        <Button asChild loading>
+          <a href="/dev">Dev</a>
+        </Button>,
+      );
+      expect(warn).toHaveBeenCalledTimes(1);
+
+      warn.mockClear();
+      process.env.NODE_ENV = 'production';
+      render(
+        <Button asChild loading>
+          <a href="/prod">Prod</a>
+        </Button>,
+      );
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      process.env.NODE_ENV = original;
+    }
+  });
 });
