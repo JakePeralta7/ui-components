@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 
 export interface LoadingSpinnerProps {
   fullPage?: boolean;
@@ -13,7 +13,7 @@ export function LoadingSpinner({ fullPage = false, text, label }: LoadingSpinner
     return (
       <div className="min-h-screen flex items-center justify-center bg-bg-app" role="status" aria-busy="true">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 size={32} className="animate-spin text-accent-500" />
+          <LoaderCircle size={32} className="animate-spin text-accent-500" />
           {message ? <p className="text-sm text-fg-muted">{message}</p> : null}
         </div>
       </div>
@@ -23,7 +23,7 @@ export function LoadingSpinner({ fullPage = false, text, label }: LoadingSpinner
   return (
     <div className="flex h-full min-h-50 items-center justify-center" role="status" aria-busy="true">
       <div className="flex items-center gap-3">
-        <Loader2 size={16} className="animate-spin text-fg-muted" />
+        <LoaderCircle size={16} className="animate-spin text-fg-muted" />
         {message ? <p className="text-sm text-fg-muted">{message}</p> : null}
       </div>
     </div>
@@ -41,5 +41,5 @@ export interface LoadingProps {
 }
 
 export function Spinner({ className = '' }: { className?: string }) {
-  return <Loader2 className={`h-5 w-5 animate-spin text-fg-muted ${className}`} />;
+  return <LoaderCircle className={`h-5 w-5 animate-spin text-fg-muted ${className}`} />;
 }

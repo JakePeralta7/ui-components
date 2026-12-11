@@ -1,5 +1,5 @@
 import { Slot } from '@radix-ui/react-slot';
-import { Loader2 } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 
 export type ButtonVariant =
@@ -125,7 +125,7 @@ export function Button({
     <button ref={ref} disabled={isDisabled} data-variant={variant} className={classes} {...props}>
       {startIcon ? <span className="shrink-0">{startIcon}</span> : null}
       {loading ? (
-        <Loader2 size={size === 'xs' ? 12 : 16} className="animate-spin" />
+        <LoaderCircle size={size === 'xs' ? 12 : 16} className="animate-spin" />
       ) : icon ? (
         <span className="shrink-0">{icon}</span>
       ) : null}

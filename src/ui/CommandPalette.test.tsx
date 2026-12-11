@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Home } from 'lucide-react';
+import { House } from 'lucide-react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { CommandPalette, type PaletteItem } from './CommandPalette';
 
 const items: PaletteItem[] = [
-  { to: '/home', label: 'Home', icon: Home },
-  { to: '/settings', label: 'Settings', icon: Home, parentLabel: 'Account' },
+  { to: '/home', label: 'Home', icon: House },
+  { to: '/settings', label: 'Settings', icon: House, parentLabel: 'Account' },
 ];
 
 function renderPalette(onOpenChange = vi.fn()) {

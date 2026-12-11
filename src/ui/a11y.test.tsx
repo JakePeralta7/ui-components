@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Home } from 'lucide-react';
+import { House } from 'lucide-react';
 import { describe, it } from 'vitest';
 import { expectNoSeriousAxeViolations } from '../test/axe';
 import { Combobox } from './Combobox';
@@ -27,8 +27,8 @@ describe('axe', () => {
         onOpenChange={() => {}}
         onNavigate={() => {}}
         items={[
-          { to: '/', label: 'Dashboard', icon: Home },
-          { to: '/settings', label: 'Settings', icon: Home, parentLabel: 'Admin' },
+          { to: '/', label: 'Dashboard', icon: House },
+          { to: '/settings', label: 'Settings', icon: House, parentLabel: 'Admin' },
         ]}
       />,
     );

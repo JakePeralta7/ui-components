@@ -1,4 +1,4 @@
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { TriangleExclamationPoint, RefreshCw } from 'lucide-react';
 import React from 'react';
 import { Button } from './Button';
 
@@ -37,7 +37,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         <div className="flex min-h-75 items-center justify-center p-8">
           <div className="text-center max-w-md">
             <div className="mx-auto mb-4 w-12 h-12 rounded-full bg-danger-500/10 flex items-center justify-center">
-              <AlertTriangle size={24} className="text-danger-500" />
+              <TriangleExclamationPoint size={24} className="text-danger-500" />
             </div>
             <h2 className="text-lg font-semibold text-fg mb-2">Couldn't load this page</h2>
             <p className="text-sm text-fg-muted mb-4">

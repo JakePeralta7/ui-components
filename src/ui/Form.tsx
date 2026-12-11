@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Trash } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from './Button';
 
@@ -41,7 +41,7 @@ export function RemoveButton({ onClick, disabled, title = 'Remove' }: RemoveButt
       title={title}
       aria-label={title}
     >
-      <Trash2 className="h-4 w-4 text-danger-500" />
+      <Trash className="h-4 w-4 text-danger-500" />
     </Button>
   );
 }

@@ -1,4 +1,4 @@
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { TriangleExclamationPoint, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert } from './Alert';
 import { Button } from './Button';
@@ -88,7 +88,7 @@ export function ErrorState({ error, title, onRetry, className = '', formatError 
     <Alert variant="error" role="alert" className={className}>
       <div className="flex flex-col items-start gap-2">
         <div className="flex items-center gap-2 text-sm font-medium">
-          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+          <TriangleExclamationPoint className="h-4 w-4" aria-hidden="true" />
           {title ?? message}
         </div>
         {title ? <p className="text-sm text-fg-muted">{message}</p> : null}

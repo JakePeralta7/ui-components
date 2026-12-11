@@ -35,7 +35,7 @@ import {
   RotateCcw,
   Search,
   Settings2,
-  Trash2,
+  Trash,
 } from 'lucide-react';
 import {
   useCallback,
@@ -201,7 +201,7 @@ function EntityNodeCard({ data, selected }: NodeProps<EntityNode>) {
         ) : null}
         {data.onRemove ? (
           <button type="button" aria-label={`Remove ${node.name} from flow`} title="Remove from flow" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); data.onRemove?.(); }}>
-            <Trash2 size={14} aria-hidden="true" />
+            <Trash size={14} aria-hidden="true" />
           </button>
         ) : null}
       </NodeToolbar>
@@ -272,7 +272,7 @@ function RouteEdgeView({ id, sourceX, sourceY, targetX, targetY, data, selected,
         ))}
         {data!.onRemove ? (
           <button type="button" aria-label={`Delete route ${id}`} title="Delete route" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); data!.onRemove?.(); }}>
-            <Trash2 size={14} aria-hidden="true" />
+            <Trash size={14} aria-hidden="true" />
           </button>
         ) : null}
       </EdgeToolbar>
@@ -459,8 +459,8 @@ function FlowCanvasInner(props: FlowCanvasProps) {
         {nodes.length === 0 ? <div className="flow-empty"><div className="flow-empty-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="5" cy="6" r="2.5" stroke="currentColor" strokeWidth="1.5" /><circle cx="19" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.5" /><circle cx="5" cy="18" r="2.5" stroke="currentColor" strokeWidth="1.5" /><path d="M7.5 6h4a3 3 0 0 1 3 3v.5M7.5 18h4a3 3 0 0 0 3-3v-.5" stroke="currentColor" strokeWidth="1.5" /></svg></div><p className="font-medium">{emptyTitle}</p><p className="text-sm">{emptyDescription}</p></div> : null}
         {menu && !readOnly ? (
           <ContextMenu state={menu} onClose={() => setMenu(null)}>
-            {menu.kind === 'node' ? <><MenuItem onSelect={() => { if (menu.id) onOpenNode?.(menu.id); }}>Configure</MenuItem><MenuSeparator /><MenuItem variant="danger" onSelect={() => { if (menu.id) onRemoveNode?.(menu.id); }}><Trash2 size={14} /> Remove from flow</MenuItem></> : null}
-            {menu.kind === 'edge' ? <><MenuItem disabled={!menuEdge || (menuEdge.bend ?? 0) === 0} onSelect={() => { if (menu.id) onBendEdge?.(menu.id, 0); }}>Reset bend</MenuItem>{(menuEdge?.relatedFlows ?? []).map((flow) => <MenuItem key={String(flow.id)} onSelect={() => onOpenFlow?.(flow.id)}>Open flow: {flow.name}</MenuItem>)}<MenuSeparator /><MenuItem variant="danger" onSelect={() => { if (menu.id) onRemoveEdge?.(menu.id); }}><Trash2 size={14} /> Delete route</MenuItem></> : null}
+            {menu.kind === 'node' ? <><MenuItem onSelect={() => { if (menu.id) onOpenNode?.(menu.id); }}>Configure</MenuItem><MenuSeparator /><MenuItem variant="danger" onSelect={() => { if (menu.id) onRemoveNode?.(menu.id); }}><Trash size={14} /> Remove from flow</MenuItem></> : null}
+            {menu.kind === 'edge' ? <><MenuItem disabled={!menuEdge || (menuEdge.bend ?? 0) === 0} onSelect={() => { if (menu.id) onBendEdge?.(menu.id, 0); }}>Reset bend</MenuItem>{(menuEdge?.relatedFlows ?? []).map((flow) => <MenuItem key={String(flow.id)} onSelect={() => onOpenFlow?.(flow.id)}>Open flow: {flow.name}</MenuItem>)}<MenuSeparator /><MenuItem variant="danger" onSelect={() => { if (menu.id) onRemoveEdge?.(menu.id); }}><Trash size={14} /> Delete route</MenuItem></> : null}
             {menu.kind === 'pane' ? <><MenuItem onSelect={() => onAutoLayout?.()}><LayoutGrid size={14} /> Auto-layout</MenuItem><MenuItem onSelect={() => { restoringRef.current = true; void fitView({ padding: 0.25, duration: 200 }).then(() => { restoringRef.current = false; }); }}><Crosshair size={14} /> Fit to view</MenuItem></> : null}
           </ContextMenu>
         ) : null}

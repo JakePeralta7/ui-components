@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Copy } from 'lucide-react';
+import { TriangleExclamationPoint, Check, Copy } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -86,7 +86,7 @@ export function CopyButton({
       {status === 'copied' ? (
         <Check size={14} className="text-success-500" aria-hidden />
       ) : status === 'error' ? (
-        <AlertTriangle size={14} aria-hidden />
+        <TriangleExclamationPoint size={14} aria-hidden />
       ) : (
         <Copy size={14} aria-hidden />
       )}

@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Home, Settings } from 'lucide-react';
+import { House, Settings } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { UiRouterProvider } from '../router';
 import { AppLayout } from './AppLayout';
 import { Nav } from './Nav';
 
 const items = [
-  { path: '/home', label: 'Home', icon: Home },
+  { path: '/home', label: 'Home', icon: House },
   { path: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -38,7 +38,7 @@ describe('app chrome pathnames', () => {
             {
               path: '/workspaces',
               label: 'Access',
-              icon: Home,
+              icon: House,
               sub: [{ path: '/users', label: 'Users' }],
             },
           ]}
@@ -57,7 +57,7 @@ describe('app chrome pathnames', () => {
         items={items}
         currentPath="/docs"
         onNavigate={onNavigate}
-        footerLinks={[{ href: '/docs', label: 'Docs', internal: true, icon: <Home /> }]}
+        footerLinks={[{ href: '/docs', label: 'Docs', internal: true, icon: <House /> }]}
       >
         <p>page body</p>
       </AppLayout>,
@@ -85,7 +85,7 @@ describe('app chrome pathnames', () => {
   it('routes sidebar and palette navigation through the same callback', () => {
     const onNavigate = vi.fn();
     const paletteItems = [
-      { to: '/palette', label: 'Palette target', icon: Home },
+      { to: '/palette', label: 'Palette target', icon: House },
     ];
     render(
       <AppLayout items={items} currentPath="/home" onNavigate={onNavigate} paletteItems={paletteItems}>
