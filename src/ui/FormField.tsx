@@ -202,6 +202,7 @@ interface FormFieldProps {
   minLength?: number;
   hint?: string;
   error?: string;
+  /** Forwarded to the `<input>` element only; ignored when `type="textarea"`. */
   inputRef?: Ref<HTMLInputElement>;
   className?: string;
 }

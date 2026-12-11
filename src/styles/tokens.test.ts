@@ -140,4 +140,18 @@ describe('shared token mapping', () => {
     expect(contrast(hslToRgb(hslChannels(darkTokens, '--success-700')), darkSuccessTint)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(hslToRgb(hslChannels(darkTokens, '--danger-700')), darkDangerTint)).toBeGreaterThanOrEqual(4.5);
   });
+
+  it('keeps accent surfaces and focus borders at AA / non-text contrast', () => {
+    const lightAccentFg = hslToRgb(hslChannels(lightTokens, '--accent-fg'));
+    const darkAccentFg = hslToRgb(hslChannels(darkTokens, '--accent-fg'));
+    for (const step of ['--accent-500', '--accent-600']) {
+      expect(contrast(lightAccentFg, hslToRgb(hslChannels(lightTokens, step))), step).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(darkAccentFg, hslToRgb(hslChannels(darkTokens, step))), step).toBeGreaterThanOrEqual(4.5);
+    }
+
+    const lightSurface = hslToRgb(hslChannels(lightTokens, '--bg-surface'));
+    const darkSurface = hslToRgb(hslChannels(darkTokens, '--bg-surface'));
+    expect(contrast(hslToRgb(hslChannels(lightTokens, '--border-focus')), lightSurface)).toBeGreaterThanOrEqual(3);
+    expect(contrast(hslToRgb(hslChannels(darkTokens, '--border-focus')), darkSurface)).toBeGreaterThanOrEqual(3);
+  });
 });

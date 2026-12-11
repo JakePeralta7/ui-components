@@ -57,6 +57,32 @@ describe('form control affordances', () => {
     expect(screen.getByRole('alert')).toHaveClass('text-danger-700');
   });
 
+  it('wires hint and error ids together in aria-describedby', () => {
+    render(
+      <FormField
+        id="email"
+        label="Email"
+        value=""
+        onChange={() => {}}
+        hint="We never share it."
+        error="Invalid email"
+      />,
+    );
+
+    const input = screen.getByLabelText('Email');
+    expect(input).toHaveAttribute('aria-describedby', 'email-hint email-error');
+    expect(screen.getByText('We never share it.')).toHaveAttribute('id', 'email-hint');
+  });
+
+  it('omits described-by, invalid state and alert when no hint or error', () => {
+    render(<FormField id="name" label="Name" value="" onChange={() => {}} />);
+
+    const input = screen.getByLabelText('Name');
+    expect(input).not.toHaveAttribute('aria-describedby');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('marks the file input invalid when an error is shown', () => {
     const { container } = render(
       <FileDropZone onFiles={() => {}} title="Upload" error="Unsupported file" />,
