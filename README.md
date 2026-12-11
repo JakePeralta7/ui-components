@@ -211,7 +211,7 @@ New APIs are additive; all pre-existing props and aliases still work.
 - **Tabs**: `role="tablist"`/`role="tab"`, `aria-selected`, roving `tabIndex`, arrow/Home/End keys, plus `variant="segmented"`. Panels can use the generated `id={`${generatedId}-panel-${tab.id}`}` convention.
 - **ScrollRow**: labelled horizontal rail (`role="region"` + `aria-label`, keyboard-focusable) with edge fades and hover/focus paging controls. Pass `label` matching the section title, `snap` for scroll-snap alignment, and `controls={false}` only when a visible scrollbar is guaranteed. Never rely on the scrollbar alone for discoverability — it is an invisible overlay on several platforms.
 - **Stamp**: rectangular rubber-stamp label (`label`, optional `title`) with a double border, mono uppercase text, transparent fill and the shared semantic tone vocabulary. `rotate="left" | "right"` tilts ±3deg, `size="sm" | "md"`, and `animate` plays one short entrance animation that respects `prefers-reduced-motion`.
-- **Meter**: labelled progress bar (`role="progressbar"` with `aria-valuenow`/`aria-valuemin`/`aria-valuemax`) and an optional ordered `segments` fill. `value`/`max` always describe the accessible range, `showValue` renders the clamped numbers, and `ariaLabel` overrides the visible label as the accessible name.
+- **Meter**: labelled gauge (`role="meter"` with `aria-valuenow`/`aria-valuemin`/`aria-valuemax`, plus `aria-valuetext` when `showValue` is set) and an optional ordered `segments` fill. `value`/`max` always describe the accessible range, `showValue` renders the clamped numbers, and `ariaLabel` overrides the visible label as the accessible name. For determinate task progress, prefer a native progress element — `role="meter"` is a gauge within a known range.
 - **Badge / Alert**: shared tone vocabulary (`neutral`, `info`, `success`, `warning`, `danger`) from `toneStyles`; `error` and `warn` remain aliases. `Card` padding uses the 16/24/32px spacing tokens (`p-card-sm`, `p-card`, `p-card-lg`).
 - **Graph helpers**: `GRAPH_GEOMETRY` (node, port, grid and zoom constants), `GRAPH_TOKEN_NAMES`, `graphSemanticTokenName`, `graphSemanticColor` and `graphBrandPortColor`. `graphColor`/`graphTokenValue` are unchanged.
 - **Router helpers**: `useUiPathname`, `useUiNavigate`, `useUiRouterHasProvider`, `PLAIN_ROUTER_WARNING`; `RouterAdapter.usePathname` is deprecated but still supported.
@@ -220,7 +220,7 @@ Flows mode switches, local pills/tables/dropdowns and hardcoded dark toasts shou
 
 ## Shared helpers
 
-- `cn(...)` — one class-name joiner used by every primitive.
+- `cn(...)` — one plain class-name joiner used by every primitive. It does **not** merge conflicting utilities (no tailwind-merge): if a component and a host `className` both set e.g. padding, both classes are emitted and Tailwind's stylesheet cascade order decides the winner. Treat `className` props as additive; don't use them to override conflicting component utilities.
 - `statusTone(status, overrides?)` / `DEFAULT_STATUS_TONES` — the canonical status-to-badge-tone map. Replace app-local status maps with `StatusBadge` and pass `toneMap` only for genuine domain exceptions.
 - `graphColor(name, fallback)` / `graphTokenValue(name, fallback)` — read shared tokens as raw CSS values for ReactFlow, Cytoscape, or Monaco.
 

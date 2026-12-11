@@ -47,8 +47,10 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 /**
- * Labelled progress meter. `segments` draws an ordered, multi-tone fill while
- * `value`/`max` stay the accessible range reported to assistive technology.
+ * Labelled gauge meter (`role="meter"`): a value within a known range.
+ * For determinate task progress use a native progress element instead.
+ * `segments` draws an ordered, multi-tone fill while `value`/`max` stay the
+ * accessible range reported to assistive technology.
  */
 export function Meter({
   label,
@@ -102,10 +104,11 @@ export function Meter({
       ) : null}
 
       <div
-        role="progressbar"
+        role="meter"
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={current}
+        aria-valuetext={showValue ? `${current} / ${total}` : undefined}
         {...nameProps}
         className="h-2 w-full overflow-hidden rounded-full bg-bg-muted"
       >

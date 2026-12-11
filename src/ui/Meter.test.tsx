@@ -5,7 +5,7 @@ import { Meter } from './Meter';
 describe('Meter', () => {
   it('clamps the value into the accessible range', () => {
     const { rerender } = render(<Meter label="Usage" value={150} />);
-    const bar = screen.getByRole('progressbar');
+    const bar = screen.getByRole('meter');
     expect(bar).toHaveAttribute('aria-valuemin', '0');
     expect(bar).toHaveAttribute('aria-valuemax', '100');
     expect(bar).toHaveAttribute('aria-valuenow', '100');
@@ -15,12 +15,12 @@ describe('Meter', () => {
     expect(bar).toHaveAttribute('aria-valuenow', '0');
   });
 
-  it('names the progress bar from the label or an explicit aria label', () => {
+  it('names the meter from the label or an explicit aria label', () => {
     const { rerender } = render(<Meter label="Storage" value={30} />);
-    expect(screen.getByRole('progressbar', { name: 'Storage' })).toBeInTheDocument();
+    expect(screen.getByRole('meter', { name: 'Storage' })).toBeInTheDocument();
 
     rerender(<Meter label="Storage" ariaLabel="Workspace storage" value={30} />);
-    expect(screen.getByRole('progressbar', { name: 'Workspace storage' })).toBeInTheDocument();
+    expect(screen.getByRole('meter', { name: 'Workspace storage' })).toBeInTheDocument();
   });
 
   it('renders segments in order and sizes them against max', () => {
@@ -43,7 +43,7 @@ describe('Meter', () => {
     expect(segments[0]).toHaveStyle('width: 20%');
     expect(segments[1]).toHaveAttribute('data-tone', 'danger');
     expect(segments[1]).toHaveStyle('width: 30%');
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '50');
   });
 
   it('caps overflowing segments at the track', () => {
@@ -60,8 +60,10 @@ describe('Meter', () => {
     const { rerender } = render(<Meter label="Quota" value={25} max={50} />);
     expect(screen.getByText('Quota')).toBeInTheDocument();
     expect(screen.queryByText('25 / 50')).not.toBeInTheDocument();
+    expect(screen.getByRole('meter')).not.toHaveAttribute('aria-valuetext');
 
     rerender(<Meter label="Quota" value={25} max={50} showValue />);
     expect(screen.getByText('25 / 50')).toBeInTheDocument();
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuetext', '25 / 50');
   });
 });
