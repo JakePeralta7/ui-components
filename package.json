@@ -2,6 +2,10 @@
   "name": "@jakeperalta7/ui-components",
   "version": "0.1.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JakePeralta7/ui-components.git"
+  },
   "type": "module",
   "description": "Shared React UI primitives, layouts, and design tokens for the ui-components product family.",
   "files": [
@@ -16,16 +20,16 @@
     "build-storybook": "storybook build"
   },
   "peerDependencies": {
-    "@radix-ui/react-dialog": ">=1.3.0",
-    "@radix-ui/react-dropdown-menu": ">=2.1.0",
-    "@radix-ui/react-slot": ">=1.5.0",
-    "@radix-ui/react-switch": ">=1.4.0",
-    "@xyflow/react": ">=12.0.0",
-    "lucide-react": ">=1.45.0",
-    "react": ">=19.0.0",
-    "react-dom": ">=19.0.0",
-    "react-router-dom": ">=7.0.0",
-    "sonner": ">=2.0.0"
+    "@radix-ui/react-dialog": "^1.3.0",
+    "@radix-ui/react-dropdown-menu": "^2.1.0",
+    "@radix-ui/react-slot": "^1.5.0",
+    "@radix-ui/react-switch": "^1.4.0",
+    "@xyflow/react": ">=12.0.0 <14.0.0",
+    "lucide-react": "^1.45.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": ">=7.0.0 <8.0.0",
+    "sonner": "^2.0.0"
   },
   "peerDependenciesMeta": {
     "react-router-dom": {
