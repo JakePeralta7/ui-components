@@ -16,7 +16,7 @@ const comboboxOptions = [
 describe('axe', () => {
   it('finds no serious or critical violations in Combobox', async () => {
     render(<Combobox options={comboboxOptions} label="Targets" />);
-    fireEvent.click(screen.getByRole('combobox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Targets' }));
     await expectNoSeriousAxeViolations(document.body);
   });
 

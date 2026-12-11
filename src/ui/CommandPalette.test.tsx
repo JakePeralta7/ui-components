@@ -19,7 +19,7 @@ describe('CommandPalette', () => {
     renderPalette();
 
     expect(screen.getByRole('dialog', { name: 'Command palette' })).toBeInTheDocument();
-    const input = screen.getByRole('searchbox', { name: 'Search commands' });
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
     expect(input).toHaveAttribute('aria-label', 'Search commands');
     expect(input).toHaveAttribute('type', 'search');
     expect(input).toHaveAttribute('autocomplete', 'off');
@@ -28,7 +28,7 @@ describe('CommandPalette', () => {
   it('clears the query from the empty state and restores the result list', () => {
     renderPalette();
 
-    const input = screen.getByRole('searchbox', { name: 'Search commands' });
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
     fireEvent.change(input, { target: { value: 'missing' } });
     expect(screen.queryAllByRole('option')).toHaveLength(0);
 
@@ -44,7 +44,7 @@ describe('CommandPalette', () => {
     expect(status).toHaveAttribute('aria-live', 'polite');
     expect(status).toHaveTextContent('2 results found');
 
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search commands' }), {
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search commands' }), {
       target: { value: 'missing' },
     });
     expect(status).toHaveTextContent('No results found');
@@ -53,7 +53,7 @@ describe('CommandPalette', () => {
   it('reports close on Escape through the dialog', () => {
     const { onOpenChange } = renderPalette();
 
-    fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search commands' }), {
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Search commands' }), {
       key: 'Escape',
     });
     expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -63,7 +63,7 @@ describe('CommandPalette', () => {
     const onNavigate = vi.fn();
     render(<CommandPalette open onOpenChange={vi.fn()} items={items} onNavigate={onNavigate} />);
 
-    const input = screen.getByRole('searchbox', { name: 'Search commands' });
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
     const listbox = screen.getByRole('listbox', { name: 'Commands' });
     const [first, second] = screen.getAllByRole('option');
 
@@ -103,7 +103,7 @@ describe('CommandPalette', () => {
     opener.focus();
     fireEvent.click(opener);
 
-    const input = screen.getByRole('searchbox', { name: 'Search commands' });
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
     expect(input).toHaveFocus();
 
     fireEvent.keyDown(input, { key: 'Escape' });

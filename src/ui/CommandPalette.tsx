@@ -123,7 +123,10 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
                 id={inputId}
                 type="search"
                 autoComplete="off"
+                role="combobox"
                 aria-label="Search commands"
+                aria-haspopup="listbox"
+                aria-expanded="true"
                 aria-autocomplete="list"
                 aria-controls={filtered.length > 0 ? listId : undefined}
                 aria-activedescendant={activeOptionId}

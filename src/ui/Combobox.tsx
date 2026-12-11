@@ -69,6 +69,8 @@ export function Combobox(props: ComboboxProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLDivElement>(null);
+  const typeAheadRef = useRef('');
+  const typeAheadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const generatedId = useId();
   const listId = `${generatedId}-listbox`;
   const labelId = `${generatedId}-label`;
@@ -177,6 +179,34 @@ export function Combobox(props: ComboboxProps) {
         }
         return;
       }
+      if (
+        !searchable &&
+        event.key.length === 1 &&
+        event.key !== ' ' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+      ) {
+        // APG type-ahead for listboxes: jump to the next option whose label
+        // starts with the buffered keys (buffer resets after 500ms idle).
+        event.preventDefault();
+        typeAheadRef.current += event.key.toLowerCase();
+        if (typeAheadTimerRef.current) clearTimeout(typeAheadTimerRef.current);
+        typeAheadTimerRef.current = setTimeout(() => {
+          typeAheadRef.current = '';
+        }, 500);
+        const needle = typeAheadRef.current;
+        const start = safeIndex + 1;
+        for (let attempt = 0; attempt < filtered.length; attempt += 1) {
+          const index = (start + attempt) % filtered.length;
+          const option = filtered[index];
+          if (!option.disabled && option.label.toLowerCase().startsWith(needle)) {
+            setActiveIndex(index);
+            break;
+          }
+        }
+        return;
+      }
       if (event.key === 'Escape') {
         event.preventDefault();
         setOpen(false);
@@ -195,7 +225,7 @@ export function Combobox(props: ComboboxProps) {
         setOpen(false);
       }
     },
-    [disabled, filtered, moveActive, moveActiveToEdge, open, safeIndex, toggleOption],
+    [disabled, filtered, moveActive, moveActiveToEdge, open, safeIndex, searchable, toggleOption],
   );
 
   const selectedOptions = options.filter((option) => selectedValues.includes(option.value));
@@ -208,9 +238,12 @@ export function Combobox(props: ComboboxProps) {
           {label}
         </span>
       ) : null}
+      {/* Searchable: the filter input carries role="combobox" while open (APG
+          editable combobox) and this trigger is a plain button. Non-searchable:
+          the trigger itself is the select-only combobox. */}
       <div
         ref={triggerRef}
-        role="combobox"
+        role={searchable ? 'button' : 'combobox'}
         tabIndex={disabled ? -1 : 0}
         aria-disabled={disabled || undefined}
         aria-haspopup="listbox"
@@ -263,6 +296,11 @@ export function Combobox(props: ComboboxProps) {
 
       {open ? (
         <div className="absolute left-0 right-0 top-full z-dropdown mt-1 rounded-md border border-border bg-bg-surface shadow-lg">
+          <span role="status" aria-live="polite" className="sr-only">
+            {filtered.length === 0
+              ? 'No results found'
+              : `${filtered.length} ${filtered.length === 1 ? 'result' : 'results'} found`}
+          </span>
           {searchable ? (
             <div className="relative flex items-center gap-2 border-b border-border px-3 py-2">
               <Search className="pointer-events-none absolute left-3 h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
@@ -274,7 +312,10 @@ export function Combobox(props: ComboboxProps) {
                   setActiveIndex(0);
                 }}
                 placeholder="Filter…"
+                role="combobox"
                 aria-label="Filter options"
+                aria-haspopup="listbox"
+                aria-expanded={open}
                 aria-autocomplete="list"
                 aria-controls={listId}
                 aria-activedescendant={activeOptionId}
