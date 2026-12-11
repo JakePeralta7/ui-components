@@ -5,43 +5,165 @@ import { Combobox, type ComboboxOption } from './Combobox';
 const options: ComboboxOption[] = [
   { value: 'a', label: 'Alpha' },
   { value: 'b', label: 'Beta', description: 'second target' },
+  { value: 'legacy', label: 'Legacy relay', disabled: true },
 ];
 
 describe('Combobox', () => {
   it('selects multiple values and filters options', () => {
     const onChange = vi.fn();
-    render(<Combobox multiple options={options} onChange={onChange} label="Targets" />);
-    fireEvent.click(screen.getByRole('button'));
+    render(
+      <Combobox
+        multiple
+        options={options}
+        onChange={onChange}
+        label="Targets"
+        emptyMessage="No targets match"
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: 'Targets' });
+    fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('option', { name: /Alpha/ }));
     expect(onChange).toHaveBeenCalledWith(['a']);
-    expect(screen.getByRole('status')).toHaveTextContent('2 results found');
+    // The selected value renders as a chip inside the trigger.
+    expect(trigger).toHaveTextContent('Alpha');
+    expect(screen.getByRole('button', { name: 'Remove Alpha' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('3 results found');
 
     fireEvent.change(screen.getByLabelText('Filter options'), { target: { value: 'second' } });
     expect(screen.getByRole('status')).toHaveTextContent('1 result found');
     expect(screen.getAllByRole('option')).toHaveLength(1);
     expect(screen.getByRole('option', { name: /Beta/ })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Filter options'), {
+      target: { value: 'no-such-target' },
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('No results found');
+    expect(screen.getByText('No targets match')).toBeInTheDocument();
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
   });
 
-  it('closes on Escape and restores focus to the trigger', () => {
-    render(<Combobox options={options} placeholder="Choose" />);
-    const trigger = screen.getByRole('button');
-    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+  it('closes on Escape from the filter input and restores focus to the trigger', () => {
+    render(<Combobox options={options} placeholder="Choose" label="Targets" />);
+    const trigger = screen.getByRole('button', { name: 'Targets' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(trigger);
+    const input = screen.getByLabelText('Filter options');
+    // Click-open moves focus to the filter input, the real Escape origin.
+    expect(input).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('listbox')).toBeInTheDocument();
-    fireEvent.keyDown(trigger, { key: 'Escape' });
+
+    fireEvent.keyDown(input, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveFocus();
   });
 
-  it('keeps the filter icon decorative and outside the input hit target', () => {
-    render(<Combobox options={options} />);
-    fireEvent.click(screen.getByRole('button'));
+  it('closes on Tab and collapses the trigger', () => {
+    render(<Combobox options={options} label="Targets" placeholder="Choose" />);
+    const trigger = screen.getByRole('button', { name: 'Targets' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(screen.getByLabelText('Filter options'), { key: 'Tab' });
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('closes on outside pointerdown and collapses the trigger', () => {
+    render(
+      <>
+        <Combobox options={options} label="Targets" placeholder="Choose" />
+        <button type="button">Outside</button>
+      </>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Targets' });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Outside' }));
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('skips disabled options during keyboard navigation and selection', () => {
+    const onChange = vi.fn();
+    render(<Combobox options={options} onChange={onChange} label="Targets" />);
+    const trigger = screen.getByRole('button', { name: 'Targets' });
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
     const input = screen.getByLabelText('Filter options');
-    expect(input).toHaveClass('pl-6');
-    const searchRow = input.parentElement!;
-    expect(searchRow).toHaveClass('relative');
-    expect(searchRow.querySelector('svg')).toHaveClass('pointer-events-none', 'absolute', 'left-3');
-    expect(screen.getByRole('button')).toHaveClass('text-start');
+
+    const alpha = screen.getByRole('option', { name: /Alpha/ });
+    const beta = screen.getByRole('option', { name: /Beta/ });
+    const legacy = screen.getByRole('option', { name: /Legacy relay/ });
+    expect(legacy).toHaveAttribute('aria-disabled', 'true');
+    expect(legacy).toHaveAttribute('aria-selected', 'false');
+    expect(input).toHaveAttribute('aria-activedescendant', alpha.id);
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveAttribute('aria-activedescendant', beta.id);
+    // ArrowDown from Beta wraps past the disabled Legacy relay to Alpha.
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveAttribute('aria-activedescendant', alpha.id);
+    // ArrowUp from Alpha wraps back past Legacy relay to Beta.
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(input).toHaveAttribute('aria-activedescendant', beta.id);
+
+    fireEvent.keyDown(input, { key: 'End' });
+    expect(input).toHaveAttribute('aria-activedescendant', beta.id);
+    fireEvent.keyDown(input, { key: 'Home' });
+    expect(input).toHaveAttribute('aria-activedescendant', alpha.id);
+
+    // Hover makes the disabled option active; Enter and click still refuse it.
+    fireEvent.mouseOver(legacy);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(legacy);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('removes a selected chip without toggling the popover', () => {
+    const onChange = vi.fn();
+    render(<Combobox multiple options={options} onChange={onChange} label="Targets" />);
+    const trigger = screen.getByRole('button', { name: 'Targets' });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('option', { name: /Alpha/ }));
+    expect(onChange).toHaveBeenCalledWith(['a']);
+    expect(trigger).toHaveTextContent('Alpha');
+
+    fireEvent.keyDown(screen.getByLabelText('Filter options'), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Alpha' }));
+
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(screen.queryByRole('button', { name: 'Remove Alpha' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('deselects an already-selected option in multiple mode', () => {
+    const onChange = vi.fn();
+    render(<Combobox multiple options={options} onChange={onChange} label="Targets" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Targets' }));
+
+    const alpha = screen.getByRole('option', { name: /Alpha/ });
+    fireEvent.click(alpha);
+    expect(onChange).toHaveBeenCalledWith(['a']);
+    expect(alpha).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Remove Alpha' })).toBeInTheDocument();
+
+    fireEvent.click(alpha);
+
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(alpha).toHaveAttribute('aria-selected', 'false');
+    expect(screen.queryByRole('button', { name: 'Remove Alpha' })).not.toBeInTheDocument();
   });
 
   it('tracks the highlighted option with aria-activedescendant', () => {
@@ -121,17 +243,37 @@ describe('Combobox', () => {
     expect(onChange).toHaveBeenCalledWith('a');
   });
 
-  it('jumps to options by typing their first letters when not searchable', () => {
+  it('accumulates rapid type-ahead keys and resets after idle when not searchable', () => {
     vi.useFakeTimers();
     try {
-      render(<Combobox options={options} searchable={false} label="Targets" />);
+      const typeAheadOptions: ComboboxOption[] = [
+        { value: 'alpha', label: 'Alpha' },
+        { value: 'beacon', label: 'Beacon' },
+        { value: 'beta', label: 'Beta' },
+      ];
+      render(<Combobox options={typeAheadOptions} searchable={false} label="Targets" />);
       const trigger = screen.getByRole('combobox', { name: 'Targets' });
       fireEvent.keyDown(trigger, { key: 'ArrowDown' });
 
       fireEvent.keyDown(trigger, { key: 'b' });
       expect(trigger).toHaveAttribute(
         'aria-activedescendant',
+        screen.getByRole('option', { name: /Beacon/ }).id,
+      );
+
+      // Within the buffer window "be" narrows past Beacon to Beta; a lone
+      // "e" would match nothing and stay on Beacon.
+      fireEvent.keyDown(trigger, { key: 'e' });
+      expect(trigger).toHaveAttribute(
+        'aria-activedescendant',
         screen.getByRole('option', { name: /Beta/ }).id,
+      );
+
+      // "bea" wraps back to Beacon (Beta starts "bet", not "bea").
+      fireEvent.keyDown(trigger, { key: 'a' });
+      expect(trigger).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: /Beacon/ }).id,
       );
 
       vi.advanceTimersByTime(600);

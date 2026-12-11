@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { House, Settings } from 'lucide-react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { UiRouterProvider } from '../router';
+import { ReactRouterUiProvider } from '../adapters/react-router';
+import { UiRouterProvider, useUiNavigate } from '../router';
 import { AppLayout } from './AppLayout';
 import { Nav } from './Nav';
 
@@ -114,5 +116,140 @@ describe('app chrome pathnames', () => {
       </AppLayout>,
     );
     expect(main.scrollTop).toBe(0);
+  });
+
+  it('derives palette entries from nav items when paletteItems is omitted', () => {
+    const onNavigate = vi.fn();
+    render(
+      <AppLayout
+        items={[
+          { path: '/home', label: 'Home', icon: House },
+          {
+            path: '/workspaces',
+            label: 'Access',
+            icon: House,
+            sub: [
+              { path: '/users', label: 'Users' },
+              { path: '/teams', label: 'Teams', icon: Settings },
+            ],
+          },
+        ]}
+        currentPath="/home"
+        onNavigate={onNavigate}
+      >
+        <p>page body</p>
+      </AppLayout>,
+    );
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(3);
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Home',
+      'Access→Users',
+      'Access→Teams',
+    ]);
+    fireEvent.mouseDown(screen.getByRole('option', { name: /Users/ }));
+    expect(onNavigate).toHaveBeenCalledWith('/users');
+  });
+
+  it('does not open the palette with Ctrl+K while typing in an input or textarea', () => {
+    render(
+      <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()}>
+        <input aria-label="Page search" />
+        <textarea aria-label="Page notes" />
+      </AppLayout>,
+    );
+    fireEvent.keyDown(screen.getByLabelText('Page search'), { key: 'k', ctrlKey: true });
+    expect(screen.queryByLabelText('Search commands')).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByLabelText('Page notes'), { key: 'k', ctrlKey: true });
+    expect(screen.queryByLabelText('Search commands')).not.toBeInTheDocument();
+
+    // Control: the same shortcut outside a form field still opens the palette.
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    expect(screen.getByLabelText('Search commands')).toBeInTheDocument();
+  });
+
+  it('renders a skip link targeting main and a live navigation announcement', () => {
+    render(
+      <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()}>
+        <p>page body</p>
+      </AppLayout>,
+    );
+    const main = screen.getByRole('main');
+    expect(main).toHaveAttribute('id', 'main-content');
+    expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute(
+      'href',
+      '#main-content',
+    );
+    const announcement = screen.getByRole('status');
+    expect(announcement).toHaveAttribute('aria-live', 'polite');
+    expect(announcement).toHaveAttribute('aria-atomic', 'true');
+    expect(announcement).toHaveTextContent('Navigated to /home');
+  });
+
+  it('propagates aria-current through ReactRouterUiProvider on real navigation', () => {
+    function NavigateProbe() {
+      const navigate = useUiNavigate();
+      return <button onClick={() => navigate('/settings')}>go-settings</button>;
+    }
+    render(
+      <MemoryRouter initialEntries={['/home']}>
+        <ReactRouterUiProvider>
+          <AppLayout items={items}>
+            <NavigateProbe />
+          </AppLayout>
+        </ReactRouterUiProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveAttribute('aria-current');
+
+    fireEvent.click(screen.getByText('go-settings'));
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('does not reset the main scroll container when resetScrollOnNavigate is false', () => {
+    const view = render(
+      <AppLayout
+        items={items}
+        currentPath="/home"
+        onNavigate={vi.fn()}
+        resetScrollOnNavigate={false}
+      >
+        <p>page body</p>
+      </AppLayout>,
+    );
+    const main = screen.getByRole('main');
+    main.scrollTop = 120;
+    view.rerender(
+      <AppLayout
+        items={items}
+        currentPath="/settings"
+        onNavigate={vi.fn()}
+        resetScrollOnNavigate={false}
+      >
+        <p>page body</p>
+      </AppLayout>,
+    );
+    expect(main.scrollTop).toBe(120);
+  });
+
+  it('hides the nav on a path listed in hideNavOn', () => {
+    const view = render(
+      <AppLayout items={items} currentPath="/settings" onNavigate={vi.fn()} hideNavOn={['/settings']}>
+        <p>page body</p>
+      </AppLayout>,
+    );
+    expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
+    expect(screen.getByText('page body')).toBeInTheDocument();
+
+    view.rerender(
+      <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()} hideNavOn={['/settings']}>
+        <p>page body</p>
+      </AppLayout>,
+    );
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   });
 });

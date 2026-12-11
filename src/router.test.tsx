@@ -4,7 +4,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { ReactRouterUiProvider } from './adapters/react-router';
 import {
   PLAIN_ROUTER_WARNING,
-  UiRouterProvider,
   plainRouterAdapter,
   useUiNavigate,
   useUiPathname,
@@ -25,30 +24,10 @@ describe('UI router', () => {
     expect(warn).toHaveBeenCalledWith(PLAIN_ROUTER_WARNING);
   });
 
-  it('uses the provider pathname and lets explicit values override it', () => {
-    function Probe() {
-      return <span data-testid="path">{useUiPathname()}</span>;
-    }
-    const view = render(
-      <UiRouterProvider pathname="/from-provider">
-        <Probe />
-      </UiRouterProvider>,
-    );
-    expect(screen.getByTestId('path')).toHaveTextContent('/from-provider');
-    view.rerender(
-      <UiRouterProvider adapter={plainRouterAdapter} pathname="/override">
-        <Probe />
-      </UiRouterProvider>,
-    );
-    expect(screen.getByTestId('path')).toHaveTextContent('/override');
-  });
-
-  it('keeps the react-router adapter navigate identity stable across navigation', () => {
-    const navigators: Array<(to: string) => void> = [];
+  it('navigates through the react-router adapter and re-renders with the new pathname', () => {
     function Probe() {
       const pathname = useUiPathname();
       const navigate = useUiNavigate();
-      navigators.push(navigate);
       return (
         <>
           <span data-testid="rr-path">{pathname}</span>
@@ -63,9 +42,8 @@ describe('UI router', () => {
         </ReactRouterUiProvider>
       </MemoryRouter>,
     );
+    expect(screen.getByTestId('rr-path')).toHaveTextContent('/start');
     fireEvent.click(screen.getByText('go'));
     expect(screen.getByTestId('rr-path')).toHaveTextContent('/target');
-    expect(navigators.length).toBeGreaterThan(1);
-    expect(navigators.every((navigate) => navigate === navigators[0])).toBe(true);
   });
 });

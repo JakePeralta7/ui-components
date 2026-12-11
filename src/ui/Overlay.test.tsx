@@ -20,15 +20,24 @@ describe('shared overlays', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders slideover content with the same shell', () => {
+  it('renders slideover content as a right-placement panel that reports close', () => {
     const onClose = vi.fn();
     render(
       <Slideover isOpen onClose={onClose} title="Event details">
         <p>Payload</p>
       </Slideover>,
     );
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const panel = screen.getByRole('dialog');
+    expect(panel.className).toContain('inset-y-0');
+    expect(panel.className).toContain('right-0');
+    expect(panel.className).toContain('h-full');
+    expect(panel.className).not.toContain('w-11/12');
+    expect(panel.className).not.toContain('-translate-x-1/2');
+    expect(panel.className).not.toContain(OVERLAY_MAX_HEIGHT_CLASS);
+    expect(screen.getByText('Event details')).toBeInTheDocument();
     expect(screen.getByText('Payload')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('returns focus to the opener when the overlay closes', async () => {
@@ -65,5 +74,63 @@ describe('shared overlays', () => {
     const slideover = overlayPanelClass('right', 'md');
     expect(slideover).not.toContain('w-11/12');
     expect(slideover).not.toContain('max-h-[');
+  });
+
+  it('does not throw when the opener is gone by the time the overlay closes', async () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          {open ? null : (
+            <button type="button" onClick={() => setOpen(true)}>
+              Open overlay
+            </button>
+          )}
+          <Overlay isOpen={open} onClose={() => setOpen(false)} title="Removed opener">
+            <button type="button" onClick={() => setOpen(false)}>
+              Close from body
+            </button>
+          </Overlay>
+        </>
+      );
+    }
+
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open overlay' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close from body' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('prefers description over subtitle for the accessible description', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <Overlay isOpen onClose={onClose} title="Described overlay" subtitle="Subtitle fallback">
+        <p>Body</p>
+      </Overlay>,
+    );
+
+    const describedText = () => {
+      const dialog = screen.getByRole('dialog');
+      const ids = dialog.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean) ?? [];
+      expect(ids.length).toBeGreaterThan(0);
+      return ids.map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+    };
+
+    expect(describedText()).toContain('Subtitle fallback');
+
+    rerender(
+      <Overlay
+        isOpen
+        onClose={onClose}
+        title="Described overlay"
+        subtitle="Subtitle fallback"
+        description="Description wins"
+      >
+        <p>Body</p>
+      </Overlay>,
+    );
+
+    expect(describedText()).toContain('Description wins');
+    expect(describedText()).not.toContain('Subtitle fallback');
   });
 });

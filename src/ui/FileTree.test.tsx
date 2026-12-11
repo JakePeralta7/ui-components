@@ -33,6 +33,45 @@ describe('FileTree', () => {
     fireEvent.keyDown(directory, { key: 'ArrowRight' });
     expect(directory).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('checklist.md')).toBeInTheDocument();
+
+    fireEvent.keyDown(directory, { key: 'ArrowLeft' });
+    expect(directory).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('checklist.md')).not.toBeInTheDocument();
+  });
+
+  it('marks the selectedPath row as aria-selected', () => {
+    render(<FileTree files={files} selectedPath="references/checklist.md" />);
+    expect(screen.getByRole('treeitem', { name: /checklist.md/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('treeitem', { name: /SKILL.md/ })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
+  });
+
+  it('re-expands directories when the file set is replaced', () => {
+    const view = render(<FileTree files={files} />);
+    const directory = screen.getByRole('treeitem', { name: /references/ });
+    fireEvent.click(directory);
+    expect(directory).toHaveAttribute('aria-expanded', 'false');
+
+    view.rerender(
+      <FileTree
+        files={[
+          { path: 'references/new-note.md', size: 5 },
+          { path: 'src/index.ts', size: 10 },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('treeitem', { name: /references/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByText('new-note.md')).toBeInTheDocument();
+    expect(screen.getByText('index.ts')).toBeInTheDocument();
   });
 
   it('offers removal with an explicit accessible label', () => {
@@ -45,6 +84,12 @@ describe('FileTree', () => {
   it('formats sizes and shows the empty state', () => {
     expect(formatFileSize(512)).toBe('512 B');
     expect(formatFileSize(2048)).toBe('2.0 KB');
+    expect(formatFileSize(1024)).toBe('1.0 KB');
+    expect(formatFileSize(10240)).toBe('10 KB');
+    expect(formatFileSize(1024 * 1024)).toBe('1.0 MB');
+    expect(formatFileSize(10 * 1024 * 1024)).toBe('10 MB');
+    expect(formatFileSize(1024 * 1024 * 1024)).toBe('1.0 GB');
+    expect(formatFileSize(12 * 1024 * 1024 * 1024)).toBe('12 GB');
     render(<FileTree files={[]} emptyLabel="Nothing imported yet" />);
     expect(screen.getByText('Nothing imported yet')).toBeInTheDocument();
   });

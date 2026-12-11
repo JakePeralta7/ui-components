@@ -24,6 +24,7 @@ describe('Tabs', () => {
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Two' }), { key: 'ArrowRight' });
     // 'three' is disabled, so focus wraps to 'one'.
     expect(onChange).toHaveBeenCalledWith('one');
+    expect(screen.getByRole('tab', { name: 'One' })).toHaveFocus();
   });
 
   it('flips Left/Right in RTL but leaves Up/Down alone', () => {
@@ -56,6 +57,12 @@ describe('Tabs', () => {
     expect(onChange).toHaveBeenLastCalledWith('two');
     fireEvent.keyDown(verticalFirst, { key: 'ArrowUp' });
     expect(onChange).toHaveBeenLastCalledWith('three');
+
+    // Vertical tablists ignore Left/Right entirely.
+    onChange.mockClear();
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'One' }), { key: 'ArrowLeft' });
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'One' }), { key: 'ArrowRight' });
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('moves to the edges with Home and End', () => {
@@ -90,8 +97,9 @@ describe('Tabs', () => {
   });
 
   it('associates compound tabs and panels and exposes orientation', () => {
-    render(
-      <Tabs activeTab="details" orientation="vertical">
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <Tabs activeTab="details" orientation="vertical" onChange={onChange}>
         <TabList label="Record">
           <TabItem id="summary">Summary</TabItem>
           <TabItem id="details">Details</TabItem>
@@ -114,22 +122,24 @@ describe('Tabs', () => {
     expect(screen.getByText('Summary body').closest('[role="tabpanel"]')).toHaveAttribute(
       'hidden',
     );
-  });
 
-  it('moves roving focus in the compound list with arrow keys', () => {
-    const onChange = vi.fn();
-    render(
-      <Tabs activeTab="summary" onChange={onChange}>
-        <TabList>
+    // Horizontal compound list: ArrowRight traverses and moves roving focus.
+    rerender(
+      <Tabs activeTab="details" onChange={onChange}>
+        <TabList label="Record">
           <TabItem id="summary">Summary</TabItem>
           <TabItem id="details">Details</TabItem>
         </TabList>
+        <TabPanel id="summary">Summary body</TabPanel>
+        <TabPanel id="details">Details body</TabPanel>
       </Tabs>,
     );
-
     const summary = screen.getByRole('tab', { name: 'Summary' });
     fireEvent.keyDown(summary, { key: 'ArrowRight' });
     expect(onChange).toHaveBeenCalledWith('details');
+    const horizontalDetails = screen.getByRole('tab', { name: 'Details' });
+    expect(horizontalDetails).toHaveFocus();
+    expect(document.activeElement).toBe(horizontalDetails);
   });
 
   it('auto-selects the first enabled tab in uncontrolled compound usage', () => {
@@ -199,5 +209,86 @@ describe('Tabs', () => {
     expect(panel).toHaveAttribute('aria-labelledby', summary.id);
     // The inactive panel is unmounted, so the tab must not point at it.
     expect(details).not.toHaveAttribute('aria-controls');
+  });
+
+  it('moves focus without selecting in compound manual mode until activation', () => {
+    const onChange = vi.fn();
+    render(
+      <Tabs activationMode="manual" onChange={onChange}>
+        <TabList>
+          <TabItem id="summary">Summary</TabItem>
+          <TabItem id="details">Details</TabItem>
+        </TabList>
+        <TabPanel id="summary">Summary body</TabPanel>
+        <TabPanel id="details">Details body</TabPanel>
+      </Tabs>,
+    );
+
+    const summary = screen.getByRole('tab', { name: 'Summary' });
+    const details = screen.getByRole('tab', { name: 'Details' });
+    expect(summary).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(summary, { key: 'ArrowRight' });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(details).toHaveFocus();
+    expect(details).toHaveAttribute('tabindex', '0');
+    expect(summary).toHaveAttribute('tabindex', '-1');
+    expect(summary).toHaveAttribute('aria-selected', 'true');
+    expect(details).toHaveAttribute('aria-selected', 'false');
+
+    // Enter/Space on a native button surface as click; fireEvent.click stands in for activation.
+    fireEvent.click(details);
+    expect(onChange).toHaveBeenCalledWith('details');
+    expect(details).toHaveAttribute('aria-selected', 'true');
+    expect(summary).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('links convenience tabs to their panels when panels are provided', () => {
+    render(
+      <Tabs
+        tabs={tabs}
+        activeTab="two"
+        onChange={vi.fn()}
+        panels={{ one: 'One body', two: 'Two body', three: 'Three body' }}
+      />,
+    );
+
+    const panels = screen.getAllByRole('tabpanel', { hidden: true });
+    expect(panels).toHaveLength(tabs.length);
+    tabs.forEach((tab, index) => {
+      const tabElement = screen.getByRole('tab', { name: tab.label });
+      const panel = panels[index];
+      expect(tabElement).toHaveAttribute('aria-controls', panel.id);
+      expect(panel).toHaveAttribute('aria-labelledby', tabElement.id);
+      if (tab.id === 'two') {
+        expect(panel).not.toHaveAttribute('hidden');
+        expect(panel).toBeVisible();
+      } else {
+        expect(panel).toHaveAttribute('hidden');
+      }
+    });
+  });
+
+  it('starts uncontrolled convenience tabs on defaultActiveTab', () => {
+    const onChange = vi.fn();
+    render(
+      <Tabs
+        tabs={tabs}
+        defaultActiveTab="two"
+        onChange={onChange}
+        panels={{ one: 'One body', two: 'Two body' }}
+      />,
+    );
+
+    const one = screen.getByRole('tab', { name: 'One' });
+    const two = screen.getByRole('tab', { name: 'Two' });
+    expect(two).toHaveAttribute('aria-selected', 'true');
+    expect(two).toHaveAttribute('tabindex', '0');
+    expect(one).toHaveAttribute('aria-selected', 'false');
+    expect(one).toHaveAttribute('tabindex', '-1');
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveTextContent('Two body');
+    expect(panel).not.toHaveAttribute('hidden');
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

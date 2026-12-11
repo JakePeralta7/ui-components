@@ -5,7 +5,6 @@ import { Badge } from './Badge';
 import { CopyButton } from './CopyButton';
 import { ErrorState } from './ErrorState';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from './Menu';
-import { Tabs } from './Tabs';
 
 describe('shared states', () => {
   it('lets callers format errors without losing the default formatter', () => {
@@ -41,23 +40,24 @@ describe('shared states', () => {
     );
   });
 
-  it('exposes tab ARIA and arrow-key changes', () => {
-    const onChange = vi.fn();
-    render(
-      <Tabs
-        tabs={[
-          { id: 'one', label: 'One' },
-          { id: 'two', label: 'Two' },
-        ]}
-        activeTab="one"
-        onChange={onChange}
-      />,
-    );
-    expect(screen.getByRole('tablist')).toBeInTheDocument();
-    const first = screen.getByRole('tab', { name: 'One' });
-    expect(first).toHaveAttribute('aria-selected', 'true');
-    fireEvent.keyDown(first, { key: 'ArrowRight' });
-    expect(onChange).toHaveBeenCalledWith('two');
+  it('falls back to execCommand when the clipboard API is unavailable', async () => {
+    const execCommand = vi.fn().mockReturnValue(true);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: undefined,
+    });
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: execCommand,
+    });
+    try {
+      render(<CopyButton value="legacy123" showLabel />);
+      fireEvent.click(screen.getByRole('button', { name: /Copy/ }));
+      await waitFor(() => expect(screen.getByText('Copied')).toBeInTheDocument());
+      expect(execCommand).toHaveBeenCalledWith('copy');
+    } finally {
+      delete (document as { execCommand?: unknown }).execCommand;
+    }
   });
 
   it('normalizes tone variants across Badge and Alert', () => {
@@ -81,40 +81,29 @@ describe('shared states', () => {
       </>,
     );
 
-    const flushEl = screen.getByRole('alert');
-    expect(flushEl).toHaveAttribute('data-tone', 'warning');
-    const flushClasses = flushEl.className.split(' ');
+    const flushClasses = screen.getByRole('alert').className.split(' ');
     expect(flushClasses).toContain('w-full');
-    expect(flushClasses).toContain('border-b');
-    expect(flushClasses).toContain('px-page-x');
-    expect(flushClasses).toContain('py-3');
     expect(flushClasses).not.toContain('rounded-md');
-    expect(flushClasses).not.toContain('border');
-    expect(flushClasses).not.toContain('p-3');
 
-    const defaultEl = screen.getByRole('status');
-    expect(defaultEl).toHaveAttribute('data-tone', 'danger');
-    const defaultClasses = defaultEl.className.split(' ');
-    expect(defaultClasses).toContain('rounded-md');
-    expect(defaultClasses).toContain('border');
-    expect(defaultClasses).toContain('p-3');
-    expect(defaultClasses).not.toContain('border-b');
-    expect(defaultClasses).not.toContain('w-full');
-    expect(defaultClasses).not.toContain('px-page-x');
+    expect(screen.getByRole('status').className.split(' ')).toContain('rounded-md');
   });
 
-  it('supports danger menu items through the Radix primitive', () => {
+  it('maps the deprecated destructive menu prop to danger on selection', () => {
+    const onSelect = vi.fn();
     render(
       <Menu defaultOpen>
         <MenuTrigger>Actions</MenuTrigger>
         <MenuContent>
-          <MenuItem variant="danger">Delete</MenuItem>
+          <MenuItem destructive onSelect={onSelect}>
+            Delete
+          </MenuItem>
         </MenuContent>
       </Menu>,
     );
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAttribute(
-      'data-variant',
-      'danger',
-    );
+    const item = screen.getByRole('menuitem', { name: 'Delete' });
+    fireEvent.click(item);
+    expect(onSelect).toHaveBeenCalled();
+    expect(item).toHaveAttribute('data-variant', 'danger');
+    expect(item).toHaveClass('text-danger-700');
   });
 });

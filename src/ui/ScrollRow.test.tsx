@@ -35,15 +35,12 @@ describe('ScrollRow', () => {
     expect(screen.getByText('Three')).toBeInTheDocument();
   });
 
-  it('renders no controls when the items fit', () => {
-    renderRow();
-
-    expect(screen.queryByRole('button', { name: /scroll .* left/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /scroll .* right/i })).not.toBeInTheDocument();
-  });
-
   it('shows controls and edge fades once the row overflows', () => {
     const region = renderRow();
+
+    // Before any overflow layout, the items fit and no controls are rendered.
+    expect(screen.queryByRole('button', { name: /scroll .* left/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /scroll .* right/i })).not.toBeInTheDocument();
 
     setLayout(region, { scrollWidth: 900, clientWidth: 300 });
 
@@ -83,6 +80,49 @@ describe('ScrollRow', () => {
 
     expect(screen.queryByRole('button', { name: /scroll top songs/i })).not.toBeInTheDocument();
     expect(region).toHaveClass('rail-fade-forward');
+  });
+
+  it('enables both controls and fades both edges in the middle of the row', () => {
+    const region = renderRow();
+
+    setLayout(region, { scrollWidth: 900, clientWidth: 300, scrollLeft: 300 });
+
+    expect(screen.getByRole('button', { name: 'Scroll Top Songs left' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Scroll Top Songs right' })).toBeEnabled();
+    expect(region).toHaveClass('rail-fade-both');
+  });
+
+  it('swaps control disabled states in RTL', () => {
+    const region = renderRow();
+    const originalGetComputedStyle = window.getComputedStyle.bind(window);
+    const computedStyleSpy = vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      const style = originalGetComputedStyle(element);
+      if (element !== region) return style;
+      return new Proxy(style, {
+        get(target, property) {
+          if (property === 'direction') return 'rtl';
+          const value = Reflect.get(target, property, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      }) as CSSStyleDeclaration;
+    });
+
+    try {
+      // At the physical start in RTL, the left ("back") control is enabled and
+      // the right ("forward") control is disabled — the reverse of LTR.
+      setLayout(region, { scrollWidth: 900, clientWidth: 300, scrollLeft: 0 });
+      expect(screen.getByRole('button', { name: 'Scroll Top Songs left' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Scroll Top Songs right' })).toBeDisabled();
+      expect(region).toHaveClass('rail-fade-back');
+
+      // At the physical end in RTL, the disabled states flip the other way.
+      setLayout(region, { scrollWidth: 900, clientWidth: 300, scrollLeft: 600 });
+      expect(screen.getByRole('button', { name: 'Scroll Top Songs left' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Scroll Top Songs right' })).toBeEnabled();
+      expect(region).toHaveClass('rail-fade-forward');
+    } finally {
+      computedStyleSpy.mockRestore();
+    }
   });
 
   it('marks items as snap targets when snap is enabled', () => {

@@ -109,10 +109,17 @@ describe('shared token mapping', () => {
   });
 
   it('keeps reduced-motion coverage for spinners and transitions', () => {
-    expect(themeCss).toContain('@media (prefers-reduced-motion: reduce)');
+    const reducedMotionStart = themeCss.indexOf('@media (prefers-reduced-motion: reduce)');
+    expect(reducedMotionStart).toBeGreaterThanOrEqual(0);
+    // The reduced-motion block is the last block in theme.css; slice from its
+    // start so these assertions only pass for rules inside that block.
+    const reducedMotionBlock = themeCss.slice(reducedMotionStart);
     for (const selector of ['.animate-spin', '.animate-pulse', '.animate-in', '.animate-out']) {
-      expect(themeCss).toContain(selector);
+      expect(reducedMotionBlock).toContain(selector);
     }
+    expect(reducedMotionBlock).toContain('transition-duration: var(--motion-reduced)');
+    expect(reducedMotionBlock).toContain('animation-duration: var(--motion-reduced)');
+    expect(reducedMotionBlock).toContain('animation: none');
   });
 
   it('keeps informational small text and status badges at AA contrast', () => {
@@ -153,5 +160,55 @@ describe('shared token mapping', () => {
     const darkSurface = hslToRgb(hslChannels(darkTokens, '--bg-surface'));
     expect(contrast(hslToRgb(hslChannels(lightTokens, '--border-focus')), lightSurface)).toBeGreaterThanOrEqual(3);
     expect(contrast(hslToRgb(hslChannels(darkTokens, '--border-focus')), darkSurface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('keeps rendered active-link, secondary-text and warning-tone pairs at AA contrast', () => {
+    // Nav active link and the info tone both render bg-accent-50 text-accent-700.
+    expect(
+      contrast(
+        hslToRgb(hslChannels(lightTokens, '--accent-700')),
+        hslToRgb(hslChannels(lightTokens, '--accent-50')),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(
+        hslToRgb(hslChannels(darkTokens, '--accent-700')),
+        hslToRgb(hslChannels(darkTokens, '--accent-50')),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    // Secondary text (text-fg-muted) sits on the standard surface/app backgrounds.
+    const lightFgMuted = hslToRgb(hslChannels(lightTokens, '--fg-muted'));
+    const lightSurface = hslToRgb(hslChannels(lightTokens, '--bg-surface'));
+    const lightApp = hslToRgb(hslChannels(lightTokens, '--bg-app'));
+    for (const background of [lightSurface, lightApp]) {
+      expect(contrast(lightFgMuted, background)).toBeGreaterThanOrEqual(4.5);
+    }
+    const darkFgMuted = hslToRgb(hslChannels(darkTokens, '--fg-muted'));
+    const darkSurface = hslToRgb(hslChannels(darkTokens, '--bg-surface'));
+    const darkApp = hslToRgb(hslChannels(darkTokens, '--bg-app'));
+    for (const background of [darkSurface, darkApp]) {
+      expect(contrast(darkFgMuted, background)).toBeGreaterThanOrEqual(4.5);
+    }
+
+    // Warning tone renders bg-warning-50/10 text-warning-700 (ui/toneStyles.ts),
+    // unlike success/danger which tint with their -500 token.
+    const lightWarningTint = blend(
+      hslToRgb(hslChannels(lightTokens, '--warning-50')),
+      lightSurface,
+      0.1,
+    );
+    expect(
+      contrast(hslToRgb(hslChannels(lightTokens, '--warning-700')), lightWarningTint),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    const darkWarningTint = blend(
+      hslToRgb(hslChannels(darkTokens, '--warning-50')),
+      darkSurface,
+      0.1,
+    );
+    expect(
+      contrast(hslToRgb(hslChannels(darkTokens, '--warning-700')), darkWarningTint),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -104,4 +104,15 @@ describe('Tooltip', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByText('dialog closed')).toBeInTheDocument();
   });
+
+  it('closes on window scroll and removes the description', async () => {
+    const trigger = renderTooltip();
+    fireEvent.focus(trigger);
+    const tooltip = await screen.findByRole('tooltip');
+    expect(trigger).toHaveAttribute('aria-describedby', tooltip.id);
+
+    fireEvent.scroll(window);
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+    expect(trigger).not.toHaveAttribute('aria-describedby');
+  });
 });

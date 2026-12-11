@@ -24,29 +24,36 @@ function renderTable(props: Partial<DataTableProps<Row>> = {}) {
 }
 
 describe('DataTable', () => {
-  it('marks both header rows with scope="col"', () => {
-    renderTable();
-    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
-
-    const headers = screen.getAllByRole('columnheader');
-    expect(headers).toHaveLength(2);
-    for (const header of headers) {
-      expect(header).toHaveAttribute('scope', 'col');
-    }
-  });
-
   it('sorts from a button and reports aria-sort on the column header', () => {
-    renderTable();
+    const shuffledRows: Row[] = [
+      { id: '1', name: 'Gamma' },
+      { id: '2', name: 'Alpha' },
+      { id: '3', name: 'Beta' },
+    ];
+    renderTable({ data: shuffledRows });
+
+    const namesInDomOrder = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.textContent?.trim());
 
     const sortButton = screen.getByRole('button', { name: 'Sort by Name' });
     const header = sortButton.closest('th');
     expect(header).not.toHaveAttribute('aria-sort');
+    expect(namesInDomOrder()).toEqual(['Gamma', 'Alpha', 'Beta']);
 
     fireEvent.click(sortButton);
     expect(header).toHaveAttribute('aria-sort', 'ascending');
+    expect(namesInDomOrder()).toEqual(['Alpha', 'Beta', 'Gamma']);
 
     fireEvent.click(sortButton);
     expect(header).toHaveAttribute('aria-sort', 'descending');
+    expect(namesInDomOrder()).toEqual(['Gamma', 'Beta', 'Alpha']);
+
+    fireEvent.click(sortButton);
+    expect(header).not.toHaveAttribute('aria-sort');
+    expect(namesInDomOrder()).toEqual(['Gamma', 'Alpha', 'Beta']);
   });
 
   it('activates a row through a button in the first cell', () => {
@@ -61,16 +68,42 @@ describe('DataTable', () => {
     renderTable();
 
     fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
+    // While the filter row is open, both header rows are column headers.
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers).toHaveLength(2);
+    for (const header of headers) {
+      expect(header).toHaveAttribute('scope', 'col');
+    }
+
     fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
-      target: { value: 'Alpha' },
+      target: { value: 'alpha' },
     });
 
     expect(screen.getByRole('status')).toHaveTextContent('1 of 3 results');
+    // The lowercase query matches case-insensitively; filtered-out rows leave the DOM.
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.queryByText('Beta')).not.toBeInTheDocument();
+    expect(screen.queryByText('Gamma')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
+      target: { value: 'no-such-row' },
+    });
+    expect(screen.getByText('No results match your filters')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('0 of 3 results');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.getByText('Gamma')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('paginates with pageSize and reveals further rows with Next', () => {
     renderTable({ pageSize: 2 });
 
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
     expect(screen.getByText('Alpha')).toBeInTheDocument();
     expect(screen.getByText('Beta')).toBeInTheDocument();
     expect(screen.queryByText('Gamma')).not.toBeInTheDocument();
@@ -78,17 +111,119 @@ describe('DataTable', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     expect(screen.getByText('Gamma')).toBeInTheDocument();
     expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
-  });
 
-  it('renders every row without a pager when pageSize is Infinity', () => {
-    renderTable({ pageSize: Infinity });
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
 
-    expect(screen.getAllByRole('row')).toHaveLength(rows.length + 1);
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByText('Gamma')).not.toBeInTheDocument();
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+
+    // Filtering from page 2 down to a single page lands on a valid page, not a blank table.
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
+      target: { value: 'Alpha' },
+    });
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.queryByText('Beta')).not.toBeInTheDocument();
+    expect(screen.queryByText('Gamma')).not.toBeInTheDocument();
+    expect(screen.queryByText('Page 2 of 2')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('navigation', { name: 'Table pagination' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('renders every row without a pager when pageSize is Infinity', () => {
+    const manyRows: Row[] = Array.from({ length: 60 }, (_, index) => ({
+      id: String(index + 1),
+      name: 'Item ' + String(index + 1),
+    }));
+    renderTable({ data: manyRows, pageSize: Infinity });
+
+    expect(screen.getAllByRole('row')).toHaveLength(manyRows.length + 1);
+    expect(screen.getByText('Item 1')).toBeInTheDocument();
+    expect(screen.getByText('Item 60')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('navigation', { name: 'Table pagination' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders skeleton rows without data rows while loading', () => {
+    const { container } = renderTable({ loading: true, loadingRows: 3 });
+
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(container.querySelectorAll('tbody .animate-pulse')).toHaveLength(3);
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+    expect(screen.queryByText('Beta')).not.toBeInTheDocument();
+    expect(screen.queryByText('Gamma')).not.toBeInTheDocument();
+  });
+
+  it('renders the error state and fires onRetry', () => {
+    const onRetry = vi.fn();
+    renderTable({ error: 'Failed to fetch rows', onRetry });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to load data');
+    expect(screen.getByText("Couldn't complete that request. Try again.")).toBeInTheDocument();
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the empty message when there is no data', () => {
+    renderTable({ data: [], emptyMessage: 'Nothing here yet' });
+
+    expect(screen.getByText('Nothing here yet')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+  });
+
+  it('renders, sorts and filters through the gateway aliases', () => {
+    const aliasRows: Row[] = [
+      { id: '1', name: 'Gamma' },
+      { id: '2', name: 'Alpha' },
+      { id: '3', name: 'Beta' },
+    ];
+    render(
+      <DataTable
+        rows={aliasRows}
+        rowKey={(row: Row) => row.id}
+        columns={[
+          {
+            key: 'name',
+            header: 'Name',
+            render: (row: Row) => row.name,
+            sortable: true,
+            filterable: true,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Gamma')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by Name' }));
+    const namesInDomOrder = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.textContent?.trim());
+    expect(namesInDomOrder()).toEqual(['Alpha', 'Beta', 'Gamma']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
+      target: { value: 'beta' },
+    });
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 3 results');
   });
 });

@@ -71,7 +71,62 @@ describe('form control affordances', () => {
 
     const input = screen.getByLabelText('Email');
     expect(input).toHaveAttribute('aria-describedby', 'email-hint email-error');
+    for (const token of (input.getAttribute('aria-describedby') ?? '').split(' ')) {
+      expect(document.getElementById(token)).not.toBeNull();
+      expect(document.getElementById(token)).toBeInTheDocument();
+    }
     expect(screen.getByText('We never share it.')).toHaveAttribute('id', 'email-hint');
+    const error = screen.getByRole('alert');
+    expect(error).toHaveAttribute('id', 'email-error');
+    expect(error).toHaveTextContent('Invalid email');
+  });
+
+  it('wires Field hint and error to Input through context', () => {
+    render(
+      <Field id="name" label="Name" hint="Your full name." error="Name is required.">
+        <Input />
+      </Field>,
+    );
+
+    const input = screen.getByLabelText('Name');
+    expect(input).toHaveAttribute('aria-describedby', 'name-description name-error');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    for (const token of (input.getAttribute('aria-describedby') ?? '').split(' ')) {
+      expect(document.getElementById(token)).not.toBeNull();
+      expect(document.getElementById(token)).toBeInTheDocument();
+    }
+    expect(screen.getByText('Your full name.')).toHaveAttribute('id', 'name-description');
+    const error = screen.getByRole('alert');
+    expect(error).toHaveAttribute('id', 'name-error');
+    expect(error).toHaveTextContent('Name is required.');
+  });
+
+  it('renders hint-only FormField without invalid state or alert', () => {
+    render(
+      <FormField id="name" label="Name" value="" onChange={() => {}} hint="We never share it." />,
+    );
+
+    const input = screen.getByLabelText('Name');
+    expect(input).toHaveAttribute('aria-describedby', 'name-hint');
+    expect(document.getElementById('name-hint')).toBeInTheDocument();
+    expect(screen.getByText('We never share it.')).toHaveAttribute('id', 'name-hint');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('renders hint-only Field/Input without invalid state or alert', () => {
+    render(
+      <Field id="name" label="Name" hint="Your full name.">
+        <Input />
+      </Field>,
+    );
+
+    const input = screen.getByLabelText('Name');
+    expect(input).toHaveAttribute('aria-describedby', 'name-description');
+    expect(document.getElementById('name-description')).toBeInTheDocument();
+    expect(screen.getByText('Your full name.')).toHaveAttribute('id', 'name-description');
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('omits described-by, invalid state and alert when no hint or error', () => {
@@ -107,6 +162,16 @@ describe('form control affordances', () => {
       <FileDropZone onFiles={() => {}} title="Upload" error="Unsupported file" />,
     );
 
-    expect(container.querySelector('input[type="file"]')).toHaveAttribute('aria-invalid', 'true');
+    const fileInput = container.querySelector('input[type="file"]');
+    expect(fileInput).toHaveAttribute('aria-invalid', 'true');
+
+    const describedBy = fileInput?.getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    const errorElement = document.getElementById(describedBy!);
+    expect(errorElement).not.toBeNull();
+    expect(errorElement).toBeInTheDocument();
+    expect(errorElement).toHaveAttribute('role', 'alert');
+    expect(errorElement).toHaveTextContent('Unsupported file');
+    expect(screen.getByRole('alert')).toBe(errorElement);
   });
 });

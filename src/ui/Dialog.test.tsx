@@ -75,4 +75,26 @@ describe('Dialog', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Close from body' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
+
+  it('links the dialog description via aria-describedby', () => {
+    render(
+      <Dialog
+        open
+        onOpenChange={vi.fn()}
+        title="Described dialog"
+        description="Explains the dialog purpose"
+      >
+        <p>Body</p>
+      </Dialog>,
+    );
+
+    const dialog = screen.getByRole('dialog');
+    const describedBy =
+      dialog.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean) ?? [];
+    expect(describedBy.length).toBeGreaterThan(0);
+    const descriptionText = describedBy
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ');
+    expect(descriptionText).toContain('Explains the dialog purpose');
+  });
 });

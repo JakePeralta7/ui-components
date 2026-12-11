@@ -50,18 +50,10 @@ describe('CommandPalette', () => {
     expect(status).toHaveTextContent('No results found');
   });
 
-  it('reports close on Escape through the dialog', () => {
-    const { onOpenChange } = renderPalette();
-
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Search commands' }), {
-      key: 'Escape',
-    });
-    expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
-
   it('tracks the highlighted command with aria-activedescendant', () => {
     const onNavigate = vi.fn();
-    render(<CommandPalette open onOpenChange={vi.fn()} items={items} onNavigate={onNavigate} />);
+    const onOpenChange = vi.fn();
+    render(<CommandPalette open onOpenChange={onOpenChange} items={items} onNavigate={onNavigate} />);
 
     const input = screen.getByRole('combobox', { name: 'Search commands' });
     const listbox = screen.getByRole('listbox', { name: 'Commands' });
@@ -76,6 +68,13 @@ describe('CommandPalette', () => {
     expect(input).toHaveAttribute('aria-activedescendant', second.id);
     expect(second).toHaveAttribute('aria-selected', 'true');
 
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(input).toHaveAttribute('aria-activedescendant', first.id);
+    // ArrowUp from the first item wraps around to the last.
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(input).toHaveAttribute('aria-activedescendant', second.id);
+    expect(second).toHaveAttribute('aria-selected', 'true');
+
     fireEvent.keyDown(input, { key: 'End' });
     expect(input).toHaveAttribute('aria-activedescendant', second.id);
     fireEvent.keyDown(input, { key: 'Home' });
@@ -83,6 +82,68 @@ describe('CommandPalette', () => {
 
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onNavigate).toHaveBeenCalledWith('/home');
+    // Selecting a command closes the palette.
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+
+    // Enter with no results is a safe no-op: no navigation, no close.
+    fireEvent.change(input, { target: { value: 'missing' } });
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('matches items by their parent label', () => {
+    renderPalette();
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search commands' }), {
+      target: { value: 'Account' },
+    });
+
+    const matches = screen.getAllByRole('option');
+    expect(matches).toHaveLength(1);
+    expect(matches[0]).toHaveTextContent('Account');
+    expect(matches[0]).toHaveTextContent('Settings');
+    expect(screen.getByRole('status')).toHaveTextContent('1 result found');
+  });
+
+  it('clears the query and active item when reopened', async () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open palette
+          </button>
+          <CommandPalette open={open} onOpenChange={setOpen} items={items} onNavigate={vi.fn()} />
+        </>
+      );
+    }
+
+    render(<Harness />);
+    const opener = screen.getByRole('button', { name: 'Open palette' });
+    fireEvent.click(opener);
+
+    const input = await screen.findByRole('combobox', { name: 'Search commands' });
+    // "e" matches both items, so ArrowDown can move the active item.
+    fireEvent.change(input, { target: { value: 'e' } });
+    const [, second] = screen.getAllByRole('option');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveAttribute('aria-activedescendant', second.id);
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('combobox', { name: 'Search commands' })).not.toBeInTheDocument(),
+    );
+
+    fireEvent.click(opener);
+    const reopenedInput = await screen.findByRole('combobox', { name: 'Search commands' });
+    expect(reopenedInput).toHaveValue('');
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(items.length);
+    expect(reopenedInput).toHaveAttribute('aria-activedescendant', options[0].id);
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
   });
 
   it('restores focus to the element that opened the palette', async () => {

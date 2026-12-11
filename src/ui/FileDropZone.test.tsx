@@ -40,6 +40,69 @@ describe('FileDropZone', () => {
     expect(onReject).toHaveBeenCalledWith(large, 'size');
   });
 
+  it('passes only the first file when multiple is false', () => {
+    const onFiles = vi.fn();
+    render(<FileDropZone onFiles={onFiles} title="Upload one" />);
+    const zone = screen.getByText('Upload one').closest('label')!;
+    const first = new File(['one'], 'one.md', { type: 'text/markdown' });
+    const second = new File(['two'], 'two.md', { type: 'text/markdown' });
+
+    fireEvent.drop(zone, { dataTransfer: { files: [first, second] } });
+
+    expect(onFiles).toHaveBeenCalledWith([first]);
+  });
+
+  it('filters by wildcard and exact MIME types', () => {
+    const onFiles = vi.fn();
+    const onReject = vi.fn();
+    const view = render(
+      <FileDropZone
+        onFiles={onFiles}
+        onReject={onReject}
+        accept="image/*"
+        multiple
+        title="Upload image"
+      />,
+    );
+    const imageZone = screen.getByText('Upload image').closest('label')!;
+    const png = new File(['png'], 'pic.png', { type: 'image/png' });
+    const pdf = new File(['pdf'], 'doc.pdf', { type: 'application/pdf' });
+
+    fireEvent.drop(imageZone, { dataTransfer: { files: [png, pdf] } });
+    expect(onFiles).toHaveBeenCalledWith([png]);
+    expect(onReject).toHaveBeenCalledWith(pdf, 'type');
+    view.unmount();
+
+    render(
+      <FileDropZone
+        onFiles={onFiles}
+        onReject={onReject}
+        accept="application/pdf"
+        multiple
+        title="Upload PDF"
+      />,
+    );
+    const pdfZone = screen.getByText('Upload PDF').closest('label')!;
+    fireEvent.drop(pdfZone, { dataTransfer: { files: [pdf, png] } });
+    expect(onFiles).toHaveBeenLastCalledWith([pdf]);
+    expect(onReject).toHaveBeenLastCalledWith(png, 'type');
+  });
+
+  it('does not fire callbacks for drops while disabled', () => {
+    const onFiles = vi.fn();
+    const onReject = vi.fn();
+    render(
+      <FileDropZone onFiles={onFiles} onReject={onReject} disabled title="Disabled upload" />,
+    );
+    const zone = screen.getByText('Disabled upload').closest('label')!;
+    const file = new File(['hello'], 'hello.md', { type: 'text/markdown' });
+
+    fireEvent.drop(zone, { dataTransfer: { files: [file] } });
+
+    expect(onFiles).not.toHaveBeenCalled();
+    expect(onReject).not.toHaveBeenCalled();
+  });
+
   it('keeps the picker disabled while busy', () => {
     render(<FileDropZone onFiles={vi.fn()} disabled title="Busy" />);
     expect(screen.getByLabelText('Busy')).toBeDisabled();
