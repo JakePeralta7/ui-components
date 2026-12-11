@@ -3,6 +3,7 @@ import type { Preview } from '@storybook/react-vite';
 import './preview.css';
 
 const preview: Preview = {
+  tags: ['autodocs'],
   decorators: [
     withThemeByClassName({
       themes: { light: '', dark: 'dark' },
