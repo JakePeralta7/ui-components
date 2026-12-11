@@ -20,6 +20,7 @@ export interface Tab {
 export type TabsVariant = 'underline' | 'segmented';
 export type TabsOrientation = 'horizontal' | 'vertical';
 export type TabsDir = 'ltr' | 'rtl';
+export type TabsActivationMode = 'automatic' | 'manual';
 
 export interface TabsProps {
   /** Convenience API: render the tablist from this array. Omit it to use the compound API. */
@@ -33,6 +34,11 @@ export interface TabsProps {
   label?: string;
   orientation?: TabsOrientation;
   dir?: TabsDir;
+  /**
+   * `automatic` (default) selects on arrow navigation. `manual` moves focus
+   * only; Enter/Space/click activates the focused tab (APG both patterns).
+   */
+  activationMode?: TabsActivationMode;
   className?: string;
   /** Convenience API: panel content keyed by tab id, rendered under the tablist. */
   panels?: Partial<Record<string, ReactNode>>;
@@ -46,6 +52,10 @@ interface TabsContextValue {
   variant: TabsVariant;
   orientation: TabsOrientation;
   dir: TabsDir;
+  activationMode: TabsActivationMode;
+  /** Id owning the roving tabindex: the focused tab in manual mode, else the active tab. */
+  tabbableTabId: string;
+  onTabFocus: (id: string) => void;
   /** Mounted tab ids, in render order. */
   tabIds: string[];
   /** Mounted panel ids. */
@@ -107,10 +117,15 @@ function handleTabKey(
   tabs: { id: string; disabled?: boolean }[],
   index: number,
   dir: TabsDir,
+  orientation: TabsOrientation,
+  manual: boolean,
   select: (id: string) => void,
   focus: (id: string) => void,
 ) {
   if (tabs.length === 0) return;
+  // APG: horizontal tablists use Left/Right, vertical ones Up/Down.
+  if (orientation === 'horizontal' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) return;
+  if (orientation === 'vertical' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return;
   const target = arrowTarget(event.key, index, tabs.length, dir);
   if (target === null) return;
   event.preventDefault();
@@ -124,7 +139,7 @@ function handleTabKey(
   const step: 1 | -1 = forward ? 1 : -1;
   const resolved = firstEnabled(tabs, target, step);
   if (resolved < 0) return;
-  select(tabs[resolved].id);
+  if (!manual) select(tabs[resolved].id);
   focus(tabs[resolved].id);
 }
 
@@ -159,8 +174,9 @@ function tabListClassName(variant: TabsVariant, className?: string) {
 /**
  * Accessible tabs. The `tabs` array convenience API renders a tablist (and
  * optional panels); without it, `TabList`/`TabItem`/`TabPanel` compose the
- * compound API. Arrow keys honor RTL, Home/End jump to the edges, and the
- * active tab owns the roving tabindex.
+ * compound API. Arrow keys honor RTL and orientation (Left/Right horizontal,
+ * Up/Down vertical), Home/End jump to the edges, and the roving tabindex
+ * follows the active tab (automatic activation) or the focused tab (manual).
  */
 export function Tabs({
   tabs,
@@ -171,6 +187,7 @@ export function Tabs({
   label = 'Sections',
   orientation = 'horizontal',
   dir,
+  activationMode = 'automatic',
   className = '',
   panels,
   children,
@@ -182,6 +199,12 @@ export function Tabs({
   const [panelIds, setPanelIds] = useState<string[]>([]);
   const current = activeTab ?? uncontrolled;
   const resolvedDir = resolveDir(dir);
+  const [focusedTabId, setFocusedTabId] = useState<string | null>(null);
+  const focusedIsMounted = tabs
+    ? tabs.some((tab) => tab.id === focusedTabId)
+    : tabEntries.some((entry) => entry.id === focusedTabId);
+  const tabbableTabId =
+    activationMode === 'manual' && focusedTabId && focusedIsMounted ? focusedTabId : current;
   const selectTab = useCallback(
     (id: string) => {
       setUncontrolled(id);
@@ -226,6 +249,9 @@ export function Tabs({
           variant,
           orientation,
           dir: resolvedDir,
+          activationMode,
+          tabbableTabId,
+          onTabFocus: setFocusedTabId,
           tabIds: tabEntries.map((entry) => entry.id),
           panelIds,
           registerTab,
@@ -260,11 +286,19 @@ export function Tabs({
               aria-controls={panels ? `${baseId}-panel-${tab.id}` : undefined}
               aria-selected={active}
               disabled={tab.disabled}
-              tabIndex={active ? 0 : -1}
+              tabIndex={tab.id === tabbableTabId ? 0 : -1}
               onClick={() => selectTab(tab.id)}
+              onFocus={() => setFocusedTabId(tab.id)}
               onKeyDown={(event) =>
-                handleTabKey(event, tabs, index, resolvedDir, selectTab, (id) =>
-                  tabRefs.current[id]?.focus(),
+                handleTabKey(
+                  event,
+                  tabs,
+                  index,
+                  resolvedDir,
+                  orientation,
+                  activationMode === 'manual',
+                  selectTab,
+                  (id) => tabRefs.current[id]?.focus(),
                 )
               }
               className={tabClassName(variant, active)}
@@ -330,8 +364,19 @@ export interface TabItemProps {
 }
 
 export function TabItem({ id, children, disabled = false, className }: TabItemProps) {
-  const { activeTab, baseId, dir, panelIds, registerTab, selectTab, variant } =
-    useTabsContext('TabItem');
+  const {
+    activeTab,
+    activationMode,
+    baseId,
+    dir,
+    onTabFocus,
+    orientation,
+    panelIds,
+    registerTab,
+    selectTab,
+    tabbableTabId,
+    variant,
+  } = useTabsContext('TabItem');
   const active = activeTab === id;
 
   useEffect(() => registerTab(id, disabled), [disabled, id, registerTab]);
@@ -344,9 +389,18 @@ export function TabItem({ id, children, disabled = false, className }: TabItemPr
       disabled: button.disabled,
     }));
     const index = buttons.indexOf(event.currentTarget);
-    handleTabKey(event, tabs, index, dir, selectTab, (targetId) => {
-      buttons.find((button) => button.dataset.tabId === targetId)?.focus();
-    });
+    handleTabKey(
+      event,
+      tabs,
+      index,
+      dir,
+      orientation,
+      activationMode === 'manual',
+      selectTab,
+      (targetId) => {
+        buttons.find((button) => button.dataset.tabId === targetId)?.focus();
+      },
+    );
   };
 
   return (
@@ -358,10 +412,11 @@ export function TabItem({ id, children, disabled = false, className }: TabItemPr
       aria-controls={panelIds.includes(id) ? `${baseId}-panel-${id}` : undefined}
       aria-selected={active}
       disabled={disabled}
-      tabIndex={active ? 0 : -1}
+      tabIndex={id === tabbableTabId ? 0 : -1}
       onClick={() => {
         if (!disabled) selectTab(id);
       }}
+      onFocus={() => onTabFocus(id)}
       onKeyDown={onKeyDown}
       className={tabClassName(variant, active, className)}
     >

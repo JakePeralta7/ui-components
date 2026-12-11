@@ -33,7 +33,7 @@ describe('Tabs', () => {
       { id: 'two', label: 'Two' },
       { id: 'three', label: 'Three' },
     ];
-    render(<Tabs tabs={plain} activeTab="one" onChange={onChange} dir="rtl" />);
+    const { rerender } = render(<Tabs tabs={plain} activeTab="one" onChange={onChange} dir="rtl" />);
     const first = screen.getByRole('tab', { name: 'One' });
 
     // RTL: Left is "next", Right is "previous".
@@ -42,10 +42,19 @@ describe('Tabs', () => {
     fireEvent.keyDown(first, { key: 'ArrowRight' });
     expect(onChange).toHaveBeenLastCalledWith('three');
 
-    // Up/Down are not flipped: Down is next, Up is previous.
+    // Horizontal tablists ignore Up/Down entirely.
+    onChange.mockClear();
     fireEvent.keyDown(first, { key: 'ArrowDown' });
+    expect(onChange).not.toHaveBeenCalled();
+
+    // Vertical tablists use Up/Down, unflipped in RTL: Down is next, Up is previous.
+    rerender(
+      <Tabs tabs={plain} activeTab="one" onChange={onChange} dir="rtl" orientation="vertical" />,
+    );
+    const verticalFirst = screen.getByRole('tab', { name: 'One' });
+    fireEvent.keyDown(verticalFirst, { key: 'ArrowDown' });
     expect(onChange).toHaveBeenLastCalledWith('two');
-    fireEvent.keyDown(first, { key: 'ArrowUp' });
+    fireEvent.keyDown(verticalFirst, { key: 'ArrowUp' });
     expect(onChange).toHaveBeenLastCalledWith('three');
   });
 
@@ -59,6 +68,25 @@ describe('Tabs', () => {
     expect(onChange).toHaveBeenLastCalledWith('two');
     fireEvent.keyDown(current, { key: 'Home' });
     expect(onChange).toHaveBeenLastCalledWith('one');
+  });
+
+  it('defers selection until activation in manual mode', () => {
+    const onChange = vi.fn();
+    render(<Tabs tabs={tabs} activeTab="one" onChange={onChange} activationMode="manual" />);
+    const one = screen.getByRole('tab', { name: 'One' });
+
+    fireEvent.keyDown(one, { key: 'ArrowRight' });
+    expect(onChange).not.toHaveBeenCalled();
+
+    const two = screen.getByRole('tab', { name: 'Two' });
+    expect(two).toHaveFocus();
+    expect(two).toHaveAttribute('tabindex', '0');
+    expect(one).toHaveAttribute('tabindex', '-1');
+    expect(one).toHaveAttribute('aria-selected', 'true');
+
+    // Enter/Space on a native button surface as click; fireEvent.click stands in for activation.
+    fireEvent.click(two);
+    expect(onChange).toHaveBeenCalledWith('two');
   });
 
   it('associates compound tabs and panels and exposes orientation', () => {
