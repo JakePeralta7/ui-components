@@ -197,7 +197,8 @@ export function Tabs({
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [tabEntries, setTabEntries] = useState<{ id: string; disabled: boolean }[]>([]);
   const [panelIds, setPanelIds] = useState<string[]>([]);
-  const current = activeTab ?? uncontrolled;
+  const firstEnabledId = tabEntries.find((entry) => !entry.disabled)?.id;
+  const current = activeTab ?? (uncontrolled || firstEnabledId || '');
   const resolvedDir = resolveDir(dir);
   const [focusedTabId, setFocusedTabId] = useState<string | null>(null);
   const focusedIsMounted = tabs
@@ -230,14 +231,9 @@ export function Tabs({
     return () => setPanelIds((ids) => ids.filter((panelId) => panelId !== id));
   }, []);
 
-  // Uncontrolled compound usage with no default: enter the tablist on the first
-  // enabled tab so it is reachable by keyboard. Controlled/default behavior is
-  // untouched and this never fires onChange.
-  useEffect(() => {
-    if (tabs || activeTab !== undefined || defaultActiveTab !== undefined || uncontrolled) return;
-    const first = tabEntries.find((entry) => !entry.disabled);
-    if (first) setUncontrolled(first.id);
-  }, [activeTab, defaultActiveTab, tabEntries, tabs, uncontrolled]);
+  // Uncontrolled compound usage with no default: `current` above derives the
+  // first enabled tab once entries register, so the tablist is reachable by
+  // keyboard without firing onChange or syncing state in an effect.
 
   if (!tabs) {
     return (

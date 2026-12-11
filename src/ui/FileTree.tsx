@@ -1,5 +1,5 @@
 import { ChevronRight, X } from 'lucide-react';
-import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
 export interface FileTreeFile {
@@ -89,11 +89,12 @@ export function FileTree({
   const filesKey = files.map((file) => file.path).join('\u0000');
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(directoryPaths(root)));
 
-  useEffect(() => {
+  // Re-expand when the reviewed file set is replaced by a new import.
+  const [prevFilesKey, setPrevFilesKey] = useState(filesKey);
+  if (filesKey !== prevFilesKey) {
+    setPrevFilesKey(filesKey);
     setExpanded(new Set(directoryPaths(root)));
-    // Re-expand when the reviewed file set is replaced by a new import.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filesKey]);
+  }
 
   const toggle = (path: string) => {
     setExpanded((previous) => {

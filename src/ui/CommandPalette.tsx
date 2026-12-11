@@ -1,7 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { type LucideIcon, Search } from 'lucide-react';
 import type { ComponentType, KeyboardEvent } from 'react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 
 export interface PaletteItem {
   to: string;
@@ -20,6 +20,7 @@ interface CommandPaletteProps {
 export function CommandPalette({ open, onOpenChange, items, onNavigate }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [wasOpen, setWasOpen] = useState(open);
   const inputRef = useRef<HTMLInputElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const generatedId = useId();
@@ -36,11 +37,16 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
     : -1;
   const activeOptionId = safeIndex >= 0 ? optionId(safeIndex) : undefined;
 
-  useEffect(() => {
-    if (!open) return;
-    setQuery('');
-    setSelectedIndex(0);
-  }, [open]);
+  // Reset the search whenever the palette (re)opens. Adjusting state during
+  // render (React's recommended pattern for prop-change resets) avoids an
+  // effect-driven extra commit while the dialog is opening.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setQuery('');
+      setSelectedIndex(0);
+    }
+  }
 
   const handleNavigate = useCallback(
     (to: string) => {

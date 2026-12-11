@@ -309,7 +309,7 @@ function ContextMenu({ state, onClose, children }: { state: ContextMenuState; on
 function FlowCanvasInner(props: FlowCanvasProps) {
   const {
     nodes: inputNodes, edges: inputEdges, layout, paletteItems = [], flowId = null, readOnly = false, showPalette = true,
-    selectedEdgeId = null, viewport = null, effectiveMap = false, emptyTitle = 'Blank canvas',
+    selectedEdgeId = null, viewport = null, emptyTitle = 'Blank canvas',
     emptyDescription = 'Drag a source and a destination from Components, then connect their handles.',
     onConnectNodes, onRemoveEdge, onMoveNode, onPlaceNode, onRemoveNode, onOpenNode, onAutoLayout,
     onSelectedEdgeChange, onViewportChange, onBendEdge, onOpenFlow,
@@ -325,7 +325,12 @@ function FlowCanvasInner(props: FlowCanvasProps) {
   const canvasWrapRef = useRef<HTMLDivElement>(null);
   const fitViewRef = useRef(fitView);
   const setViewportRef = useRef(setViewport);
-  viewportRef.current = viewport; fitViewRef.current = fitView; setViewportRef.current = setViewport;
+  // Latest-ref updates run after commit (not during render).
+  useEffect(() => {
+    viewportRef.current = viewport;
+    fitViewRef.current = fitView;
+    setViewportRef.current = setViewport;
+  });
 
   const nodeById = useMemo(() => new Map(inputNodes.map((n) => [n.id, n])), [inputNodes]);
   const routeCounts = useMemo(() => {
@@ -381,7 +386,13 @@ function FlowCanvasInner(props: FlowCanvasProps) {
   }, [readOnly]);
 
   useEffect(() => () => { if (restoreTimerRef.current !== null) window.clearTimeout(restoreTimerRef.current); if (fitRetryRef.current !== null) window.clearTimeout(fitRetryRef.current); }, []);
-  useEffect(() => { setSelectedNodeIds(new Set()); setMenu(null); }, [flowId, readOnly]);
+  const flowResetKey = `${flowId}:${readOnly}`;
+  const [prevFlowResetKey, setPrevFlowResetKey] = useState(flowResetKey);
+  if (flowResetKey !== prevFlowResetKey) {
+    setPrevFlowResetKey(flowResetKey);
+    setSelectedNodeIds(new Set());
+    setMenu(null);
+  }
 
   const onNodesChange: OnNodesChange<EntityNode> = useCallback((changes) => {
     if (readOnly) return;

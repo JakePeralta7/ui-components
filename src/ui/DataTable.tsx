@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, Filter, X } from 'lucide-react';
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ErrorState } from './ErrorState';
 
 export interface Column<T> {
@@ -144,9 +144,11 @@ export function DataTable<T>({
 
   const hasActiveFilters = Object.keys(filters).some((k) => filters[k]?.trim());
 
-  useEffect(() => {
+  const [prevHasActiveFilters, setPrevHasActiveFilters] = useState(hasActiveFilters);
+  if (hasActiveFilters !== prevHasActiveFilters) {
+    setPrevHasActiveFilters(hasActiveFilters);
     if (hasActiveFilters) setFiltersVisible(true);
-  }, [hasActiveFilters]);
+  }
 
   const handleSort = (col: NormalizedColumn<T>) => {
     if (!col.sortable) return;
@@ -210,9 +212,8 @@ export function DataTable<T>({
 
   const pageCount = Math.max(1, Math.ceil(processed.length / effectivePageSize));
 
-  useEffect(() => {
-    setPage((current) => Math.min(current, pageCount));
-  }, [pageCount]);
+  // Clamp during render so first paint already shows the corrected page.
+  if (page > pageCount) setPage(pageCount);
 
   const startIndex = effectivePageSize === Infinity ? 0 : (page - 1) * effectivePageSize;
   const visibleRows = processed.slice(startIndex, startIndex + effectivePageSize);

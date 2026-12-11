@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { UiRouterProvider, type RouterAdapter, type RouterLinkComponent } from '../router';
 
@@ -24,9 +24,13 @@ export function ReactRouterUiProvider({ children }: ReactRouterUiProviderProps) 
   const navigate = useNavigate();
 
   const navigateRef = useRef(navigate);
-  navigateRef.current = navigate;
   const pathnameRef = useRef(pathname);
-  pathnameRef.current = pathname;
+  // Latest-ref updates run after commit (not during render) so the stable
+  // closures below always read the current router values.
+  useEffect(() => {
+    navigateRef.current = navigate;
+    pathnameRef.current = pathname;
+  });
 
   const stableNavigate = useCallback((to: string) => {
     navigateRef.current(to);

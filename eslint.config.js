@@ -2,13 +2,16 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 /**
- * Focused lint: parse TypeScript/TSX and enforce React's hook ordering.
- * Full style linting is intentionally left to consuming apps.
+ * Focused lint: TypeScript correctness baseline (typescript-eslint
+ * recommended, non-typed) plus React hook ordering and React Compiler
+ * diagnostics (react-hooks recommended-latest). Full style linting is
+ * intentionally left to consuming apps.
  */
 export default tseslint.config(
   {
     ignores: ['storybook-static/**', 'node_modules/**'],
   },
+  ...tseslint.configs.recommended,
   {
     files: ['src/**/*.{ts,tsx}'],
     languageOptions: {
@@ -21,8 +24,7 @@ export default tseslint.config(
     },
     plugins: { 'react-hooks': reactHooks },
     rules: {
-      'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
+      ...reactHooks.configs['recommended-latest'].rules,
     },
   },
 );
