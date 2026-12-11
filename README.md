@@ -206,6 +206,7 @@ import '@ui/flow/flow.css';
 New APIs are additive; all pre-existing props and aliases still work.
 
 - **Menu / MenuItem**: Radix-backed dropdown (`Menu`, `MenuTrigger`, `MenuContent`, `MenuItem`, `MenuLabel`, `MenuSeparator`, `MenuShortcut`, `MenuGroup`) with roving focus, typeahead, Escape and focus restore. `MenuItem variant="danger"` (or the deprecated `destructive` boolean) uses danger tokens. Keyboard behavior is provided by Radix.
+- **Popover**: Radix-backed non-modal floating panel (`Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverTitle`, `PopoverDescription`, `PopoverClose`) with collision-aware placement; Escape/outside-click dismiss with focus restore. Distinct from Menu (action lists) and Dialog (modal flows).
 - **Combobox / MultiSelect**: searchable listbox with `multiple`, `value`, `onChange`, arrow/Home/End/Enter/Escape handling, disabled options and removable chips. Suitable for Ampy3-style target selectors.
 - **Button**: new `variant="brand"` derives from `--accent-*` and exposes `data-variant` for styling hooks.
 - **ErrorState**: optional `formatError(error)` may return a string or `{ message, detail }`; `ApiErrorView` alias remains.

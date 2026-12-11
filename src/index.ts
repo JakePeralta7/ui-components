@@ -127,6 +127,16 @@ export {
   type MenuContentProps,
   type MenuItemProps,
 } from './ui/Menu';
+export {
+  Popover,
+  PopoverAnchor,
+  PopoverClose,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+  type PopoverContentProps,
+} from './ui/Popover';
 export { Meter, type MeterProps, type MeterSegment } from './ui/Meter';
 export { Modal, type ModalProps } from './ui/Modal';
 export { Overlay, type OverlayProps } from './ui/Overlay';
