@@ -71,6 +71,38 @@ describe('shared states', () => {
     expect(screen.getByText('Careful')).toHaveAttribute('data-tone', 'warning');
   });
 
+  it('renders flush Alert as a full-width band and keeps default layout unchanged', () => {
+    render(
+      <>
+        <Alert role="status">Default alert</Alert>
+        <Alert flush variant="warn" role="alert">
+          Flush warning
+        </Alert>
+      </>,
+    );
+
+    const flushEl = screen.getByRole('alert');
+    expect(flushEl).toHaveAttribute('data-tone', 'warning');
+    const flushClasses = flushEl.className.split(' ');
+    expect(flushClasses).toContain('w-full');
+    expect(flushClasses).toContain('border-b');
+    expect(flushClasses).toContain('px-page-x');
+    expect(flushClasses).toContain('py-3');
+    expect(flushClasses).not.toContain('rounded-md');
+    expect(flushClasses).not.toContain('border');
+    expect(flushClasses).not.toContain('p-3');
+
+    const defaultEl = screen.getByRole('status');
+    expect(defaultEl).toHaveAttribute('data-tone', 'danger');
+    const defaultClasses = defaultEl.className.split(' ');
+    expect(defaultClasses).toContain('rounded-md');
+    expect(defaultClasses).toContain('border');
+    expect(defaultClasses).toContain('p-3');
+    expect(defaultClasses).not.toContain('border-b');
+    expect(defaultClasses).not.toContain('w-full');
+    expect(defaultClasses).not.toContain('px-page-x');
+  });
+
   it('supports danger menu items through the Radix primitive', () => {
     render(
       <Menu defaultOpen>

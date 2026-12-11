@@ -8,16 +8,18 @@ export interface AlertProps {
   children: ReactNode;
   className?: string;
   role?: 'alert' | 'status';
+  /** Full-width band: no rounding or side/top borders, bottom hairline only. */
+  flush?: boolean;
 }
 
 /** Shared tone surface; `error` remains as the historical danger alias. */
-export function Alert({ variant = 'error', children, className = '', role }: AlertProps) {
+export function Alert({ variant = 'error', children, className = '', role, flush = false }: AlertProps) {
   const resolved = normalizeTone(variant);
   return (
     <div
       role={role}
       data-tone={resolved}
-      className={`rounded-md border p-3 text-small ${toneSurfaceStyles[resolved]} ${className}`}
+      className={`${flush ? 'w-full border-b px-page-x py-3' : 'rounded-md border p-3'} text-small ${toneSurfaceStyles[resolved]} ${className}`}
     >
       {children}
     </div>

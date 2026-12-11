@@ -7,6 +7,7 @@ const meta = {
   args: { children: 'Something went wrong. Please try again.' },
   argTypes: {
     variant: { control: 'inline-radio', options: ['error', 'success', 'warning'] },
+    flush: { control: 'boolean' },
   },
   decorators: [(Story) => <div className="w-105">{Story()}</div>],
 } satisfies Meta<typeof Alert>;
@@ -20,4 +21,11 @@ export const Success: Story = {
 };
 export const Warning: Story = {
   args: { variant: 'warning', children: 'Delivery is delayed. Retrying in the background.' },
+};
+export const Flush: Story = {
+  args: {
+    flush: true,
+    variant: 'warning',
+    children: 'Flush band: full width, no rounding, bottom hairline only.',
+  },
 };
