@@ -50,6 +50,9 @@ hosts still pin `9769d87`.
 
 - Meter: `role="meter"` with `aria-valuetext` for the segmented gauge
   (was `role="progressbar"`).
+- Button: disabled/loading `asChild` now suppresses click activation on
+  the child element (previously only `aria-disabled`; link clicks and
+  child `onClick` handlers still fired).
 - Overlay: focus restored to the opener on close, matching Dialog.
 - Combobox/CommandPalette APG focus carrier: searchable trigger is
   `role="button"`, the focused input carries `role="combobox"` while

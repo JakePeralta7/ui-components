@@ -1,6 +1,6 @@
 import { Slot } from '@radix-ui/react-slot';
 import { LoaderCircle } from 'lucide-react';
-import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
+import { cloneElement, isValidElement, type ButtonHTMLAttributes, type MouseEvent, type ReactElement, type ReactNode, type Ref } from 'react';
 
 export type ButtonVariant =
   | 'primary'
@@ -24,8 +24,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /**
    * Merge styling onto the single child element instead of rendering a button.
    * The child owns its content: `loading`, `icon`, `startIcon` and `endIcon` are
-   * not injected (loading still sets `aria-busy`/`data-loading`); a dev warning
-   * fires when they are passed together.
+   * not injected (loading still sets `aria-busy`/`data-loading`, and a
+   * disabled/loading asChild suppresses click activation on the child); a dev
+   * warning fires when they are passed together.
    */
   asChild?: boolean;
 }
@@ -87,6 +88,7 @@ export function Button({
   asChild = false,
   children,
   disabled,
+  onClick,
   className = '',
   ref,
   ...props
@@ -106,6 +108,19 @@ export function Button({
         'Button: asChild renders the child as-is, so loading, icon, startIcon and endIcon are not injected. Compose them inside the child element or drop asChild.',
       );
     }
+    // Radix Slot runs the child's onClick before the Slot's, so a disabled/
+    // loading child must have its own handler replaced here to stay inert.
+    const child =
+      isDisabled && isValidElement(children)
+        ? cloneElement(
+            children as ReactElement<{ onClick?: (event: MouseEvent<HTMLElement>) => void }>,
+            {
+              onClick: (event: MouseEvent<HTMLElement>) => {
+                event.preventDefault();
+              },
+            },
+          )
+        : children;
     return (
       <Slot
         ref={ref as Ref<HTMLElement>}
@@ -114,15 +129,22 @@ export function Button({
         data-loading={loading || undefined}
         aria-disabled={isDisabled || undefined}
         aria-busy={loading || undefined}
+        onClick={(event: MouseEvent<HTMLElement>) => {
+          if (isDisabled) {
+            event.preventDefault();
+            return;
+          }
+          onClick?.(event as MouseEvent<HTMLButtonElement>);
+        }}
         {...props}
       >
-        {children}
+        {child}
       </Slot>
     );
   }
 
   return (
-    <button ref={ref} disabled={isDisabled} data-variant={variant} className={classes} {...props}>
+    <button ref={ref} disabled={isDisabled} data-variant={variant} onClick={onClick} className={classes} {...props}>
       {startIcon ? <span className="shrink-0">{startIcon}</span> : null}
       {loading ? (
         <LoaderCircle size={size === 'xs' ? 12 : 16} className="animate-spin" />
