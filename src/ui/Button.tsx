@@ -1,6 +1,6 @@
 import { Slot } from '@radix-ui/react-slot';
 import { Loader2 } from 'lucide-react';
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 
 export type ButtonVariant =
   | 'primary'
@@ -19,6 +19,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   startIcon?: ReactNode;
   endIcon?: ReactNode;
   icon?: ReactNode;
+  /** React 19 ref-as-prop: forwarded to the rendered `<button>` (or Slot child). */
+  ref?: Ref<HTMLButtonElement>;
   /**
    * Merge styling onto the single child element instead of rendering a button.
    * The child owns its content: `loading`, `icon`, `startIcon` and `endIcon` are
@@ -75,22 +77,20 @@ export function buttonVariants({
     .join(' ');
 }
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  {
-    variant = 'primary',
-    size = 'md',
-    loading = false,
-    startIcon,
-    endIcon,
-    icon,
-    asChild = false,
-    children,
-    disabled,
-    className = '',
-    ...props
-  },
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  loading = false,
+  startIcon,
+  endIcon,
+  icon,
+  asChild = false,
+  children,
+  disabled,
+  className = '',
   ref,
-) {
+  ...props
+}: ButtonProps) {
   const classes = buttonVariants({ variant, size, className });
   const isDisabled = disabled || loading;
 
@@ -133,4 +133,4 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {children}
     </button>
   );
-});
+}

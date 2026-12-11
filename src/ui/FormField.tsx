@@ -1,6 +1,5 @@
 import {
   createContext,
-  forwardRef,
   useContext,
   useId,
   useMemo,
@@ -97,77 +96,74 @@ export function useFieldId(providedId?: string): FieldIdResult {
   return { id, describedBy, invalid: context?.invalid, descriptionId, errorId };
 }
 
-export const Label = forwardRef<HTMLLabelElement, LabelHTMLAttributes<HTMLLabelElement>>(
-  function Label({ id, htmlFor, className = '', ...props }, ref) {
-    const field = useFieldId(id);
-    return (
-      <label
-        ref={ref}
-        htmlFor={htmlFor ?? field.id}
-        className={cn('block text-sm font-medium text-fg-muted', className)}
-        {...props}
-      />
-    );
-  },
-);
-
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
-  function Input(
-    {
-      id,
-      className = '',
-      'aria-describedby': ariaDescribedBy,
-      'aria-invalid': ariaInvalid,
-      ...props
-    },
-    ref,
-  ) {
-    const field = useFieldId(id);
-    return (
-      <input
-        ref={ref}
-        id={field.id}
-        aria-describedby={ariaDescribedBy ?? field.describedBy}
-        aria-invalid={ariaInvalid ?? field.invalid}
-        className={cn(INPUT_STYLES, className)}
-        {...props}
-      />
-    );
-  },
-);
-
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
-  function Select(
-    {
-      id,
-      className = '',
-      'aria-describedby': ariaDescribedBy,
-      'aria-invalid': ariaInvalid,
-      ...props
-    },
-    ref,
-  ) {
-    const field = useFieldId(id);
-    return (
-      <select
-        ref={ref}
-        id={field.id}
-        aria-describedby={ariaDescribedBy ?? field.describedBy}
-        aria-invalid={ariaInvalid ?? field.invalid}
-        className={cn(SELECT_STYLES, className)}
-        {...props}
-      />
-    );
-  },
-);
-
-export const Textarea = forwardRef<
-  HTMLTextAreaElement,
-  TextareaHTMLAttributes<HTMLTextAreaElement>
->(function Textarea(
-  { id, className = '', 'aria-describedby': ariaDescribedBy, 'aria-invalid': ariaInvalid, ...props },
+export function Label({
+  id,
+  htmlFor,
+  className = '',
   ref,
-) {
+  ...props
+}: LabelHTMLAttributes<HTMLLabelElement> & { ref?: Ref<HTMLLabelElement> }) {
+  const field = useFieldId(id);
+  return (
+    <label
+      ref={ref}
+      htmlFor={htmlFor ?? field.id}
+      className={cn('block text-sm font-medium text-fg-muted', className)}
+      {...props}
+    />
+  );
+}
+
+export function Input({
+  id,
+  className = '',
+  ref,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
+  const field = useFieldId(id);
+  return (
+    <input
+      ref={ref}
+      id={field.id}
+      aria-describedby={ariaDescribedBy ?? field.describedBy}
+      aria-invalid={ariaInvalid ?? field.invalid}
+      className={cn(INPUT_STYLES, className)}
+      {...props}
+    />
+  );
+}
+
+export function Select({
+  id,
+  className = '',
+  ref,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement> & { ref?: Ref<HTMLSelectElement> }) {
+  const field = useFieldId(id);
+  return (
+    <select
+      ref={ref}
+      id={field.id}
+      aria-describedby={ariaDescribedBy ?? field.describedBy}
+      aria-invalid={ariaInvalid ?? field.invalid}
+      className={cn(SELECT_STYLES, className)}
+      {...props}
+    />
+  );
+}
+
+export function Textarea({
+  id,
+  className = '',
+  ref,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<HTMLTextAreaElement> }) {
   const field = useFieldId(id);
   return (
     <textarea
@@ -179,7 +175,7 @@ export const Textarea = forwardRef<
       {...props}
     />
   );
-});
+}
 
 export type FieldContentProps = HTMLAttributes<HTMLDivElement>;
 

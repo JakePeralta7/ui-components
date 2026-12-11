@@ -83,6 +83,25 @@ describe('form control affordances', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('forwards ref as a prop on Button, Input and Switch (React 19)', () => {
+    const buttonRef = createRef<HTMLButtonElement>();
+    const inputRef = createRef<HTMLInputElement>();
+    const switchRef = createRef<HTMLButtonElement>();
+    render(
+      <>
+        <Button ref={buttonRef}>Save</Button>
+        <Field id="name" label="Name">
+          <Input ref={inputRef} />
+        </Field>
+        <Switch ref={switchRef} aria-label="Notifications" />
+      </>,
+    );
+
+    expect(buttonRef.current).toBe(screen.getByRole('button', { name: 'Save' }));
+    expect(inputRef.current).toBe(screen.getByLabelText('Name'));
+    expect(switchRef.current).toBe(screen.getByRole('switch'));
+  });
+
   it('marks the file input invalid when an error is shown', () => {
     const { container } = render(
       <FileDropZone onFiles={() => {}} title="Upload" error="Unsupported file" />,
