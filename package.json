@@ -85,6 +85,7 @@
     ".": "./src/index.ts",
     "./adapters/*": "./src/adapters/*",
     "./flow": "./src/flow/index.ts",
+    "./flow/model": "./src/flow/model.ts",
     "./router": "./src/router.tsx",
     "./styles/*": "./src/styles/*",
     "./theme-init": "./src/theme-init.ts"

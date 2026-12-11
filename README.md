@@ -110,7 +110,7 @@ export function UiRouterBridge({ children }: { children: React.ReactNode }) {
 
 `AppLayout` accepts `resetScrollOnNavigate?: boolean` (**default `true`**) and resets the `<main>` scroll container when the resolved pathname changes. The `<main>` uses the shared `.scrollbar-thin` styling. Set the prop to `false` only for screens that intentionally preserve scroll position across route changes.
 
-Import `ReactRouterUiProvider` from `@ui/adapters/react-router` and the optional Toaster from `@ui/adapters/sonner` to avoid pulling optional peers into apps that do not use them. `@ui/adapters` re-exports both adapters for convenience; importing that barrel does load both peer modules.
+Import `ReactRouterUiProvider` from `@ui/adapters/react-router` and the optional Toaster from `@ui/adapters/sonner` to avoid pulling optional peers into apps that do not use them. There is intentionally no `@ui/adapters` barrel: importing one would pull both optional peers into every app.
 
 ## Theme and toasts
 
@@ -196,6 +196,8 @@ import { FlowCanvas, autoLayout, sanitizeLayout } from '@ui/flow';
 import '@xyflow/react/dist/style.css';
 import '@ui/flow/flow.css';
 ```
+
+`@ui/flow/model` exports only the pure layout/model helpers (no `@xyflow/react` import) for apps that need the model without the canvas.
 
 `FlowCanvas` is domain-agnostic: pass generic nodes/edges/layout and callbacks; keep app-specific data loading, persistence, and domain mapping in the consuming app.
 
