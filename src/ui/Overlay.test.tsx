@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Modal } from './Modal';
+import { Overlay } from './Overlay';
 import { Slideover } from './Slideover';
 import { OVERLAY_MAX_HEIGHT_CLASS, overlayPanelClass } from './overlayStyles';
 
@@ -27,6 +29,31 @@ describe('shared overlays', () => {
     );
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Payload')).toBeInTheDocument();
+  });
+
+  it('returns focus to the opener when the overlay closes', async () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open overlay
+          </button>
+          <Overlay isOpen={open} onClose={() => setOpen(false)} title="Focus return">
+            <p>Body</p>
+          </Overlay>
+        </>
+      );
+    }
+
+    render(<Harness />);
+    const opener = screen.getByRole('button', { name: 'Open overlay' });
+    opener.focus();
+    fireEvent.click(opener);
+
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(() => expect(opener).toHaveFocus());
   });
 
   it('sizes and caps centered panels to the viewport without constraining slideovers', () => {

@@ -1,10 +1,12 @@
 /**
  * Shared Radix-backed overlay shell used by Modal, Slideover and legacy callers.
- * Provides focus trap, Escape handling, scroll lock and focus restore for free.
+ * Provides focus trap, Escape handling and scroll lock from Radix; opener
+ * focus restore is captured manually (Radix only restores to a Trigger, and
+ * controlled overlays have none) — mirroring Dialog.
  */
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Button } from './Button';
 import {
   OVERLAY_BACKDROP_CLASS,
@@ -48,6 +50,8 @@ export function Overlay({
   hideClose = false,
   zIndex = 50,
 }: OverlayProps) {
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+
   return (
     <DialogPrimitive.Root
       open={isOpen}
@@ -58,6 +62,18 @@ export function Overlay({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={OVERLAY_BACKDROP_CLASS} style={{ zIndex }} />
         <DialogPrimitive.Content
+          onOpenAutoFocus={() => {
+            restoreFocusRef.current = document.activeElement as HTMLElement | null;
+          }}
+          onCloseAutoFocus={(event) => {
+            const opener = restoreFocusRef.current;
+            restoreFocusRef.current = null;
+            // Radix has no Trigger here, so restore the opener ourselves.
+            if (opener?.isConnected) {
+              event.preventDefault();
+              opener.focus();
+            }
+          }}
           className={panelClassName ?? overlayPanelClass(placement, size)}
           style={{ zIndex: zIndex + 1 }}
         >
