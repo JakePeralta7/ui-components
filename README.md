@@ -11,7 +11,7 @@ The shared system is identical across apps: **16px roomy typography**, the same 
 - `react-router-dom` is an **optional** peer: only needed if you use the react-router adapter.
 - `sonner` is an **optional** peer: only needed for `@ui/adapters/sonner`.
 - Tailwind CSS v4 with `@tailwindcss/vite` and `tw-animate-css`.
-- Node 20+ for Storybook and the guardrail scripts.
+- Node `^20.19.0 || >=22.12.0` for Storybook and the guardrail scripts (Vite 8 engine floor).
 
 ## Consuming from another project
 
@@ -28,9 +28,8 @@ Point an alias at the barrel export:
 // vite.config.ts
 resolve: { alias: { '@ui': path.resolve(__dirname, './web/ui-components/src') } }
 
-// tsconfig.json
-"paths": { "@ui/*": ["./ui-components/src/*"] },
-"baseUrl": "."
+// tsconfig.json — "paths" entries are relative to the tsconfig location; no baseUrl needed
+"paths": { "@ui/*": ["./ui-components/src/*"] }
 ```
 
 Import the shared styles in the app's global stylesheet. These **four imports are the contract** and must stay in this order; `@source` lets Tailwind see utilities used inside the submodule:
@@ -115,9 +114,10 @@ Import `ReactRouterUiProvider` from `@ui/adapters/react-router` and the optional
 
 ## Theme and toasts
 
-Add this pre-paint script in `index.html` **before** stylesheets/app JS so the correct theme is applied without a flash:
+Add this pre-paint script in `index.html` **before** stylesheets/app JS so the correct theme is applied without a flash. The `color-scheme` meta (also before any CSS) stops the browser chrome/scrollbars flashing the wrong scheme:
 
 ```html
+<meta name="color-scheme" content="light dark">
 <script>
   (function () {
     try {
