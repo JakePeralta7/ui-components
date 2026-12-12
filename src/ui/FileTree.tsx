@@ -121,30 +121,44 @@ export function FileTree({
     if (node.file) {
       const file = node.file;
       return (
-        <div key={node.path} className="flex items-center gap-1">
-          <button
-            type="button"
-            role="treeitem"
-            data-path={file.path}
-            aria-selected={selectedPath === file.path}
-            onClick={() => onSelect?.(file)}
-            className={cn(
-              'focus-ring flex min-w-0 flex-1 items-center gap-2 rounded-sm px-1.5 py-1 text-start text-small transition-colors duration-fast hover:bg-bg-muted',
-              selectedPath === file.path && 'bg-bg-muted text-fg',
-            )}
-          >
+        // The row itself is the treeitem so the remove button can stay inside
+        // it; a sibling button would otherwise become an unallowed child of
+        // the tree (axe aria-required-children) after the div rewrite.
+        <div
+          key={node.path}
+          role="treeitem"
+          data-path={file.path}
+          aria-selected={selectedPath === file.path}
+          tabIndex={0}
+          onClick={() => onSelect?.(file)}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onSelect?.(file);
+            }
+          }}
+          className={cn(
+            'focus-ring flex min-w-0 items-center gap-1 rounded-sm transition-colors duration-fast hover:bg-bg-muted',
+            selectedPath === file.path && 'bg-bg-muted text-fg',
+          )}
+        >
+          <span className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1 text-small">
             <span className="truncate">{node.name}</span>
             {file.size !== undefined ? (
               <span className="ms-auto shrink-0 text-caption text-fg-faint">
                 {formatFileSize(file.size)}
               </span>
             ) : null}
-          </button>
+          </span>
           {onRemove ? (
             <button
               type="button"
               aria-label={`Remove ${file.path}`}
-              onClick={() => onRemove(file)}
+              onClick={(event) => {
+                event.stopPropagation();
+                onRemove(file);
+              }}
               className="focus-ring rounded-sm p-1 text-fg-subtle transition-colors duration-fast hover:bg-danger-500/10 hover:text-danger-500"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -156,7 +170,7 @@ export function FileTree({
 
     const open = expanded.has(node.path);
     return (
-      <div key={node.path}>
+      <div key={node.path} role="none">
         <button
           type="button"
           role="treeitem"

@@ -146,8 +146,10 @@ describe('CommandPalette', () => {
     expect(reopenedInput).toHaveValue('');
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(items.length);
-    expect(reopenedInput).toHaveAttribute('aria-activedescendant', options[0]?.id);
-    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    const first = options[0];
+    if (!first) throw new Error('expected at least one option');
+    expect(reopenedInput).toHaveAttribute('aria-activedescendant', first.id);
+    expect(first).toHaveAttribute('aria-selected', 'true');
   });
 
   it('restores focus to the element that opened the palette', async () => {

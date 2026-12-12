@@ -31,10 +31,10 @@ describe('UpdateTimestamp', () => {
     expect(screen.getByText(/Last updated:/)).toHaveAttribute('title', date.toLocaleString());
   });
 
-  it('renders an invalid date without throwing', () => {
-    render(<UpdateTimestamp lastUpdated={new Date('not-a-date')} />);
-    const timestamp = screen.getByText(/Last updated:/);
-    expect(timestamp).toBeInTheDocument();
-    expect(timestamp).toHaveAttribute('title', 'Invalid Date');
+  it('renders the empty placeholder for an invalid date', () => {
+    render(<UpdateTimestamp lastUpdated={new Date('not-a-date')} className="text-xs" />);
+    expect(screen.getByText('Not updated yet')).toHaveClass('text-xs');
+    expect(screen.queryByText(/Last updated:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
   });
 });

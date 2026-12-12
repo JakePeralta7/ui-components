@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Database, House } from 'lucide-react';
-import { afterEach, describe, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type RouterAdapter, UiRouterProvider } from '../router';
 import { expectNoSeriousAxeViolations } from '../test/axe';
 import { Breadcrumbs } from './Breadcrumbs';
@@ -9,6 +9,7 @@ import { CommandPalette } from './CommandPalette';
 import { CopyButton } from './CopyButton';
 import { Dialog } from './Dialog';
 import { ErrorBoundary } from './ErrorBoundary';
+import { FileTree } from './FileTree';
 import { FormFooter, FormSection, RemoveButton } from './Form';
 import { Field, Input } from './FormField';
 import { LoadingSpinner } from './LoadingSpinner';
@@ -136,6 +137,37 @@ describe('axe (story parity)', () => {
       </ErrorBoundary>,
     );
     screen.getByRole('heading', { name: "Couldn't load this page" });
+    await expectNoSeriousAxeViolations(document.body);
+  });
+
+  it('finds none in FileTree and keeps tree ownership after the div rewrite', async () => {
+    render(
+      <FileTree
+        files={[
+          { path: 'SKILL.md', size: 120 },
+          { path: 'references/checklist.md', size: 2400 },
+          { path: 'references/deep/note.md', size: 10 },
+        ]}
+        selectedPath="references/checklist.md"
+        onRemove={() => {}}
+      />,
+    );
+
+    const tree = screen.getByRole('tree', { name: 'Files' });
+    const directory = screen.getByRole('treeitem', { name: /references/ });
+    expect(tree).toContainElement(directory);
+
+    // The group must stay the treeitem's own container (sibling in its wrapper)
+    // so expanding a directory owns its child treeitems instead of flattening
+    // them into the root tree.
+    const group = directory.nextElementSibling;
+    expect(group).toHaveAttribute('role', 'group');
+    expect(screen.getByRole('treeitem', { name: /checklist.md/ }).parentElement).toBe(group);
+    const nestedDirectory = screen.getByRole('treeitem', { name: /deep/ });
+    const nestedGroup = nestedDirectory.nextElementSibling;
+    expect(nestedGroup).toHaveAttribute('role', 'group');
+    expect(screen.getByRole('treeitem', { name: /note.md/ }).parentElement).toBe(nestedGroup);
+
     await expectNoSeriousAxeViolations(document.body);
   });
 

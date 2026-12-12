@@ -20,7 +20,9 @@ function customProperties(css: string): string[] {
 }
 
 function varReferences(css: string): string[] {
-  return [...stripComments(css).matchAll(/var\((--[a-z0-9-]+)\)/gi)].map((match) => match[1] ?? '');
+  return [...stripComments(css).matchAll(/var\(\s*(--[a-z0-9-]+)/gi)].map(
+    (match) => match[1] ?? '',
+  );
 }
 
 const definedTokens = new Set(customProperties(tokensCss));
