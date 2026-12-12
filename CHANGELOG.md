@@ -74,9 +74,23 @@ exports/packaging, type strictness and test coverage.
   rules promoted from `warn` to `error` (including `noExplicitAny`,
   `noNonNullAssertion`, `useExhaustiveDependencies` and
   `noUnusedVariables`), and CSS linting enabled.
-- `undici` pin consolidated into `pnpm.overrides` in `pnpm-workspace.yaml`
-  (pnpm 11 ignores `package.json#pnpm`), `engines.node`
+- `undici` pin moved from a root-level npm-style `"overrides"` field in
+  `package.json` into `pnpm-workspace.yaml` (`overrides.undici`), `engines.node`
   (`^20.19.0 || >=22.12.0`) declared, and CI pinned to Node 24.
+- FileTree markup: the ARIA tree is a `div[role="tree"]` with `div`
+  wrappers/`div[role="group"]` child containers instead of
+  `ul[role="tree"]`/`li[role="none"]`/`ul[role="group"]`; file rows are
+  `div[role="treeitem"]` rows that contain the row text and the optional
+  remove button. The `tree`/`treeitem`/`group` roles and ownership are
+  unchanged.
+- ScrollRow: the scroller is a `<section aria-label>` (implicit `region`)
+  instead of `div[role="region"]`; the accessible region query is unchanged.
+- FlowCanvas: an edge label is `div.flow-edge-label > button.flow-edge-label-button`
+  instead of a single `span.flow-edge-label[tabindex]`; the `:focus-visible`
+  style now keys on `.flow-edge-label-button`.
+- Combobox: the trigger overlay no longer contains the visible value or the
+  chip list; chips (and their remove buttons) are siblings of the overlay so
+  they are not nested interactive descendants.
 - TypeScript strictness: `noUncheckedIndexedAccess` and
   `exactOptionalPropertyTypes` enabled, with the resulting source fixes.
 - README: overlay/dialog decision matrix (Dialog vs Modal vs Slideover vs
@@ -117,9 +131,26 @@ exports/packaging, type strictness and test coverage.
   `role="combobox"` on the closed trigger — the trigger is
   `role="button"`; the input carries `role="combobox"` while open.
   (Known impact: Dossier `MappingPage.test`, `SubjectQueue.test`.)
+- Combobox markup: the visible value/chips are no longer inside the trigger
+  overlay. Replace selector- or `within(trigger)`-based queries for the value
+  text and chip buttons with a query from the combobox root (`Remove <label>`
+  buttons are siblings of the trigger, not descendants).
+- FileTree selectors: replace `ul[role="tree"]`, `li[role="none"]` and
+  `ul[role="group"]` tag selectors with the role attributes (`[role="tree"]`,
+  `[role="treeitem"]`, `[role="group"]`) or `getByRole`; the roles and
+  parent/child ownership did not change, only the elements (`div`).
+- ScrollRow selectors: replace `div[role="region"]` with `section[aria-label]`
+  or a `role="region"` query; the accessible name and behaviour are unchanged.
+- FlowCanvas selectors/CSS: replace `span.flow-edge-label[tabindex]` with
+  `.flow-edge-label-button` (a `button` inside `div.flow-edge-label`) and move
+  any `:focus-visible` rule from `.flow-edge-label` to
+  `.flow-edge-label-button`.
 - Meter queries: `progressbar` → `meter`.
 - Tabs: horizontal tablists ignore ArrowUp/ArrowDown (APG).
 - Ensure `lucide-react` `^1.77.0`+, `tailwindcss` `^4.3.5`,
   `tw-animate-css` `^1.4.0`, `tailwind-merge` `^3.0.0` and
   `@radix-ui/react-popover` `^1.1.0` in host apps (now declared peers).
 - Replace any `adapters` barrel imports with the specific adapter file.
+
+[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/JakePeralta7/ui-components/compare/v0.1.0...v0.2.0
