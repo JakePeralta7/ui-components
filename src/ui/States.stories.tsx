@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState, type CSSProperties } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { Alert } from './Alert';
 import { Badge } from './Badge';
 import { Button } from './Button';
@@ -82,7 +82,11 @@ export const ToneMatrix: Story = {
 export const SectionChrome: Story = {
   render: () => (
     <Card padding="md" className="w-160">
-      <PageHeader title="Section" description="Uses the section title scale" actions={<Button size="sm">Action</Button>} />
+      <PageHeader
+        title="Section"
+        description="Uses the section title scale"
+        actions={<Button size="sm">Action</Button>}
+      />
       <p className="mt-4 text-body text-fg-muted">Cards use the 16/24/32px spacing scale.</p>
       <div className="group mt-4 flex items-center gap-2">
         <code className="text-small text-fg">abc123</code>

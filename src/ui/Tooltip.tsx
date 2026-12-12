@@ -46,12 +46,7 @@ const arrowStyles: Record<Position, string> = {
  * Hover/focus tooltip. The trigger is described by the tooltip only while it is
  * open, and it closes on Escape or blur.
  */
-export function Tooltip({
-  content,
-  children,
-  position = 'top',
-  delay = 200,
-}: TooltipProps) {
+export function Tooltip({ content, children, position = 'top', delay = 200 }: TooltipProps) {
   const [visible, setVisible] = useState(false);
   const [coords, setCoords] = useState<Coordinates>({ top: 0, left: 0 });
   const triggerRef = useRef<HTMLSpanElement>(null);
@@ -145,9 +140,7 @@ export function Tooltip({
     const existing = child.props['aria-describedby'];
     trigger = cloneElement(child, {
       'aria-describedby': visible
-        ? [typeof existing === 'string' ? existing : null, tooltipId]
-            .filter(Boolean)
-            .join(' ')
+        ? [typeof existing === 'string' ? existing : null, tooltipId].filter(Boolean).join(' ')
         : existing,
     });
   }

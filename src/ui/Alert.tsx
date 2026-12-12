@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { normalizeTone, toneSurfaceStyles, type SemanticTone } from './toneStyles';
+import { normalizeTone, type SemanticTone, toneSurfaceStyles } from './toneStyles';
 
 export type AlertVariant = SemanticTone | 'error' | 'warn';
 
@@ -13,7 +13,13 @@ export interface AlertProps {
 }
 
 /** Shared tone surface; `error` remains as the historical danger alias. */
-export function Alert({ variant = 'error', children, className = '', role, flush = false }: AlertProps) {
+export function Alert({
+  variant = 'error',
+  children,
+  className = '',
+  role,
+  flush = false,
+}: AlertProps) {
   const resolved = normalizeTone(variant);
   return (
     <div

@@ -55,8 +55,7 @@ function systemPrefersDark(): boolean {
 }
 
 function resolve(theme: ThemePreference, systemDark: boolean): ThemeSnapshot {
-  const resolvedTheme: ResolvedTheme =
-    theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
+  const resolvedTheme: ResolvedTheme = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
   return { theme, resolvedTheme, isDark: resolvedTheme === 'dark' };
 }
 

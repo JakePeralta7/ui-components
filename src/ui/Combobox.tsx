@@ -1,13 +1,13 @@
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import {
+  type KeyboardEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent,
-  type ReactNode,
 } from 'react';
 import { cn } from '../lib/cn';
 
@@ -255,9 +255,7 @@ export function Combobox(props: ComboboxProps) {
         onClick={() => !disabled && setOpen((value) => !value)}
         className={cn(
           'focus-ring flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-border bg-bg-surface px-3 py-1.5 text-start text-fg',
-          disabled
-            ? 'cursor-not-allowed opacity-50'
-            : 'cursor-pointer hover:bg-bg-muted',
+          disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-bg-muted',
         )}
       >
         <span className="flex min-w-0 flex-wrap items-center gap-1">
@@ -289,7 +287,10 @@ export function Combobox(props: ComboboxProps) {
           )}
         </span>
         <ChevronDown
-          className={cn('h-4 w-4 shrink-0 text-fg-muted transition-transform duration-fast', open && 'rotate-180')}
+          className={cn(
+            'h-4 w-4 shrink-0 text-fg-muted transition-transform duration-fast',
+            open && 'rotate-180',
+          )}
           aria-hidden
         />
       </div>
@@ -303,7 +304,10 @@ export function Combobox(props: ComboboxProps) {
           </span>
           {searchable ? (
             <div className="relative flex items-center gap-2 border-b border-border px-3 py-2">
-              <Search className="pointer-events-none absolute left-3 h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
+              <Search
+                className="pointer-events-none absolute left-3 h-4 w-4 shrink-0 text-fg-muted"
+                aria-hidden
+              />
               <input
                 ref={inputRef}
                 value={query}

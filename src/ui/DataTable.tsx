@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, Filter, X } from 'lucide-react';
-import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, type ReactNode, useCallback, useMemo, useState } from 'react';
 import { ErrorState } from './ErrorState';
 
 export interface Column<T> {
@@ -322,8 +322,12 @@ export function DataTable<T>({
               ))
             ) : processed.length === 0 ? (
               <tr>
-                <td colSpan={normalizedColumns.length} className="px-4 py-8 text-center text-fg-muted">
-                  {emptyState ?? (hasActiveFilters ? 'No results match your filters' : emptyMessage)}
+                <td
+                  colSpan={normalizedColumns.length}
+                  className="px-4 py-8 text-center text-fg-muted"
+                >
+                  {emptyState ??
+                    (hasActiveFilters ? 'No results match your filters' : emptyMessage)}
                 </td>
               </tr>
             ) : (
@@ -407,7 +411,9 @@ export function DataTable<T>({
           >
             Previous
           </button>
-          <span>Page {page} of {pageCount}</span>
+          <span>
+            Page {page} of {pageCount}
+          </span>
           <button
             type="button"
             onClick={() => setPage((current) => Math.min(pageCount, current + 1))}

@@ -15,6 +15,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+// biome-ignore lint/suspicious/noShadowRestrictedNames: Storybook story name shadows the global in this module only; no global Error use here
 export const Error: Story = {};
 export const Success: Story = {
   args: { variant: 'success', children: 'Destination saved successfully.' },

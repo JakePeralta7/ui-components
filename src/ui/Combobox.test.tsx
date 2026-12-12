@@ -176,7 +176,10 @@ describe('Combobox', () => {
     expect(input).toHaveAttribute('role', 'combobox');
     expect(input).toHaveAttribute('aria-haspopup', 'listbox');
     expect(input).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: 'Targets' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Targets' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     expect(input).toHaveAttribute('aria-controls', listbox.id);
     expect(input).toHaveAttribute('aria-autocomplete', 'list');
 

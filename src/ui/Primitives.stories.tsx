@@ -43,7 +43,9 @@ export const TooltipStory: Story = {
   args: {},
   render: () => (
     <Tooltip content="Copies the full event payload">
-      <button className="rounded bg-bg-muted px-3 py-2 text-sm text-fg">Hover me</button>
+      <button type="button" className="rounded bg-bg-muted px-3 py-2 text-sm text-fg">
+        Hover me
+      </button>
     </Tooltip>
   ),
 };

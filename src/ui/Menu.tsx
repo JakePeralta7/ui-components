@@ -13,7 +13,12 @@ export interface MenuContentProps
 }
 
 /** Radix-backed menu content: roving focus, typeahead, Escape and restore. */
-export function MenuContent({ className, sideOffset = 4, align = 'end', ...props }: MenuContentProps) {
+export function MenuContent({
+  className,
+  sideOffset = 4,
+  align = 'end',
+  ...props
+}: MenuContentProps) {
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content

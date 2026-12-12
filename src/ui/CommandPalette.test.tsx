@@ -53,7 +53,9 @@ describe('CommandPalette', () => {
   it('tracks the highlighted command with aria-activedescendant', () => {
     const onNavigate = vi.fn();
     const onOpenChange = vi.fn();
-    render(<CommandPalette open onOpenChange={onOpenChange} items={items} onNavigate={onNavigate} />);
+    render(
+      <CommandPalette open onOpenChange={onOpenChange} items={items} onNavigate={onNavigate} />,
+    );
 
     const input = screen.getByRole('combobox', { name: 'Search commands' });
     const listbox = screen.getByRole('listbox', { name: 'Commands' });

@@ -84,9 +84,7 @@ describe('ErrorState', () => {
   it('renders both the title and the formatted message', () => {
     render(<ErrorState error={{ status: 404 }} title="Load failed" />);
     expect(screen.getByText('Load failed')).toBeInTheDocument();
-    expect(
-      screen.getByText('That item no longer exists. Refresh the page.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('That item no longer exists. Refresh the page.')).toBeInTheDocument();
   });
 
   it('renders detail from a custom formatter in Technical details', () => {
@@ -106,10 +104,7 @@ describe('ErrorState', () => {
 
   it('falls back to the default formatter for an invalid formatter result', () => {
     render(
-      <ErrorState
-        error={{ status: 401 }}
-        formatError={() => undefined as unknown as string}
-      />,
+      <ErrorState error={{ status: 401 }} formatError={() => undefined as unknown as string} />,
     );
     expect(screen.getByText(/session has expired/i)).toBeInTheDocument();
   });
@@ -129,9 +124,7 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     );
 
-    expect(
-      screen.getByRole('heading', { name: /couldn't load this page/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /couldn't load this page/i })).toBeInTheDocument();
     expect(screen.getByText(/could not finish loading/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
     expect(screen.queryByText(/raw secret/i)).not.toBeInTheDocument();

@@ -1,5 +1,5 @@
 import { cn } from '../lib/cn';
-import { normalizeTone, toneSurfaceStyles, type SemanticTone } from './toneStyles';
+import { normalizeTone, type SemanticTone, toneSurfaceStyles } from './toneStyles';
 
 export type StampRotate = 'none' | 'left' | 'right';
 export type StampSize = 'sm' | 'md';

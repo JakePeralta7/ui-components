@@ -1,6 +1,14 @@
 import { Slot } from '@radix-ui/react-slot';
 import { LoaderCircle } from 'lucide-react';
-import { cloneElement, isValidElement, type ButtonHTMLAttributes, type MouseEvent, type ReactElement, type ReactNode, type Ref } from 'react';
+import {
+  type ButtonHTMLAttributes,
+  cloneElement,
+  isValidElement,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+} from 'react';
 
 export type ButtonVariant =
   | 'primary'
@@ -50,8 +58,7 @@ const variantStyles: Record<ButtonVariant, string> = {
   'danger-outline':
     'bg-transparent text-danger-700 border border-danger-500/40 hover:bg-danger-500/10 disabled:opacity-50',
   ghost: 'bg-transparent text-fg-muted hover:bg-bg-muted hover:text-fg disabled:opacity-50',
-  outline:
-    'bg-transparent text-fg border border-border hover:bg-bg-muted disabled:opacity-50',
+  outline: 'bg-transparent text-fg border border-border hover:bg-bg-muted disabled:opacity-50',
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
@@ -100,9 +107,8 @@ export function Button({
   if (asChild) {
     const dropsContent = loading || Boolean(startIcon) || Boolean(endIcon) || Boolean(icon);
     // Read NODE_ENV through globalThis so consumers without @types/node still compile.
-    const nodeEnv = (
-      globalThis as { process?: { env?: Record<string, string | undefined> } }
-    ).process?.env?.NODE_ENV;
+    const nodeEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } })
+      .process?.env?.NODE_ENV;
     if (dropsContent && nodeEnv !== 'production') {
       console.warn(
         'Button: asChild renders the child as-is, so loading, icon, startIcon and endIcon are not injected. Compose them inside the child element or drop asChild.',
@@ -144,7 +150,14 @@ export function Button({
   }
 
   return (
-    <button ref={ref} disabled={isDisabled} data-variant={variant} onClick={onClick} className={classes} {...props}>
+    <button
+      ref={ref}
+      disabled={isDisabled}
+      data-variant={variant}
+      onClick={onClick}
+      className={classes}
+      {...props}
+    >
       {startIcon ? <span className="shrink-0">{startIcon}</span> : null}
       {loading ? (
         <LoaderCircle size={size === 'xs' ? 12 : 16} className="animate-spin" />

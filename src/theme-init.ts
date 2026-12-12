@@ -20,7 +20,12 @@ function inlineString(value: string): string {
  */
 export function themeInitScript(options: ThemeInitOptions = {}): string {
   const storageKey = inlineString(options.storageKey ?? DEFAULT_THEME_STORAGE_KEY);
-  const fallback = options.defaultTheme === 'dark' ? 'dark' : options.defaultTheme === 'light' ? 'light' : 'system';
+  const fallback =
+    options.defaultTheme === 'dark'
+      ? 'dark'
+      : options.defaultTheme === 'light'
+        ? 'light'
+        : 'system';
   return `(function(){try{var k=${storageKey};var s=localStorage.getItem(k);var m=(s==='light'||s==='dark'||s==='system')?s:'${fallback}';var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d)}catch(e){document.documentElement.classList.toggle('dark',${fallback === 'dark'})}})();`;
 }
 

@@ -1,13 +1,13 @@
 import {
   createContext,
+  type KeyboardEvent,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useId,
   useRef,
   useState,
-  type KeyboardEvent,
-  type ReactNode,
 } from 'react';
 import { cn } from '../lib/cn';
 
@@ -99,11 +99,7 @@ function arrowTarget(key: string, index: number, count: number, dir: TabsDir): n
   }
 }
 
-function firstEnabled(
-  tabs: { disabled?: boolean }[],
-  start: number,
-  step: 1 | -1,
-): number {
+function firstEnabled(tabs: { disabled?: boolean }[], start: number, step: 1 | -1): number {
   let index = start;
   for (let attempt = 0; attempt < tabs.length; attempt += 1) {
     if (!tabs[index]?.disabled) return index;
@@ -124,8 +120,10 @@ function handleTabKey(
 ) {
   if (tabs.length === 0) return;
   // APG: horizontal tablists use Left/Right, vertical ones Up/Down.
-  if (orientation === 'horizontal' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) return;
-  if (orientation === 'vertical' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return;
+  if (orientation === 'horizontal' && (event.key === 'ArrowUp' || event.key === 'ArrowDown'))
+    return;
+  if (orientation === 'vertical' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'))
+    return;
   const target = arrowTarget(event.key, index, tabs.length, dir);
   if (target === null) return;
   event.preventDefault();

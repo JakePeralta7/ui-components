@@ -35,12 +35,12 @@ resolve: { alias: { '@ui': path.resolve(__dirname, './web/ui-components/src') } 
 Import the shared styles in the app's global stylesheet. These **four imports are the contract** and must stay in this order; `@source` lets Tailwind see utilities used inside the submodule:
 
 ```css
-@import 'tailwindcss';
-@import 'tw-animate-css';
-@import '../ui-components/src/styles/tokens.css';
-@import '../ui-components/src/styles/theme.css';
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../ui-components/src/styles/tokens.css";
+@import "../ui-components/src/styles/theme.css";
 
-@source '../ui-components/src';
+@source "../ui-components/src";
 ```
 
 `tokens.css` defines raw custom properties (HSL channels plus explicit px/rem scales); `theme.css` maps them with `@theme inline`, defines `text-page-title`/`text-section-title`/`text-body`/`text-small`/`text-caption`, `focus-ring`, `scrollbar-thin`, `skip-link`, semantic z-index helpers, selection and reduced-motion rules. The base `html` font size is 16px and `body` uses the shared `--font-sans` system stack.
@@ -88,7 +88,11 @@ import { createLink, useLocation, useNavigate } from '@tanstack/react-router';
 import { UiRouterProvider, type RouterAdapter, type RouterLinkComponent } from '@ui';
 
 const TanStackLink = createLink(function Link({ to, children, ...rest }) {
-  return <a href={to} {...rest}>{children}</a>;
+  return (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  );
 });
 
 export function UiRouterBridge({ children }: { children: React.ReactNode }) {
@@ -147,7 +151,11 @@ import { Toaster } from '@ui/adapters/sonner';
 
 function ThemeButton() {
   const { isDark, toggleTheme } = useTheme();
-  return <Button variant="secondary" onClick={toggleTheme}>{isDark ? 'Light' : 'Dark'}</Button>;
+  return (
+    <Button variant="secondary" onClick={toggleTheme}>
+      {isDark ? 'Light' : 'Dark'}
+    </Button>
+  );
 }
 ```
 

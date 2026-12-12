@@ -91,9 +91,7 @@ describe('FileDropZone', () => {
   it('does not fire callbacks for drops while disabled', () => {
     const onFiles = vi.fn();
     const onReject = vi.fn();
-    render(
-      <FileDropZone onFiles={onFiles} onReject={onReject} disabled title="Disabled upload" />,
-    );
+    render(<FileDropZone onFiles={onFiles} onReject={onReject} disabled title="Disabled upload" />);
     const zone = screen.getByText('Disabled upload').closest('label')!;
     const file = new File(['hello'], 'hello.md', { type: 'text/markdown' });
 

@@ -1,13 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import {
-  Children,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react';
+import { Children, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { cn } from '../lib/cn';
 import { Button } from './Button';
 
@@ -87,8 +79,7 @@ export function ScrollRow({
     const atStart = position <= tolerance;
     const atEnd = maxScroll - position <= tolerance;
     const rtl =
-      typeof window !== 'undefined' &&
-      window.getComputedStyle(element).direction === 'rtl';
+      typeof window !== 'undefined' && window.getComputedStyle(element).direction === 'rtl';
 
     // Keep the control sides physical: "back" always scrolls left.
     const next: RailMetrics = {

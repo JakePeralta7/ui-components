@@ -43,5 +43,11 @@ export const WithoutControls: Story = {
 };
 
 export const RightToLeft: Story = {
-  decorators: [(Story) => <div dir="rtl" className="w-80">{Story()}</div>],
+  decorators: [
+    (Story) => (
+      <div dir="rtl" className="w-80">
+        {Story()}
+      </div>
+    ),
+  ],
 };

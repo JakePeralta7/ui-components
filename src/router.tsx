@@ -1,10 +1,10 @@
 import {
-  createContext,
-  useContext,
-  useMemo,
   type AnchorHTMLAttributes,
   type ComponentType,
+  createContext,
   type ReactNode,
+  useContext,
+  useMemo,
 } from 'react';
 
 /** Props a router link must accept for it to be usable by shared components. */
@@ -58,9 +58,11 @@ type ImportMetaWithEnv = ImportMeta & { env?: { DEV?: boolean; MODE?: string } }
 function isDev(): boolean {
   const env = (import.meta as ImportMetaWithEnv).env;
   if (env && typeof env.DEV === 'boolean') return env.DEV;
-  const processEnv = (globalThis as {
-    process?: { env?: { NODE_ENV?: string } };
-  }).process?.env;
+  const processEnv = (
+    globalThis as {
+      process?: { env?: { NODE_ENV?: string } };
+    }
+  ).process?.env;
   return Boolean(processEnv) && processEnv?.NODE_ENV !== 'production';
 }
 
@@ -96,7 +98,9 @@ export function UiRouterProvider({ adapter, pathname, children }: UiRouterProvid
   const resolvedAdapter = adapter ?? plainRouterAdapter;
   // Always call a legacy adapter hook from the provider, never from a callback
   // or conditionally in a component. It must be a plain closure in new adapters.
-  const adapterPathname = resolvedAdapter.usePathname?.() ?? plainRouterAdapter.usePathname?.() ?? '/';
+  const adapterPathname =
+    // biome-ignore lint/correctness/useHookAtTopLevel: legacy adapters may expose usePathname as a hook; the provider selects exactly one adapter per mount (see above)
+    resolvedAdapter.usePathname?.() ?? plainRouterAdapter.usePathname?.() ?? '/';
   const value = useMemo<UiRouterContextValue>(
     () => ({
       adapter: resolvedAdapter,

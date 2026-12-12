@@ -1,8 +1,8 @@
-@import 'tailwindcss';
-@import 'tw-animate-css';
-@import '../src/styles/tokens.css';
-@import '../src/styles/theme.css';
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../src/styles/tokens.css";
+@import "../src/styles/theme.css";
 
 /* Components and stories live in src/; register them explicitly because the
    Storybook config directory is the CSS entry point. */
-@source '../src';
+@source "../src";

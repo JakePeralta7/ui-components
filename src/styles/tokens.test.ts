@@ -46,7 +46,9 @@ function contrast(foreground: Rgb, background: Rgb): number {
 }
 
 function blend(foreground: Rgb, background: Rgb, alpha: number): Rgb {
-  return foreground.map((channel, index) => channel * alpha + background[index] * (1 - alpha)) as Rgb;
+  return foreground.map(
+    (channel, index) => channel * alpha + background[index] * (1 - alpha),
+  ) as Rgb;
 }
 
 describe('shared token mapping', () => {
@@ -133,33 +135,63 @@ describe('shared token mapping', () => {
       expect(contrast(faint, background)).toBeGreaterThanOrEqual(4.5);
     }
 
-    const successTint = blend(hslToRgb(hslChannels(lightTokens, '--success-500')), lightSurface, 0.1);
+    const successTint = blend(
+      hslToRgb(hslChannels(lightTokens, '--success-500')),
+      lightSurface,
+      0.1,
+    );
     const dangerTint = blend(hslToRgb(hslChannels(lightTokens, '--danger-500')), lightSurface, 0.1);
-    expect(contrast(hslToRgb(hslChannels(lightTokens, '--success-700')), successTint)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(hslToRgb(hslChannels(lightTokens, '--danger-700')), dangerTint)).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(hslToRgb(hslChannels(lightTokens, '--success-700')), successTint),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(hslToRgb(hslChannels(lightTokens, '--danger-700')), dangerTint),
+    ).toBeGreaterThanOrEqual(4.5);
 
     const darkSurface = hslToRgb(hslChannels(darkTokens, '--bg-surface'));
     const darkFaint = hslToRgb(hslChannels(darkTokens, '--fg-faint'));
     expect(contrast(darkFaint, darkSurface)).toBeGreaterThanOrEqual(4.5);
 
-    const darkSuccessTint = blend(hslToRgb(hslChannels(darkTokens, '--success-500')), darkSurface, 0.1);
-    const darkDangerTint = blend(hslToRgb(hslChannels(darkTokens, '--danger-500')), darkSurface, 0.1);
-    expect(contrast(hslToRgb(hslChannels(darkTokens, '--success-700')), darkSuccessTint)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(hslToRgb(hslChannels(darkTokens, '--danger-700')), darkDangerTint)).toBeGreaterThanOrEqual(4.5);
+    const darkSuccessTint = blend(
+      hslToRgb(hslChannels(darkTokens, '--success-500')),
+      darkSurface,
+      0.1,
+    );
+    const darkDangerTint = blend(
+      hslToRgb(hslChannels(darkTokens, '--danger-500')),
+      darkSurface,
+      0.1,
+    );
+    expect(
+      contrast(hslToRgb(hslChannels(darkTokens, '--success-700')), darkSuccessTint),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(hslToRgb(hslChannels(darkTokens, '--danger-700')), darkDangerTint),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps accent surfaces and focus borders at AA / non-text contrast', () => {
     const lightAccentFg = hslToRgb(hslChannels(lightTokens, '--accent-fg'));
     const darkAccentFg = hslToRgb(hslChannels(darkTokens, '--accent-fg'));
     for (const step of ['--accent-500', '--accent-600']) {
-      expect(contrast(lightAccentFg, hslToRgb(hslChannels(lightTokens, step))), step).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(darkAccentFg, hslToRgb(hslChannels(darkTokens, step))), step).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(lightAccentFg, hslToRgb(hslChannels(lightTokens, step))),
+        step,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(darkAccentFg, hslToRgb(hslChannels(darkTokens, step))),
+        step,
+      ).toBeGreaterThanOrEqual(4.5);
     }
 
     const lightSurface = hslToRgb(hslChannels(lightTokens, '--bg-surface'));
     const darkSurface = hslToRgb(hslChannels(darkTokens, '--bg-surface'));
-    expect(contrast(hslToRgb(hslChannels(lightTokens, '--border-focus')), lightSurface)).toBeGreaterThanOrEqual(3);
-    expect(contrast(hslToRgb(hslChannels(darkTokens, '--border-focus')), darkSurface)).toBeGreaterThanOrEqual(3);
+    expect(
+      contrast(hslToRgb(hslChannels(lightTokens, '--border-focus')), lightSurface),
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      contrast(hslToRgb(hslChannels(darkTokens, '--border-focus')), darkSurface),
+    ).toBeGreaterThanOrEqual(3);
   });
 
   it('keeps rendered active-link, secondary-text and warning-tone pairs at AA contrast', () => {

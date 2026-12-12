@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useUiRouter } from '../router';
 import { cn } from '../lib/cn';
+import { useUiRouter } from '../router';
 
 export interface BreadcrumbItem {
   label: ReactNode;
@@ -23,7 +23,10 @@ export function Breadcrumbs({ items, className = '', label = 'Breadcrumb' }: Bre
   const { Link } = useUiRouter();
 
   return (
-    <nav aria-label={label} className={cn('flex flex-wrap items-center gap-1 text-small', className)}>
+    <nav
+      aria-label={label}
+      className={cn('flex flex-wrap items-center gap-1 text-small', className)}
+    >
       {items.map((item, index) => {
         const content = (
           <>
@@ -42,10 +45,7 @@ export function Breadcrumbs({ items, className = '', label = 'Breadcrumb' }: Bre
                 {content}
               </Link>
             ) : item.href ? (
-              <a
-                href={item.href}
-                className="focus-ring rounded-sm text-fg-muted hover:text-fg"
-              >
+              <a href={item.href} className="focus-ring rounded-sm text-fg-muted hover:text-fg">
                 {content}
               </a>
             ) : (

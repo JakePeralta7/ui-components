@@ -86,11 +86,14 @@ describe('app chrome pathnames', () => {
 
   it('routes sidebar and palette navigation through the same callback', () => {
     const onNavigate = vi.fn();
-    const paletteItems = [
-      { to: '/palette', label: 'Palette target', icon: House },
-    ];
+    const paletteItems = [{ to: '/palette', label: 'Palette target', icon: House }];
     render(
-      <AppLayout items={items} currentPath="/home" onNavigate={onNavigate} paletteItems={paletteItems}>
+      <AppLayout
+        items={items}
+        currentPath="/home"
+        onNavigate={onNavigate}
+        paletteItems={paletteItems}
+      >
         <p>page body</p>
       </AppLayout>,
     );
@@ -190,7 +193,11 @@ describe('app chrome pathnames', () => {
   it('propagates aria-current through ReactRouterUiProvider on real navigation', () => {
     function NavigateProbe() {
       const navigate = useUiNavigate();
-      return <button onClick={() => navigate('/settings')}>go-settings</button>;
+      return (
+        <button type="button" onClick={() => navigate('/settings')}>
+          go-settings
+        </button>
+      );
     }
     render(
       <MemoryRouter initialEntries={['/home']}>
@@ -237,7 +244,12 @@ describe('app chrome pathnames', () => {
 
   it('hides the nav on a path listed in hideNavOn', () => {
     const view = render(
-      <AppLayout items={items} currentPath="/settings" onNavigate={vi.fn()} hideNavOn={['/settings']}>
+      <AppLayout
+        items={items}
+        currentPath="/settings"
+        onNavigate={vi.fn()}
+        hideNavOn={['/settings']}
+      >
         <p>page body</p>
       </AppLayout>,
     );

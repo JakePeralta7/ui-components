@@ -1,5 +1,5 @@
 import { ChevronRight, X } from 'lucide-react';
-import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
 import { cn } from '../lib/cn';
 
 export interface FileTreeFile {

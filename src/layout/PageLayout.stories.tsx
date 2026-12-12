@@ -1,5 +1,5 @@
-import { Plus } from 'lucide-react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Plus } from 'lucide-react';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { Button } from '../ui/Button';
 import { PageLayout } from './PageLayout';
@@ -29,12 +29,7 @@ export const WideTables: Story = { args: { maxWidth: 'xl' } };
 export const WithBreadcrumbs: Story = {
   args: {
     breadcrumbs: (
-      <Breadcrumbs
-        items={[
-          { label: 'Settings', to: '/settings' },
-          { label: 'Sources' },
-        ]}
-      />
+      <Breadcrumbs items={[{ label: 'Settings', to: '/settings' }, { label: 'Sources' }]} />
     ),
   },
 };

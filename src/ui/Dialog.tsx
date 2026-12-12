@@ -1,6 +1,6 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { Button } from './Button';
 import { Card } from './Card';
 import {
@@ -54,7 +54,10 @@ export function Dialog({
           }}
           className={`fixed left-1/2 top-1/2 z-modal flex ${OVERLAY_MAX_HEIGHT_CLASS} w-11/12 flex-col overflow-hidden ${maxWidth} -translate-x-1/2 -translate-y-1/2`}
         >
-          <Card padding="none" className={`flex min-h-0 flex-1 flex-col overflow-hidden shadow-lg ${className}`}>
+          <Card
+            padding="none"
+            className={`flex min-h-0 flex-1 flex-col overflow-hidden shadow-lg ${className}`}
+          >
             <div className={OVERLAY_HEADER_CLASS}>
               <div className="min-w-0">
                 <DialogPrimitive.Title className={OVERLAY_TITLE_CLASS}>

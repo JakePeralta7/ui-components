@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Modal } from './Modal';
 import { Overlay } from './Overlay';
-import { Slideover } from './Slideover';
 import { OVERLAY_MAX_HEIGHT_CLASS, overlayPanelClass } from './overlayStyles';
+import { Slideover } from './Slideover';
 
 describe('shared overlays', () => {
   it('renders a titled modal and reports close requests', () => {

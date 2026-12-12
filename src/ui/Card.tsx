@@ -29,10 +29,7 @@ export function Card({
   ...props
 }: CardProps) {
   return (
-    <div
-      {...props}
-      className={`${variantStyles[variant]} ${paddingStyles[padding]} ${className}`}
-    >
+    <div {...props} className={`${variantStyles[variant]} ${paddingStyles[padding]} ${className}`}>
       {children}
     </div>
   );

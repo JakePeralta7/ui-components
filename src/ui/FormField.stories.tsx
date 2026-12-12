@@ -1,11 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  CheckboxField,
-  CheckboxGroup,
-  FormActions,
-  FormField,
-  SelectField,
-} from './FormField';
+import { CheckboxField, CheckboxGroup, FormActions, FormField, SelectField } from './FormField';
 
 const meta = {
   title: 'UI/Form fields',

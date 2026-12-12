@@ -6,7 +6,7 @@
  */
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { Button } from './Button';
 import {
   OVERLAY_BACKDROP_CLASS,
@@ -15,8 +15,8 @@ import {
   OVERLAY_FOOTER_CLASS,
   OVERLAY_HEADER_CLASS,
   OVERLAY_TITLE_CLASS,
-  overlayPanelClass,
   type OverlaySize,
+  overlayPanelClass,
 } from './overlayStyles';
 
 export interface OverlayProps {
@@ -79,10 +79,8 @@ export function Overlay({
         >
           <div className={OVERLAY_HEADER_CLASS}>
             <div className="min-w-0">
-              <DialogPrimitive.Title className={OVERLAY_TITLE_CLASS}>
-                {title}
-              </DialogPrimitive.Title>
-              {description ?? subtitle ? (
+              <DialogPrimitive.Title className={OVERLAY_TITLE_CLASS}>{title}</DialogPrimitive.Title>
+              {(description ?? subtitle) ? (
                 <DialogPrimitive.Description className={OVERLAY_DESCRIPTION_CLASS}>
                   {description ?? subtitle}
                 </DialogPrimitive.Description>

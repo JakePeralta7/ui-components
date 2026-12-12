@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useUiNavigate, useUiPathname, useUiRouter } from '../router';
 import { CommandPalette, type PaletteItem } from '../ui/CommandPalette';
 import { ErrorBoundary } from '../ui/ErrorBoundary';

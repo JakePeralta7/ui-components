@@ -17,8 +17,8 @@
  *   ui-token-allow: raw-color, arbitrary-color
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const libraryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tokensCss = readFileSync(path.join(libraryRoot, 'src/styles/tokens.css'), 'utf8');

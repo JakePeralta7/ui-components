@@ -1,4 +1,4 @@
-import { TriangleExclamationPoint, Check, Copy } from 'lucide-react';
+import { Check, Copy, TriangleExclamationPoint } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 

@@ -35,9 +35,7 @@ describe('shared states', () => {
     });
     render(<CopyButton value="def456" showLabel />);
     fireEvent.click(screen.getByRole('button', { name: /Copy/ }));
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Copy failed'),
-    );
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copy failed'));
   });
 
   it('falls back to execCommand when the clipboard API is unavailable', async () => {

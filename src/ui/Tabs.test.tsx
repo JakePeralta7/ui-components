@@ -34,7 +34,9 @@ describe('Tabs', () => {
       { id: 'two', label: 'Two' },
       { id: 'three', label: 'Three' },
     ];
-    const { rerender } = render(<Tabs tabs={plain} activeTab="one" onChange={onChange} dir="rtl" />);
+    const { rerender } = render(
+      <Tabs tabs={plain} activeTab="one" onChange={onChange} dir="rtl" />,
+    );
     const first = screen.getByRole('tab', { name: 'One' });
 
     // RTL: Left is "next", Right is "previous".
@@ -119,9 +121,7 @@ describe('Tabs', () => {
     expect(panel).toHaveAttribute('aria-labelledby', details.id);
     expect(details).toHaveAttribute('aria-controls', panel.id);
     expect(panel).toHaveTextContent('Details body');
-    expect(screen.getByText('Summary body').closest('[role="tabpanel"]')).toHaveAttribute(
-      'hidden',
-    );
+    expect(screen.getByText('Summary body').closest('[role="tabpanel"]')).toHaveAttribute('hidden');
 
     // Horizontal compound list: ArrowRight traverses and moves roving focus.
     rerender(

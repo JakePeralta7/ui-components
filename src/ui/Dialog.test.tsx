@@ -7,7 +7,12 @@ import { OVERLAY_MAX_HEIGHT_CLASS } from './overlayStyles';
 describe('Dialog', () => {
   it('caps the panel to the viewport and scrolls only the body', () => {
     render(
-      <Dialog open onOpenChange={vi.fn()} title="Tall dialog" footer={<button type="button">Save</button>}>
+      <Dialog
+        open
+        onOpenChange={vi.fn()}
+        title="Tall dialog"
+        footer={<button type="button">Save</button>}
+      >
         <p>Payload</p>
       </Dialog>,
     );
@@ -89,8 +94,7 @@ describe('Dialog', () => {
     );
 
     const dialog = screen.getByRole('dialog');
-    const describedBy =
-      dialog.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean) ?? [];
+    const describedBy = dialog.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean) ?? [];
     expect(describedBy.length).toBeGreaterThan(0);
     const descriptionText = describedBy
       .map((id) => document.getElementById(id)?.textContent ?? '')

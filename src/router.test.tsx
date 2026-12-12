@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReactRouterUiProvider } from './adapters/react-router';
 import {
   PLAIN_ROUTER_WARNING,
@@ -31,7 +31,9 @@ describe('UI router', () => {
       return (
         <>
           <span data-testid="rr-path">{pathname}</span>
-          <button onClick={() => navigate('/target')}>go</button>
+          <button type="button" onClick={() => navigate('/target')}>
+            go
+          </button>
         </>
       );
     }

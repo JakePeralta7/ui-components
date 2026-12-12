@@ -17,7 +17,9 @@ function ThemeProbe() {
   return (
     <>
       <span data-testid="theme">{`${theme}:${isDark}`}</span>
-      <button onClick={toggleTheme}>toggle</button>
+      <button type="button" onClick={toggleTheme}>
+        toggle
+      </button>
     </>
   );
 }
@@ -112,7 +114,9 @@ describe('useTheme', () => {
       return (
         <>
           <span data-testid={`${id}-theme`}>{`${theme}:${isDark}`}</span>
-          <button onClick={toggleTheme}>{`toggle-${id}`}</button>
+          <button type="button" onClick={toggleTheme}>
+            {`toggle-${id}`}
+          </button>
         </>
       );
     }
@@ -185,7 +189,9 @@ describe('useTheme', () => {
     expect(screen.getByTestId('theme')).toHaveTextContent('light:light:false');
 
     act(() => {
-      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_SYNC_KEY, newValue: 'dark' }));
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: STORAGE_SYNC_KEY, newValue: 'dark' }),
+      );
     });
     expect(screen.getByTestId('theme')).toHaveTextContent('dark:dark:true');
     expect(document.documentElement).toHaveClass('dark');

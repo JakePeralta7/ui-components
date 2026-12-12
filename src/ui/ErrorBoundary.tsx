@@ -1,4 +1,4 @@
-import { TriangleExclamationPoint, RefreshCw } from 'lucide-react';
+import { RefreshCw, TriangleExclamationPoint } from 'lucide-react';
 import React from 'react';
 import { Button } from './Button';
 
@@ -43,7 +43,11 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <p className="text-sm text-fg-muted mb-4">
               This page could not finish loading. Try again or go back.
             </p>
-            <Button variant="primary" onClick={this.handleReset} startIcon={<RefreshCw size={14} />}>
+            <Button
+              variant="primary"
+              onClick={this.handleReset}
+              startIcon={<RefreshCw size={14} />}
+            >
               Try again
             </Button>
           </div>

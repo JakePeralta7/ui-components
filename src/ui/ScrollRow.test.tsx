@@ -17,7 +17,11 @@ function renderRow(props: Partial<Parameters<typeof ScrollRow>[0]> = {}) {
 
 function setLayout(
   element: HTMLElement,
-  { scrollWidth, clientWidth, scrollLeft = 0 }: { scrollWidth: number; clientWidth: number; scrollLeft?: number },
+  {
+    scrollWidth,
+    clientWidth,
+    scrollLeft = 0,
+  }: { scrollWidth: number; clientWidth: number; scrollLeft?: number },
 ) {
   Object.defineProperty(element, 'scrollWidth', { configurable: true, value: scrollWidth });
   Object.defineProperty(element, 'clientWidth', { configurable: true, value: clientWidth });

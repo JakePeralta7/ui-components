@@ -1,5 +1,5 @@
 import { Upload } from 'lucide-react';
-import { useId, useState, type ChangeEvent, type DragEvent, type ReactNode } from 'react';
+import { type ChangeEvent, type DragEvent, type ReactNode, useId, useState } from 'react';
 import { cn } from '../lib/cn';
 
 export interface FileDropZoneProps {

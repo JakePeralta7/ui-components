@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { normalizeTone, toneSurfaceStyles, type SemanticTone } from './toneStyles';
+import { normalizeTone, type SemanticTone, toneSurfaceStyles } from './toneStyles';
 
 export type BadgeVariant = SemanticTone | 'error';
 

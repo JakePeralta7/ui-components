@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { UiRouterProvider, type RouterAdapter, type RouterLinkComponent } from '../router';
+import { type RouterAdapter, type RouterLinkComponent, UiRouterProvider } from '../router';
 
 // react-router's `to` accepts partial paths; shared links use plain strings.
 const ReactRouterLink = Link as RouterLinkComponent;

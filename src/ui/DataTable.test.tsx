@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { DataTable, type Column, type DataTableProps } from './DataTable';
+import { type Column, DataTable, type DataTableProps } from './DataTable';
 
 interface Row {
   id: string;
@@ -137,9 +137,7 @@ describe('DataTable', () => {
     expect(screen.queryByText('Beta')).not.toBeInTheDocument();
     expect(screen.queryByText('Gamma')).not.toBeInTheDocument();
     expect(screen.queryByText('Page 2 of 2')).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('navigation', { name: 'Table pagination' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Table pagination' })).not.toBeInTheDocument();
   });
 
   it('renders every row without a pager when pageSize is Infinity', () => {
@@ -152,9 +150,7 @@ describe('DataTable', () => {
     expect(screen.getAllByRole('row')).toHaveLength(manyRows.length + 1);
     expect(screen.getByText('Item 1')).toBeInTheDocument();
     expect(screen.getByText('Item 60')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('navigation', { name: 'Table pagination' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Table pagination' })).not.toBeInTheDocument();
   });
 
   it('renders skeleton rows without data rows while loading', () => {

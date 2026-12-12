@@ -64,10 +64,7 @@ export function StatCard({
   return (
     <Card variant="bordered" padding="sm" className={className}>
       {to && !loading && error == null ? (
-        <Link
-          to={to}
-          className="focus-ring block rounded-md"
-        >
+        <Link to={to} className="focus-ring block rounded-md">
           {content}
         </Link>
       ) : (

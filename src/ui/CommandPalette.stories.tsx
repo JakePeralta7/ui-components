@@ -1,5 +1,5 @@
-import { Cog, LayoutDashboard, Radio } from 'lucide-react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Cog, LayoutDashboard, Radio } from 'lucide-react';
 import { CommandPalette } from './CommandPalette';
 
 const meta = {

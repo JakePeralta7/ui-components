@@ -1,10 +1,6 @@
 import {
-  createContext,
-  useContext,
-  useId,
-  useMemo,
-  useState,
   type ChangeEvent,
+  createContext,
   type HTMLAttributes,
   type InputHTMLAttributes,
   type LabelHTMLAttributes,
@@ -12,6 +8,10 @@ import {
   type Ref,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
+  useContext,
+  useId,
+  useMemo,
+  useState,
 } from 'react';
 import { cn } from '../lib/cn';
 import { Button } from './Button';
@@ -105,6 +105,7 @@ export function Label({
 }: LabelHTMLAttributes<HTMLLabelElement> & { ref?: Ref<HTMLLabelElement> }) {
   const field = useFieldId(id);
   return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: htmlFor is set from props/useFieldId and children arrive via props spread
     <label
       ref={ref}
       htmlFor={htmlFor ?? field.id}
@@ -353,9 +354,7 @@ export function CheckboxGroup({
   emptyMessage = 'No options available.',
 }: CheckboxGroupProps) {
   function toggle(value: string) {
-    onChange(
-      selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value],
-    );
+    onChange(selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]);
   }
 
   return (

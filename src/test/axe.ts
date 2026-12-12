@@ -16,9 +16,7 @@ export interface BlockingViolation {
 export async function expectNoSeriousAxeViolations(context: Element): Promise<void> {
   const results = await axe.run(context);
   const blocking: BlockingViolation[] = results.violations
-    .filter(
-      (violation) => violation.impact === 'serious' || violation.impact === 'critical',
-    )
+    .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => ({
       id: violation.id,
       impact: violation.impact,

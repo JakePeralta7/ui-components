@@ -53,8 +53,9 @@
   --warning-900: 22 70% 20%;
 
   /* Typography: one shared system stack and a roomy 16px base. */
-  --font-sans-stack: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-    'Segoe UI Symbol', 'Noto Sans';
+  --font-sans-stack:
+    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+    "Noto Sans";
   --font-sans: var(--font-sans-stack);
   --font-size-page-title: 24px;
   --line-height-page-title: 32px;

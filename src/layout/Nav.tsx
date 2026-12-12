@@ -1,29 +1,22 @@
+import { LogOut, type LucideIcon, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import {
-  LogOut,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useState,
   type ComponentType,
   type Dispatch,
+  Fragment,
   type MouseEvent,
   type ReactNode,
   type SetStateAction,
+  useCallback,
+  useEffect,
+  useState,
 } from 'react';
 import {
+  type RouterLinkComponent,
+  type RouterLinkProps,
   useUiNavigate,
   useUiPathname,
   useUiRouter,
   useUiRouterHasProvider,
-  type RouterLinkComponent,
-  type RouterLinkProps,
 } from '../router';
 
 type NavIcon = LucideIcon | ComponentType<{ className?: string; size?: number }>;
@@ -266,6 +259,7 @@ export function Nav({
         <div className="px-2 pb-2">
           {collapsed ? (
             <button
+              type="button"
               onClick={onLogout}
               className="flex w-full items-center justify-center rounded-md p-2 text-fg-subtle transition-colors duration-fast hover:bg-bg-muted"
               title="Sign out"
@@ -290,6 +284,7 @@ export function Nav({
                 {user}
               </span>
               <button
+                type="button"
                 onClick={onLogout}
                 className="rounded p-1 text-fg-subtle transition-colors duration-fast hover:bg-bg-surface hover:text-fg"
                 title="Sign out"
@@ -370,6 +365,7 @@ export function Nav({
   return (
     <>
       <button
+        type="button"
         className="focus-ring fixed left-3 top-3 z-toast rounded-lg bg-bg-surface p-2 text-fg-muted shadow-sm sm:hidden"
         onClick={() => setMobileOpen((open) => !open)}
         aria-label={mobileOpen ? 'Close menu' : 'Open menu'}

@@ -189,7 +189,12 @@
 }
 
 @utility rail-fade-forward {
-  mask-image: linear-gradient(to right, black 0, black calc(100% - var(--space-10)), transparent 100%);
+  mask-image: linear-gradient(
+    to right,
+    black 0,
+    black calc(100% - var(--space-10)),
+    transparent 100%
+  );
 }
 
 @utility rail-fade-both {
@@ -268,7 +273,7 @@ body {
 }
 
 /* Every interactive element gets the same ring, even outside shared primitives. */
-:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: var(--focus-ring-width) solid hsl(var(--focus-ring-color));
   outline-offset: var(--focus-ring-offset);
 }
@@ -277,7 +282,15 @@ body {
    colors; pin the ring and scrollbar affordances to system keywords so they
    stay visible. Redaction/silhouette fallbacks live with their app styles. */
 @media (forced-colors: active) {
-  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible,
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible,
   .focus-ring:focus-visible {
     outline-color: Highlight;
   }

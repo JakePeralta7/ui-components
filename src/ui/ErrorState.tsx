@@ -1,4 +1,4 @@
-import { TriangleExclamationPoint, RefreshCw } from 'lucide-react';
+import { RefreshCw, TriangleExclamationPoint } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert } from './Alert';
 import { Button } from './Button';
@@ -82,7 +82,13 @@ function applyFormatter(error: unknown, formatter: ErrorFormatter | undefined): 
   return formatApiError(error);
 }
 
-export function ErrorState({ error, title, onRetry, className = '', formatError }: ErrorStateProps) {
+export function ErrorState({
+  error,
+  title,
+  onRetry,
+  className = '',
+  formatError,
+}: ErrorStateProps) {
   const { message, detail } = applyFormatter(error, formatError);
   return (
     <Alert variant="error" role="alert" className={className}>

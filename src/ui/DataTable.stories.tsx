@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
 import { Badge } from './Badge';
-import { DataTable, type Column } from './DataTable';
+import { type Column, DataTable } from './DataTable';
 
 interface Row {
   id: string;

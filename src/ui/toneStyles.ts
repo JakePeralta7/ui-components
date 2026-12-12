@@ -20,7 +20,6 @@ export const toneSurfaceStyles: Record<SemanticTone, string> = {
 export function normalizeTone(tone: string | undefined | null): SemanticTone {
   if (tone === 'error') return 'danger';
   if (tone === 'warn') return 'warning';
-  if (tone === 'info' || tone === 'success' || tone === 'warning' || tone === 'danger')
-    return tone;
+  if (tone === 'info' || tone === 'success' || tone === 'warning' || tone === 'danger') return tone;
   return 'neutral';
 }

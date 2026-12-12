@@ -94,13 +94,7 @@ export function layoutShape(
     .sort()
     .map((key) => {
       const point = layout[key];
-      return [
-        key,
-        point?.x ?? 0,
-        point?.y ?? 0,
-        finite(point?.zoom),
-        finite(point?.bend),
-      ];
+      return [key, point?.x ?? 0, point?.y ?? 0, finite(point?.zoom), finite(point?.bend)];
     });
 }
 
@@ -116,7 +110,13 @@ export function draftShape<Route extends FlowRouteLike>(draft: FlowDraft<Route>)
 
 export function draftFromFlow<
   Route extends FlowRouteLike,
-  Flow extends { name: string; description: string; enabled: boolean; routes: Route[]; layout: Record<string, FlowPosition> },
+  Flow extends {
+    name: string;
+    description: string;
+    enabled: boolean;
+    routes: Route[];
+    layout: Record<string, FlowPosition>;
+  },
 >(flow: Flow): FlowDraft<Route> {
   return {
     name: flow.name,
@@ -129,7 +129,10 @@ export function draftFromFlow<
   };
 }
 
-export function autoLayout(sourceIds: Array<number | string>, sinkNames: string[]): Record<string, FlowPosition> {
+export function autoLayout(
+  sourceIds: Array<number | string>,
+  sinkNames: string[],
+): Record<string, FlowPosition> {
   const layout: Record<string, FlowPosition> = {};
   sourceIds.forEach((id, index) => {
     layout[srcKey(id)] = { x: SOURCE_X, y: 24 + index * ROW_GAP };
@@ -148,9 +151,7 @@ export function layoutForRoutes(
     [...new Set(routes.map((route) => route.source_id))],
     [...new Set(routes.map((route) => route.sink_name))],
   );
-  return Object.fromEntries(
-    Object.keys(wanted).map((key) => [key, current[key] ?? wanted[key]]),
-  );
+  return Object.fromEntries(Object.keys(wanted).map((key) => [key, current[key] ?? wanted[key]]));
 }
 
 export function visibleLayout(
@@ -166,13 +167,9 @@ export function visibleLayout(
   return layout;
 }
 
-export function layoutMetadata(
-  layout: Record<string, FlowPosition>,
-): Record<string, FlowPosition> {
+export function layoutMetadata(layout: Record<string, FlowPosition>): Record<string, FlowPosition> {
   return Object.fromEntries(
-    Object.entries(layout).filter(
-      ([key]) => key === VIEW_KEY || key.startsWith('edge:'),
-    ),
+    Object.entries(layout).filter(([key]) => key === VIEW_KEY || key.startsWith('edge:')),
   );
 }
 
@@ -200,10 +197,7 @@ export function autoLayoutWithMetadata(
   };
 }
 
-export function edgeBend(
-  layout: Record<string, FlowPosition>,
-  key: string,
-): number {
+export function edgeBend(layout: Record<string, FlowPosition>, key: string): number {
   const point = layout[edgeLayoutKey(key)];
   if (!point) return 0;
   return clamp(finite(point.bend) ?? finite(point.y) ?? 0, -BEND_LIMIT, BEND_LIMIT);

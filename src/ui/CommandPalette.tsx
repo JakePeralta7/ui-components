@@ -32,9 +32,7 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
     const search = `${item.parentLabel ?? ''} ${item.label}`.toLowerCase();
     return search.includes(query.toLowerCase());
   });
-  const safeIndex = filtered.length
-    ? Math.min(selectedIndex, filtered.length - 1)
-    : -1;
+  const safeIndex = filtered.length ? Math.min(selectedIndex, filtered.length - 1) : -1;
   const activeOptionId = safeIndex >= 0 ? optionId(safeIndex) : undefined;
 
   // Reset the search whenever the palette (re)opens. Adjusting state during

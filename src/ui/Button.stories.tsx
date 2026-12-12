@@ -1,5 +1,5 @@
-import { Download, Plus } from 'lucide-react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Download, Plus } from 'lucide-react';
 import { Button } from './Button';
 
 const meta = {
