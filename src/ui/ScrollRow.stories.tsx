@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ScrollRow } from './ScrollRow';
 
-const cards = Array.from({ length: 9 }, (_, index) => (
-  <div key={index} className="w-44">
+const cardLabels = Array.from({ length: 9 }, (_, index) => `Item ${index + 1}`);
+const cards = cardLabels.map((label) => (
+  <div key={label} className="w-44">
     <div className="aspect-square w-full rounded-lg bg-bg-muted" />
-    <p className="mt-2 truncate text-sm font-semibold text-fg">Item {index + 1}</p>
+    <p className="mt-2 truncate text-sm font-semibold text-fg">{label}</p>
     <p className="truncate text-xs text-fg-muted">Supporting copy</p>
   </div>
 ));

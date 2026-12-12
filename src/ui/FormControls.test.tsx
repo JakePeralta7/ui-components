@@ -167,7 +167,7 @@ describe('form control affordances', () => {
 
     const describedBy = fileInput?.getAttribute('aria-describedby');
     expect(describedBy).toBeTruthy();
-    const errorElement = document.getElementById(describedBy!);
+    const errorElement = describedBy ? document.getElementById(describedBy) : null;
     expect(errorElement).not.toBeNull();
     expect(errorElement).toBeInTheDocument();
     expect(errorElement).toHaveAttribute('role', 'alert');

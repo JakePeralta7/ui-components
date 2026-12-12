@@ -42,15 +42,13 @@ describe('formatApiError', () => {
   });
 
   it('keeps a safe detail while suppressing technical patterns', () => {
-    const safe = formatApiError({
-      status: 500,
-      detail: 'Please quote reference REF-123 when contacting support.',
-    });
-    expect(safe.detail).toBe('Please quote reference REF-123 when contacting support.');
+    const detail = 'Please quote reference REF-123 when contacting support.';
+    const safe = formatApiError({ status: 500, detail });
+    expect(safe.detail).toBe(detail);
 
-    render(<ErrorState error={{ status: 500, detail: safe.detail }} />);
+    render(<ErrorState error={{ status: 500, detail }} />);
     expect(screen.getByText('Technical details')).toBeInTheDocument();
-    expect(screen.getByText(safe.detail!)).toBeInTheDocument();
+    expect(screen.getByText(detail)).toBeInTheDocument();
   });
 
   it('suppresses traceback, JWT-like and http_500 details', () => {

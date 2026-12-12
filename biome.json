@@ -9,11 +9,12 @@
     "rules": {
       "preset": "recommended",
       "style": {
-        "noNonNullAssertion": "warn"
+        "noNonNullAssertion": "error",
+        "noDescendingSpecificity": "error"
       },
       "suspicious": {
-        "noExplicitAny": "warn",
-        "noArrayIndexKey": "warn"
+        "noExplicitAny": "error",
+        "noArrayIndexKey": "error"
       },
       "a11y": {
         "noStaticElementInteractions": "error",
@@ -28,12 +29,12 @@
         "useSemanticElements": "error"
       },
       "correctness": {
-        "useExhaustiveDependencies": "warn",
+        "useExhaustiveDependencies": "error",
         "useHookAtTopLevel": "error",
         "noComponentHookFactories": "error",
-        "noUnusedVariables": "warn",
-        "noUnusedFunctionParameters": "warn",
-        "noInvalidUseBeforeDeclaration": "warn"
+        "noUnusedVariables": "error",
+        "noUnusedFunctionParameters": "error",
+        "noInvalidUseBeforeDeclaration": "error"
       }
     }
   },
@@ -62,6 +63,6 @@
   },
   "css": {
     "parser": { "tailwindDirectives": true },
-    "linter": { "enabled": false }
+    "linter": { "enabled": true }
   }
 }

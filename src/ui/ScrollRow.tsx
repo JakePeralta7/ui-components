@@ -106,23 +106,27 @@ export function ScrollRow({
     element.addEventListener('scroll', measure, { passive: true });
     window.addEventListener('resize', measure);
 
-    let observer: ResizeObserver | undefined;
+    let resizeObserver: ResizeObserver | undefined;
     if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(measure);
-      observer.observe(element);
+      resizeObserver = new ResizeObserver(measure);
+      resizeObserver.observe(element);
+    }
+
+    // Children are usually loaded asynchronously and can change scrollWidth
+    // without resizing the rail, which ResizeObserver cannot see.
+    let mutationObserver: MutationObserver | undefined;
+    if (typeof MutationObserver !== 'undefined') {
+      mutationObserver = new MutationObserver(measure);
+      mutationObserver.observe(element, { childList: true, subtree: true, characterData: true });
     }
 
     return () => {
       element.removeEventListener('scroll', measure);
       window.removeEventListener('resize', measure);
-      observer?.disconnect();
+      resizeObserver?.disconnect();
+      mutationObserver?.disconnect();
     };
   }, [measure]);
-
-  // Children are usually loaded asynchronously; re-measure when they change.
-  useEffect(() => {
-    measure();
-  }, [children, measure]);
 
   const scrollByPage = (direction: -1 | 1) => {
     const element = scrollerRef.current;

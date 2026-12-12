@@ -98,7 +98,7 @@
     background-color var(--motion-fast),
     color var(--motion-fast);
 }
-.flow-palette-item button:hover {
+:where(.flow-palette-item) button:hover {
   background: hsl(var(--bg-muted));
   color: hsl(var(--fg-default));
 }
@@ -334,10 +334,6 @@
     background-color var(--motion-fast),
     color var(--motion-fast);
 }
-.flow-action-toolbar button:hover:not(:disabled) {
-  background: hsl(var(--bg-muted));
-  color: hsl(var(--fg-default));
-}
 .flow-action-toolbar button:focus-visible {
   outline: 2px solid hsl(var(--graph-selection));
   outline-offset: 1px;
@@ -350,6 +346,10 @@
 .flow-action-toolbar button[aria-label^="Delete"] {
   background: hsl(var(--danger-500) / 0.12);
   color: hsl(var(--danger-500));
+}
+.flow-action-toolbar button:hover:not(:disabled) {
+  background: hsl(var(--bg-muted));
+  color: hsl(var(--fg-default));
 }
 .flow-action-toolbar button[aria-label^="Remove"]:hover,
 .flow-action-toolbar button[aria-label^="Delete"]:hover {

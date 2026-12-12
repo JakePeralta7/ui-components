@@ -8,7 +8,7 @@ export function UpdateTimestamp({ lastUpdated, className }: UpdateTimestampProps
     return <span className={className}>Not updated yet</span>;
   }
 
-  const diffSecs = Math.floor((new Date().getTime() - lastUpdated.getTime()) / 1000);
+  const diffSecs = Math.floor((Date.now() - lastUpdated.getTime()) / 1000);
   const diffMins = Math.floor(diffSecs / 60);
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);

@@ -143,7 +143,7 @@ describe('DataTable', () => {
   it('renders every row without a pager when pageSize is Infinity', () => {
     const manyRows: Row[] = Array.from({ length: 60 }, (_, index) => ({
       id: String(index + 1),
-      name: 'Item ' + String(index + 1),
+      name: `Item ${index + 1}`,
     }));
     renderTable({ data: manyRows, pageSize: Infinity });
 

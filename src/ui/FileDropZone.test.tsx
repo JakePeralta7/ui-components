@@ -2,6 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FileDropZone } from './FileDropZone';
 
+function getDropZone(title: string): HTMLElement {
+  const zone = screen.getByText(title).closest('label');
+  if (!zone) throw new Error(`Expected "${title}" to be inside a drop zone label`);
+  return zone;
+}
+
 describe('FileDropZone', () => {
   it('passes picked files through and resets the input', () => {
     const onFiles = vi.fn();
@@ -28,7 +34,7 @@ describe('FileDropZone', () => {
         title="Upload bundle"
       />,
     );
-    const zone = screen.getByText('Upload bundle').closest('label')!;
+    const zone = getDropZone('Upload bundle');
     const zip = new File(['zip'], 'skill.zip', { type: 'application/zip' });
     const markdown = new File(['md'], 'SKILL.md', { type: 'text/markdown' });
     const large = new File(['a'.repeat(11)], 'big.zip', { type: 'application/zip' });
@@ -43,7 +49,7 @@ describe('FileDropZone', () => {
   it('passes only the first file when multiple is false', () => {
     const onFiles = vi.fn();
     render(<FileDropZone onFiles={onFiles} title="Upload one" />);
-    const zone = screen.getByText('Upload one').closest('label')!;
+    const zone = getDropZone('Upload one');
     const first = new File(['one'], 'one.md', { type: 'text/markdown' });
     const second = new File(['two'], 'two.md', { type: 'text/markdown' });
 
@@ -64,7 +70,7 @@ describe('FileDropZone', () => {
         title="Upload image"
       />,
     );
-    const imageZone = screen.getByText('Upload image').closest('label')!;
+    const imageZone = getDropZone('Upload image');
     const png = new File(['png'], 'pic.png', { type: 'image/png' });
     const pdf = new File(['pdf'], 'doc.pdf', { type: 'application/pdf' });
 
@@ -82,7 +88,7 @@ describe('FileDropZone', () => {
         title="Upload PDF"
       />,
     );
-    const pdfZone = screen.getByText('Upload PDF').closest('label')!;
+    const pdfZone = getDropZone('Upload PDF');
     fireEvent.drop(pdfZone, { dataTransfer: { files: [pdf, png] } });
     expect(onFiles).toHaveBeenLastCalledWith([pdf]);
     expect(onReject).toHaveBeenLastCalledWith(png, 'type');
@@ -92,7 +98,7 @@ describe('FileDropZone', () => {
     const onFiles = vi.fn();
     const onReject = vi.fn();
     render(<FileDropZone onFiles={onFiles} onReject={onReject} disabled title="Disabled upload" />);
-    const zone = screen.getByText('Disabled upload').closest('label')!;
+    const zone = getDropZone('Disabled upload');
     const file = new File(['hello'], 'hello.md', { type: 'text/markdown' });
 
     fireEvent.drop(zone, { dataTransfer: { files: [file] } });

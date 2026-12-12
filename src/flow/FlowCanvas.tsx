@@ -297,7 +297,12 @@ function EntityNodeCard({ data, selected }: NodeProps<EntityNode>) {
   );
 }
 
-function RouteEdgeView({
+function RouteEdgeView(props: EdgeProps<RouteFlowEdge>) {
+  if (!props.data) return null;
+  return <RouteEdgeContent {...props} data={props.data} />;
+}
+
+function RouteEdgeContent({
   id,
   sourceX,
   sourceY,
@@ -306,10 +311,10 @@ function RouteEdgeView({
   data,
   selected,
   markerEnd,
-}: EdgeProps<RouteFlowEdge>) {
+}: EdgeProps<RouteFlowEdge> & { data: RouteEdgeData }) {
   const { screenToFlowPosition } = useReactFlow();
   const dragRef = useRef<{ startY: number; startBend: number } | null>(null);
-  const edge = data!.edge;
+  const edge = data.edge;
   const bend = clamp(edge.bend ?? 0, -BEND_LIMIT, BEND_LIMIT);
   const [path, labelX, labelY] = routePath(sourceX, sourceY, targetX, targetY, bend);
   const tone = edge.status ? statusTone(edge.status) : null;
@@ -333,7 +338,7 @@ function RouteEdgeView({
       if (!drag) return;
       event.stopPropagation();
       const point = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-      data!.onBend(id, clamp(drag.startBend + point.y - drag.startY, -BEND_LIMIT, BEND_LIMIT));
+      data.onBend(id, clamp(drag.startBend + point.y - drag.startY, -BEND_LIMIT, BEND_LIMIT));
     },
     [data, id, screenToFlowPosition],
   );
@@ -372,7 +377,7 @@ function RouteEdgeView({
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
-            data!.onBend(id, 0);
+            data.onBend(id, 0);
           }}
         >
           <RotateCcw size={14} aria-hidden="true" />
@@ -387,13 +392,13 @@ function RouteEdgeView({
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
-              data!.onOpenFlow?.(flow.id);
+              data.onOpenFlow?.(flow.id);
             }}
           >
             <LayoutGrid size={14} aria-hidden="true" />
           </button>
         ))}
-        {data!.onRemove ? (
+        {data.onRemove ? (
           <button
             type="button"
             aria-label={`Delete route ${id}`}
@@ -402,7 +407,7 @@ function RouteEdgeView({
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
-              data!.onRemove?.();
+              data.onRemove?.();
             }}
           >
             <Trash size={14} aria-hidden="true" />
@@ -424,7 +429,7 @@ function RouteEdgeView({
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
-                  data?.onSelect?.(id);
+                  data.onSelect?.(id);
                 }}
               >
                 {edge.warningShort ? (
@@ -633,7 +638,14 @@ function FlowCanvasInner(props: FlowCanvasProps) {
   const viewportKey = viewport
     ? `${Math.round(viewport.x * 100)}:${Math.round(viewport.y * 100)}:${Math.round((viewport.zoom ?? 1) * 1000)}`
     : 'none';
+  // Restoring is keyed on the flow identity, the node set, the mode and the
+  // requested viewport. Comparing against the last applied key keeps the effect
+  // from re-running (and briefly blocking onViewportChange) for unchanged input.
+  const restoreKey = `${flowId}:${nodeKeys}:${readOnly}:${viewportKey}`;
+  const appliedRestoreKeyRef = useRef<string | null>(null);
   useEffect(() => {
+    if (appliedRestoreKeyRef.current === restoreKey) return;
+    appliedRestoreKeyRef.current = restoreKey;
     if (nodes.length === 0) return;
     const frame = window.requestAnimationFrame(() => {
       restoringRef.current = true;
@@ -662,8 +674,10 @@ function FlowCanvasInner(props: FlowCanvasProps) {
         window.clearTimeout(fitRetryRef.current);
         fitRetryRef.current = null;
       }
+      // Allow the next setup to restore again (StrictMode re-runs effects on mount).
+      appliedRestoreKeyRef.current = null;
     };
-  }, [flowId, nodeKeys, nodes.length, readOnly, viewportKey]);
+  }, [restoreKey, nodes.length]);
 
   useEffect(() => {
     const element = canvasWrapRef.current;
@@ -676,7 +690,7 @@ function FlowCanvasInner(props: FlowCanvasProps) {
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [readOnly]);
+  }, []);
 
   useEffect(
     () => () => {

@@ -79,31 +79,45 @@ export function Tooltip({ content, children, position = 'top', delay = 200 }: To
 
   useLayoutEffect(() => {
     if (!visible) return;
-    const trigger = triggerRef.current?.getBoundingClientRect();
-    const tooltip = tooltipRef.current?.getBoundingClientRect();
-    if (!trigger || !tooltip) return;
+    const triggerElement = triggerRef.current;
+    const tooltipElement = tooltipRef.current;
+    if (!triggerElement || !tooltipElement) return;
 
-    let top = 0;
-    let left = 0;
-    if (position === 'top') {
-      top = trigger.top - GAP - tooltip.height;
-      left = trigger.left + trigger.width / 2;
-    } else if (position === 'bottom') {
-      top = trigger.bottom + GAP;
-      left = trigger.left + trigger.width / 2;
-    } else if (position === 'left') {
-      top = trigger.top + trigger.height / 2;
-      left = trigger.left - GAP - tooltip.width;
-    } else {
-      top = trigger.top + trigger.height / 2;
-      left = trigger.right + GAP;
-    }
+    const place = () => {
+      const trigger = triggerElement.getBoundingClientRect();
+      const tooltip = tooltipElement.getBoundingClientRect();
 
-    setCoords({
-      top: Math.max(8, top),
-      left: Math.min(Math.max(8, left), window.innerWidth - 8),
-    });
-  }, [visible, position, content]);
+      let top = 0;
+      let left = 0;
+      if (position === 'top') {
+        top = trigger.top - GAP - tooltip.height;
+        left = trigger.left + trigger.width / 2;
+      } else if (position === 'bottom') {
+        top = trigger.bottom + GAP;
+        left = trigger.left + trigger.width / 2;
+      } else if (position === 'left') {
+        top = trigger.top + trigger.height / 2;
+        left = trigger.left - GAP - tooltip.width;
+      } else {
+        top = trigger.top + trigger.height / 2;
+        left = trigger.right + GAP;
+      }
+
+      setCoords({
+        top: Math.max(8, top),
+        left: Math.min(Math.max(8, left), window.innerWidth - 8),
+      });
+    };
+
+    place();
+    // `content` can change while open and resizes the tooltip without a new
+    // render dependency; observe the box instead of depending on the node.
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(place);
+    observer.observe(tooltipElement);
+    observer.observe(triggerElement);
+    return () => observer.disconnect();
+  }, [visible, position]);
 
   useEffect(() => {
     return () => {
