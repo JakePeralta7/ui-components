@@ -331,7 +331,7 @@ export function Combobox(props: ComboboxProps) {
           selectedOptions.map((option) => (
             <span
               key={option.value}
-              className="pointer-events-auto inline-flex items-center gap-1 rounded-sm bg-bg-muted px-2 py-0.5 text-caption text-fg"
+              className="pointer-events-auto relative z-10 inline-flex cursor-pointer items-center gap-1 rounded-sm bg-bg-muted px-2 py-0.5 text-caption text-fg"
             >
               {option.label}
               <button
@@ -389,7 +389,9 @@ export function Combobox(props: ComboboxProps) {
           The trigger is an empty overlay rather than the visual surface so the
           per-chip remove buttons are siblings, not nested interactive
           descendants (axe `nested-interactive`). Visual text ignores pointer
-          events so clicks fall through to the overlay. */}
+          events so clicks fall through to the overlay; chips re-enable pointer
+          events and are raised above the overlay so their remove buttons win
+          hit-testing. */}
       <div className={cn(triggerClassName, 'relative')}>
         {searchable ? (
           <button

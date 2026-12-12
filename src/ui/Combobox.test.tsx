@@ -433,6 +433,31 @@ describe('Combobox', () => {
       expect(onChange).toHaveBeenLastCalledWith([]);
     });
 
+    it('keeps a chip remove button above the trigger overlay', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Combobox multiple options={options} onChange={onChange} label="Targets" />);
+      const trigger = screen.getByRole('button', { name: 'Targets' });
+      await user.click(trigger);
+      await user.click(screen.getByRole('option', { name: /Alpha/ }));
+      expect(onChange).toHaveBeenLastCalledWith(['a']);
+
+      const remove = screen.getByRole('button', { name: 'Remove Alpha' });
+      const chip = remove.parentElement;
+      // jsdom cannot hit-test, so assert the stacking contract that makes the
+      // chip win over the absolutely positioned overlay in a real browser.
+      expect(chip).toHaveClass('relative', 'z-10');
+      expect(trigger).toHaveClass('absolute', 'inset-0');
+      expect(trigger).not.toHaveClass('z-10');
+
+      await user.click(remove);
+
+      expect(onChange).toHaveBeenLastCalledWith([]);
+      // The overlay underneath must not have received the click and toggled.
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    });
+
     it('selects the active option when Enter is pressed on the open trigger', async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
