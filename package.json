@@ -8,6 +8,9 @@
     "url": "git+https://github.com/JakePeralta7/ui-components.git"
   },
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "description": "Shared React UI primitives, layouts, and design tokens for the ui-components product family.",
   "files": [
     "src"
@@ -63,8 +66,8 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
     "@types/node": "^26.6.11",
-    "@types/react": "^19.1.2",
-    "@types/react-dom": "^19.1.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@xyflow/react": "^13.1.0",
     "axe-core": "^4.14.1",
     "jsdom": "^31.0.1",
@@ -80,8 +83,10 @@
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
-  "overrides": {
-    "undici": "^7.30.2"
+  "pnpm": {
+    "overrides": {
+      "undici": "^7.30.2"
+    }
   },
   "exports": {
     ".": "./src/index.ts",
