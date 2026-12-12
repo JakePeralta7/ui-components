@@ -28,7 +28,8 @@ pnpm run typecheck                    # tsc --noEmit
 pnpm run check:tokens                 # token guardrail over src
 pnpm run lint                         # Biome check .
 pnpm run format                       # Biome format --write .
-pnpm test                             # Vitest run
+pnpm test                             # Vitest run with coverage thresholds
+pnpm test:fast                        # Vitest run without coverage
 pnpm run storybook                    # dev server on :6006
 pnpm run build-storybook
 ```

@@ -38,13 +38,13 @@ exports/packaging, type strictness and test coverage.
   lines) with new suites for the adapters, layouts and UI primitives
   (Breadcrumbs, ConfirmDialog, EmptyState, ErrorBoundary, Form, FormField,
   LoadingSpinner, UpdateTimestamp, presentational components, FlowCanvas,
-  Nav, PageLayout). The suite now runs 266 tests across 42 files.
+  Nav, PageLayout). The suite now runs 268 tests across 42 files.
 - 12 new Storybook story files: FlowCanvas, Breadcrumbs, CopyButton,
   ErrorBoundary, Form, LoadingSpinner, PageHeader, SectionCard, Skeleton,
   StatCard, Switch, UpdateTimestamp.
-- Axe sweeps for Breadcrumbs, CopyButton, the ErrorBoundary fallback, form
-  building blocks, LoadingSpinner, PageHeader, SectionCard, Skeleton,
-  StatCard, Switch and UpdateTimestamp; an RTL layout story; and
+- Axe sweeps for Breadcrumbs, CopyButton, the ErrorBoundary fallback,
+  FileTree, form building blocks, LoadingSpinner, PageHeader, SectionCard,
+  Skeleton, StatCard, Switch and UpdateTimestamp; an RTL layout story; and
   token↔theme mapping assertions (every token declared in `tokens.css` is
   mapped into `theme.css` and vice versa, with an exact internal-only
   allowlist).

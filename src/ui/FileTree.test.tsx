@@ -39,6 +39,31 @@ describe('FileTree', () => {
     expect(screen.queryByText('checklist.md')).not.toBeInTheDocument();
   });
 
+  it('activates a focused file row with Enter and Space', () => {
+    const onSelect = vi.fn();
+    render(<FileTree files={files} onSelect={onSelect} />);
+    const row = screen.getByRole('treeitem', { name: /checklist.md/ });
+
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenLastCalledWith(files[1]);
+
+    fireEvent.keyDown(row, { key: ' ' });
+    expect(onSelect).toHaveBeenCalledTimes(2);
+    expect(onSelect).toHaveBeenLastCalledWith(files[1]);
+  });
+
+  it('does not select the row when the remove button is clicked', () => {
+    const onSelect = vi.fn();
+    const onRemove = vi.fn();
+    render(<FileTree files={files} onSelect={onSelect} onRemove={onRemove} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove SKILL.md' }));
+
+    expect(onRemove).toHaveBeenCalledWith(files[0]);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('marks the selectedPath row as aria-selected', () => {
     render(<FileTree files={files} selectedPath="references/checklist.md" />);
     expect(screen.getByRole('treeitem', { name: /checklist.md/ })).toHaveAttribute(
