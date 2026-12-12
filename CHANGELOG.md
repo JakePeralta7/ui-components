@@ -38,7 +38,7 @@ exports/packaging, type strictness and test coverage.
   lines) with new suites for the adapters, layouts and UI primitives
   (Breadcrumbs, ConfirmDialog, EmptyState, ErrorBoundary, Form, FormField,
   LoadingSpinner, UpdateTimestamp, presentational components, FlowCanvas,
-  Nav, PageLayout). The suite now runs 268 tests across 42 files.
+  Nav, PageLayout). The suite now runs 270 tests across 42 files.
 - 12 new Storybook story files: FlowCanvas, Breadcrumbs, CopyButton,
   ErrorBoundary, Form, LoadingSpinner, PageHeader, SectionCard, Skeleton,
   StatCard, Switch, UpdateTimestamp.
