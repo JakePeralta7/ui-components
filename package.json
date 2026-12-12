@@ -92,6 +92,14 @@
     "./flow/model": "./src/flow/model.ts",
     "./router": "./src/router.tsx",
     "./styles/*": "./src/styles/*",
-    "./theme-init": "./src/theme-init.ts"
-  }
+    "./theme-init": "./src/theme-init.ts",
+    "./ui/*": "./src/ui/*",
+    "./layout/*": "./src/layout/*",
+    "./hooks/*": "./src/hooks/*",
+    "./lib/*": "./src/lib/*",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ]
 }
