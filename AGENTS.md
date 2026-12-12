@@ -23,20 +23,21 @@ Shared React UI library for the ui-components product family: primitives, app la
 All commands run from the repository root (Node `^20.19.0 || >=22.12.0`; Vite 8 engine floor).
 
 ```sh
-npm install          # or npm ci in CI
-npm run typecheck    # tsc --noEmit
-npm run check:tokens # token guardrail over src
-npm run lint         # ESLint (react-hooks rules)
-npm test             # Vitest run
-npm run storybook    # dev server on :6006
-npm run build-storybook
+pnpm install                          # or pnpm install --frozen-lockfile in CI
+pnpm run typecheck                    # tsc --noEmit
+pnpm run check:tokens                 # token guardrail over src
+pnpm run lint                         # Biome check .
+pnpm run format                       # Biome format --write .
+pnpm test                             # Vitest run
+pnpm run storybook                    # dev server on :6006
+pnpm run build-storybook
 ```
 
 There is no `lint:tokens` script; the token guardrail is `check:tokens`. `check-tokens.mjs` also runs against a consumer tree, e.g. `node web/ui-components/scripts/check-tokens.mjs web/src`.
 
 ## Verification
 
-Before committing, run `npm run typecheck` and `npm run check:tokens` at minimum; CI additionally runs `npm test`, `npm run lint`, and `npm run build-storybook`. A change is not verified until all six pass.
+Before committing, run `pnpm run typecheck` and `pnpm run check:tokens` at minimum; CI additionally runs `pnpm test`, `pnpm run lint`, and `pnpm run build-storybook`. A change is not verified until all six pass.
 
 ## Conventions
 
@@ -55,4 +56,4 @@ The four apps — **ampy3, dossier, mcp-gateway, plogger** — consume this repo
 - Apps may override **only** `--accent-50/100/500/600/700` and `--accent-fg`, in light and dark, imported after the shared styles. All other tokens, layout, and typography come from the library.
 - Submodules pin a commit, not a branch. Update deliberately: `cd web/ui-components && git fetch origin && git checkout origin/main`, then stage `web/ui-components` in the parent and commit. Clones need `--recurse-submodules`; CI needs `submodules: true`; Docker builds must start from a populated submodule.
 
-The library itself compiles with TypeScript `^6.0.3`, while consumer apps (e.g. `dossier-web`, `plogger-web`) are on TypeScript `^7.0.2`. That version gap is a known Phase 2 alignment item, not a supported configuration claim.
+The library compiles with TypeScript `^7.0.2`, React `^19.3.1`, and Vite `^8.4.2`, aligned with the consumer apps' ecosystem matrix. Lint/format is Biome (`biome check .` / `biome format --write .`); there is no ESLint config.
