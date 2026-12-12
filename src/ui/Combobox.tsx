@@ -218,11 +218,6 @@ export function Combobox(props: ComboboxProps) {
         event.preventDefault();
         moveActiveToEdge(event.key === 'Home' ? 'first' : 'last');
       } else if (event.key === 'Enter') {
-        // The native trigger <button> activates itself (click toggles the
-        // popup) on Enter; let that run instead of selecting here. Enter on
-        // the filter input or the select-only combobox trigger selects the
-        // active option.
-        if (event.currentTarget.tagName === 'BUTTON') return;
         event.preventDefault();
         const option = filtered[safeIndex];
         if (option) toggleOption(option);
@@ -288,15 +283,16 @@ export function Combobox(props: ComboboxProps) {
         </span>
       ) : null}
       {/* Searchable: the filter input carries role="combobox" while open (APG
-          editable combobox) and this trigger is a plain button. Non-searchable:
-          the trigger itself is the select-only combobox. */}
+          editable combobox) and this trigger carries the button role.
+          Non-searchable: the trigger itself is the select-only combobox. */}
       {searchable ? (
-        <button
+        // biome-ignore lint/a11y/useSemanticElements: in multiple mode the trigger surface hosts per-chip remove buttons, and a native <button> cannot contain interactive elements (invalid nesting that SSR HTML parsing auto-closes), so the searchable trigger stays a div with role="button"
+        <div
           ref={(node) => {
             triggerRef.current = node;
           }}
-          type="button"
-          disabled={disabled}
+          role="button"
+          tabIndex={disabled ? -1 : 0}
           aria-disabled={disabled || undefined}
           aria-haspopup="listbox"
           aria-expanded={open}
@@ -308,7 +304,7 @@ export function Combobox(props: ComboboxProps) {
           className={triggerClassName}
         >
           {triggerContent}
-        </button>
+        </div>
       ) : (
         <div
           ref={(node) => {

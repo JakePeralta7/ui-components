@@ -147,6 +147,7 @@ interface RouteEdgeData extends Record<string, unknown> {
   onBend: (key: string, bend: number) => void;
   onRemove?: () => void;
   onOpenFlow?: (flowId: number | string) => void;
+  onSelect?: (key: string) => void;
 }
 
 type EntityNode = Node<EntityNodeData, 'entity'>;
@@ -413,36 +414,50 @@ function RouteEdgeView({
           className="flow-edge-label-anchor nodrag nopan"
           style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
         >
-          <Tooltip content={edge.tooltip ?? 'Route'} position="top">
-            <span className={`flow-edge-label ${edge.warning || tone ? '' : 'is-quiet'}`}>
-              {edge.warningShort ? (
-                <span className="flow-edge-warning">{edge.warningShort}</span>
-              ) : null}
-              {tone && edge.status ? (
-                <span className={`flow-edge-status is-${tone}`}>{compactStatus(edge.status)}</span>
-              ) : null}
-              {!edge.warningShort && !tone ? (
-                <>
-                  <Info size={11} aria-hidden="true" className="text-fg-subtle" />
-                  <span>Route</span>
-                </>
-              ) : null}
-              {selected && edge.bendable !== false ? (
-                <button
-                  type="button"
-                  className="flow-edge-bend"
-                  aria-label={`Drag to bend route ${id}`}
-                  title="Drag vertically to bend this connection"
-                  onPointerDown={startBendDrag}
-                  onPointerMove={moveBendDrag}
-                  onPointerUp={stopBendDrag}
-                  onPointerCancel={stopBendDrag}
-                >
-                  ↕
-                </button>
-              ) : null}
-            </span>
-          </Tooltip>
+          <div className={`flow-edge-label ${edge.warning || tone ? '' : 'is-quiet'}`}>
+            <Tooltip content={edge.tooltip ?? 'Route'} position="top">
+              <button
+                type="button"
+                className="flow-edge-label-button"
+                aria-label={edge.tooltip ?? 'Route'}
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  data?.onSelect?.(id);
+                }}
+              >
+                {edge.warningShort ? (
+                  <span className="flow-edge-warning">{edge.warningShort}</span>
+                ) : null}
+                {tone && edge.status ? (
+                  <span className={`flow-edge-status is-${tone}`}>
+                    {compactStatus(edge.status)}
+                  </span>
+                ) : null}
+                {!edge.warningShort && !tone ? (
+                  <>
+                    <Info size={11} aria-hidden="true" className="text-fg-subtle" />
+                    <span>Route</span>
+                  </>
+                ) : null}
+              </button>
+            </Tooltip>
+            {selected && edge.bendable !== false ? (
+              <button
+                type="button"
+                className="flow-edge-bend"
+                aria-label={`Drag to bend route ${id}`}
+                title="Drag vertically to bend this connection"
+                onPointerDown={startBendDrag}
+                onPointerMove={moveBendDrag}
+                onPointerUp={stopBendDrag}
+                onPointerCancel={stopBendDrag}
+              >
+                ↕
+              </button>
+            ) : null}
+          </div>
         </div>
       </EdgeLabelRenderer>
     </>
@@ -590,6 +605,7 @@ function FlowCanvasInner(props: FlowCanvasProps) {
                 deletable: !readOnly && edge.deletable !== false,
               },
               onBend: (k, b) => !readOnly && onBendEdge?.(k, clamp(b, -BEND_LIMIT, BEND_LIMIT)),
+              onSelect: (k) => onSelectedEdgeChange?.(k),
               onRemove:
                 !readOnly && edge.deletable !== false ? () => onRemoveEdge?.(edge.id) : undefined,
               onOpenFlow,
@@ -598,7 +614,16 @@ function FlowCanvasInner(props: FlowCanvasProps) {
           },
         ];
       }),
-    [inputEdges, layout, onBendEdge, onOpenFlow, onRemoveEdge, readOnly, selectedEdgeId],
+    [
+      inputEdges,
+      layout,
+      onBendEdge,
+      onOpenFlow,
+      onRemoveEdge,
+      onSelectedEdgeChange,
+      readOnly,
+      selectedEdgeId,
+    ],
   );
 
   const nodeKeys = nodes
