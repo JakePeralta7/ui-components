@@ -264,7 +264,7 @@ function EntityNodeCard({ data, selected }: NodeProps<EntityNode>) {
           position={isSource ? Position.Right : Position.Left}
           className="flow-node-handle"
           isConnectable={node.connectable !== false && enabled}
-          aria-label={`${isSource ? 'Source' : 'Destination'} connection point for ${node.name}`}
+          title={`${isSource ? 'Source' : 'Destination'} connection point for ${node.name}`}
         />
         <div className="flow-node-topline">
           <span className="flow-node-kind">{isSource ? 'SOURCE' : 'DESTINATION'}</span>
