@@ -20,14 +20,16 @@ export interface ScrollRowProps {
 
 interface RailMetrics {
   overflow: boolean;
-  canScrollBack: boolean;
-  canScrollForward: boolean;
+  rtl: boolean;
+  canScrollStart: boolean;
+  canScrollEnd: boolean;
 }
 
 const EMPTY_METRICS: RailMetrics = {
   overflow: false,
-  canScrollBack: false,
-  canScrollForward: false,
+  rtl: false,
+  canScrollStart: false,
+  canScrollEnd: false,
 };
 
 const gapStyles: Record<ScrollRowGap, string> = {
@@ -43,9 +45,13 @@ const fadeStyles: Record<'back' | 'forward' | 'both', string> = {
 
 function fadeClass(metrics: RailMetrics): string {
   if (!metrics.overflow) return '';
-  if (metrics.canScrollBack && metrics.canScrollForward) return fadeStyles.both;
-  if (metrics.canScrollBack) return fadeStyles.back;
-  if (metrics.canScrollForward) return fadeStyles.forward;
+  // The fade utilities are physical (back fades the left edge, forward the
+  // right edge); which edge hides content depends on the writing direction.
+  const fadeBack = metrics.rtl ? metrics.canScrollEnd : metrics.canScrollStart;
+  const fadeForward = metrics.rtl ? metrics.canScrollStart : metrics.canScrollEnd;
+  if (fadeBack && fadeForward) return fadeStyles.both;
+  if (fadeBack) return fadeStyles.back;
+  if (fadeForward) return fadeStyles.forward;
   return '';
 }
 
@@ -75,23 +81,30 @@ export function ScrollRow({
 
     const tolerance = 1;
     const maxScroll = Math.max(0, element.scrollWidth - element.clientWidth);
-    const position = Math.min(Math.max(Math.abs(element.scrollLeft), 0), maxScroll);
-    const atStart = position <= tolerance;
-    const atEnd = maxScroll - position <= tolerance;
     const rtl =
       typeof window !== 'undefined' && window.getComputedStyle(element).direction === 'rtl';
 
-    // Keep the control sides physical: "back" always scrolls left.
+    // Normalize scrollLeft to a distance from the inline start. Spec-compliant
+    // engines report 0 at the start and negative values toward the end in RTL;
+    // the legacy reverse model counts down from maxScroll instead.
+    const raw = element.scrollLeft;
+    const fromStart = rtl ? (raw > 0 ? maxScroll - raw : -raw) : raw;
+    const position = Math.min(Math.max(fromStart, 0), maxScroll);
+    const atStart = position <= tolerance;
+    const atEnd = maxScroll - position <= tolerance;
+
     const next: RailMetrics = {
       overflow: maxScroll > tolerance,
-      canScrollBack: rtl ? !atEnd : !atStart,
-      canScrollForward: rtl ? !atStart : !atEnd,
+      rtl,
+      canScrollStart: !atStart,
+      canScrollEnd: !atEnd,
     };
 
     setMetrics((current) =>
       current.overflow === next.overflow &&
-      current.canScrollBack === next.canScrollBack &&
-      current.canScrollForward === next.canScrollForward
+      current.rtl === next.rtl &&
+      current.canScrollStart === next.canScrollStart &&
+      current.canScrollEnd === next.canScrollEnd
         ? current
         : next,
     );
@@ -128,15 +141,27 @@ export function ScrollRow({
     };
   }, [measure]);
 
-  const scrollByPage = (direction: -1 | 1) => {
+  const scrollByPage = (side: 'start' | 'end') => {
     const element = scrollerRef.current;
     if (!element) return;
     const amount = Math.max(element.clientWidth * 0.8, 160);
-    element.scrollBy({ left: direction * amount });
+    const rtl = window.getComputedStyle(element).direction === 'rtl';
+    // In RTL the scroll coordinate is mirrored, so the same visual direction
+    // needs the opposite sign; this holds for both RTL scrollLeft models.
+    const towardEnd = side === 'end';
+    const delta = (towardEnd ? 1 : -1) * (rtl ? -1 : 1);
+    element.scrollBy({ left: delta * amount });
   };
 
   const controlClass =
     'absolute top-1/2 -translate-y-1/2 opacity-0 transition-opacity duration-fast group-hover/rail:opacity-100 group-focus-within/rail:opacity-100 focus-visible:opacity-100 disabled:invisible';
+
+  // Each control is anchored to a logical edge and must name the visual
+  // direction it actually scrolls in the current writing direction.
+  const startLabel = metrics.rtl ? `Scroll ${label} right` : `Scroll ${label} left`;
+  const endLabel = metrics.rtl ? `Scroll ${label} left` : `Scroll ${label} right`;
+  const StartChevron = metrics.rtl ? ChevronRight : ChevronLeft;
+  const EndChevron = metrics.rtl ? ChevronLeft : ChevronRight;
 
   return (
     <div className="group/rail relative">
@@ -165,25 +190,25 @@ export function ScrollRow({
             type="button"
             variant="secondary"
             size="icon"
-            aria-label={`Scroll ${label} left`}
+            aria-label={startLabel}
             aria-controls={scrollerId}
-            disabled={!metrics.canScrollBack}
-            onClick={() => scrollByPage(-1)}
+            disabled={!metrics.canScrollStart}
+            onClick={() => scrollByPage('start')}
             className={cn(controlClass, 'start-0')}
           >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            <StartChevron className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
             type="button"
             variant="secondary"
             size="icon"
-            aria-label={`Scroll ${label} right`}
+            aria-label={endLabel}
             aria-controls={scrollerId}
-            disabled={!metrics.canScrollForward}
-            onClick={() => scrollByPage(1)}
+            disabled={!metrics.canScrollEnd}
+            onClick={() => scrollByPage('end')}
             className={cn(controlClass, 'end-0')}
           >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            <EndChevron className="h-4 w-4" aria-hidden="true" />
           </Button>
         </>
       ) : null}

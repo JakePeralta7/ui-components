@@ -29,6 +29,22 @@ function setLayout(
   fireEvent.scroll(element);
 }
 
+/** jsdom has no layout, so force the computed direction of one element. */
+function mockDirection(element: HTMLElement, direction: 'rtl' | 'ltr' = 'rtl') {
+  const originalGetComputedStyle = window.getComputedStyle.bind(window);
+  return vi.spyOn(window, 'getComputedStyle').mockImplementation((node) => {
+    const style = originalGetComputedStyle(node);
+    if (node !== element) return style;
+    return new Proxy(style, {
+      get(target, property) {
+        if (property === 'direction') return direction;
+        const value = Reflect.get(target, property, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    }) as CSSStyleDeclaration;
+  });
+}
+
 describe('ScrollRow', () => {
   it('renders a labelled scrolling region with every item', () => {
     const region = renderRow();
@@ -98,29 +114,19 @@ describe('ScrollRow', () => {
 
   it('swaps control disabled states in RTL', () => {
     const region = renderRow();
-    const originalGetComputedStyle = window.getComputedStyle.bind(window);
-    const computedStyleSpy = vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
-      const style = originalGetComputedStyle(element);
-      if (element !== region) return style;
-      return new Proxy(style, {
-        get(target, property) {
-          if (property === 'direction') return 'rtl';
-          const value = Reflect.get(target, property, target);
-          return typeof value === 'function' ? value.bind(target) : value;
-        },
-      }) as CSSStyleDeclaration;
-    });
+    const computedStyleSpy = mockDirection(region);
 
     try {
-      // At the physical start in RTL, the left ("back") control is enabled and
-      // the right ("forward") control is disabled — the reverse of LTR.
+      // At the RTL start (right edge), the end-edge control is enabled and the
+      // start-edge control is disabled.
       setLayout(region, { scrollWidth: 900, clientWidth: 300, scrollLeft: 0 });
       expect(screen.getByRole('button', { name: 'Scroll Top Songs left' })).toBeEnabled();
       expect(screen.getByRole('button', { name: 'Scroll Top Songs right' })).toBeDisabled();
       expect(region).toHaveClass('rail-fade-back');
 
-      // At the physical end in RTL, the disabled states flip the other way.
-      setLayout(region, { scrollWidth: 900, clientWidth: 300, scrollLeft: 600 });
+      // At the RTL end (left edge), the disabled states flip the other way.
+      // Negative scrollLeft is the spec-compliant RTL model.
+      setLayout(region, { scrollWidth: 900, clientWidth: 300, scrollLeft: -600 });
       expect(screen.getByRole('button', { name: 'Scroll Top Songs left' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Scroll Top Songs right' })).toBeEnabled();
       expect(region).toHaveClass('rail-fade-forward');
@@ -129,7 +135,7 @@ describe('ScrollRow', () => {
     }
   });
 
-  it('anchors overflow controls to logical edges under dir="rtl"', () => {
+  it('drives RTL controls toward the logical edge they are anchored to', () => {
     render(
       <div dir="rtl">
         <ScrollRow label="Top Songs">
@@ -140,14 +146,43 @@ describe('ScrollRow', () => {
       </div>,
     );
     const region = screen.getByRole('region', { name: 'Top Songs' });
-    setLayout(region, { scrollWidth: 900, clientWidth: 300 });
+    const scrollBy = vi.fn();
+    Object.defineProperty(region, 'scrollBy', { configurable: true, value: scrollBy });
+    const computedStyleSpy = mockDirection(region);
 
-    const back = screen.getByRole('button', { name: 'Scroll Top Songs left' });
-    const forward = screen.getByRole('button', { name: 'Scroll Top Songs right' });
-    expect(back).toHaveClass('start-0');
-    expect(back).not.toHaveClass('left-0');
-    expect(forward).toHaveClass('end-0');
-    expect(forward).not.toHaveClass('right-0');
+    const controlAt = (edge: 'start-0' | 'end-0') => {
+      const control = screen
+        .getAllByRole('button')
+        .find((button) => button.classList.contains(edge));
+      if (!control) throw new Error(`expected a control anchored at ${edge}`);
+      return control;
+    };
+
+    try {
+      // RTL start (right edge): the start control is disabled and named for
+      // the rightward motion it would perform; the end control pages left.
+      setLayout(region, { scrollWidth: 900, clientWidth: 300, scrollLeft: 0 });
+      const startControl = controlAt('start-0');
+      const endControl = controlAt('end-0');
+      expect(startControl).toHaveAccessibleName('Scroll Top Songs right');
+      expect(startControl).toBeDisabled();
+      expect(endControl).toHaveAccessibleName('Scroll Top Songs left');
+      expect(endControl).toBeEnabled();
+
+      fireEvent.click(endControl);
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: -240 });
+
+      // RTL end (left edge): the states flip and the start control pages back
+      // toward the start with a positive delta.
+      setLayout(region, { scrollWidth: 900, clientWidth: 300, scrollLeft: -600 });
+      expect(startControl).toBeEnabled();
+      expect(endControl).toBeDisabled();
+
+      fireEvent.click(startControl);
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 240 });
+    } finally {
+      computedStyleSpy.mockRestore();
+    }
   });
 
   it('marks items as snap targets when snap is enabled', () => {
