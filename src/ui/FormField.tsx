@@ -24,8 +24,8 @@ const SELECT_STYLES =
 
 interface FieldContextValue {
   id: string;
-  descriptionId?: string;
-  errorId?: string;
+  descriptionId?: string | undefined;
+  errorId?: string | undefined;
   invalid: boolean;
 }
 
@@ -93,7 +93,10 @@ export function useFieldId(providedId?: string): FieldIdResult {
   const describedBy =
     [context?.descriptionId, context?.errorId].filter(Boolean).join(' ') || undefined;
 
-  return { id, describedBy, invalid: context?.invalid, descriptionId, errorId };
+  const result: FieldIdResult = { id, descriptionId, errorId };
+  if (describedBy !== undefined) result.describedBy = describedBy;
+  if (context?.invalid !== undefined) result.invalid = context.invalid;
+  return result;
 }
 
 export function Label({

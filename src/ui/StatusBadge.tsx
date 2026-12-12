@@ -48,7 +48,10 @@ export function statusTone(
 export function StatusBadge({ status, label, toneMap, className }: StatusBadgeProps) {
   const normalized = (status ?? 'unknown').toLowerCase();
   return (
-    <Badge variant={statusTone(normalized, toneMap)} className={className}>
+    <Badge
+      variant={statusTone(normalized, toneMap)}
+      {...(className !== undefined ? { className } : {})}
+    >
       {label ?? normalized}
     </Badge>
   );

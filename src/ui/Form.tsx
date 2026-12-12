@@ -60,7 +60,7 @@ export function FormFooter({ formId, onCancel, saving, submitLabel }: FormFooter
       <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>
         Cancel
       </Button>
-      <Button type="submit" form={formId} loading={saving}>
+      <Button type="submit" form={formId} {...(saving !== undefined ? { loading: saving } : {})}>
         {submitLabel}
       </Button>
     </>

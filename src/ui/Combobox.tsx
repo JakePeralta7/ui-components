@@ -200,6 +200,7 @@ export function Combobox(props: ComboboxProps) {
         for (let attempt = 0; attempt < filtered.length; attempt += 1) {
           const index = (start + attempt) % filtered.length;
           const option = filtered[index];
+          if (!option) continue;
           if (!option.disabled && option.label.toLowerCase().startsWith(needle)) {
             setActiveIndex(index);
             break;
@@ -262,7 +263,7 @@ export function Combobox(props: ComboboxProps) {
             </span>
           ))
         ) : (
-          <span className="truncate">{selectedOptions[0].label}</span>
+          <span className="truncate">{selectedOptions[0]?.label}</span>
         )}
       </span>
       <ChevronDown

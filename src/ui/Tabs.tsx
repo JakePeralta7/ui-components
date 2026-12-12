@@ -137,8 +137,10 @@ function handleTabKey(
   const step: 1 | -1 = forward ? 1 : -1;
   const resolved = firstEnabled(tabs, target, step);
   if (resolved < 0) return;
-  if (!manual) select(tabs[resolved].id);
-  focus(tabs[resolved].id);
+  const resolvedTab = tabs[resolved];
+  if (!resolvedTab) return;
+  if (!manual) select(resolvedTab.id);
+  focus(resolvedTab.id);
 }
 
 function tabClassName(variant: TabsVariant, active: boolean, className?: string) {
@@ -216,7 +218,8 @@ export function Tabs({
     setTabEntries((entries) => {
       const index = entries.findIndex((entry) => entry.id === id);
       if (index === -1) return [...entries, { id, disabled }];
-      if (entries[index].disabled === disabled) return entries;
+      const entry = entries[index];
+      if (!entry || entry.disabled === disabled) return entries;
       const next = [...entries];
       next[index] = { id, disabled };
       return next;

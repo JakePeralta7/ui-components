@@ -60,6 +60,7 @@ describe('CommandPalette', () => {
     const input = screen.getByRole('combobox', { name: 'Search commands' });
     const listbox = screen.getByRole('listbox', { name: 'Commands' });
     const [first, second] = screen.getAllByRole('option');
+    if (!first || !second) throw new Error('expected at least two options');
 
     expect(input).toHaveAttribute('aria-controls', listbox.id);
     expect(input).toHaveAttribute('aria-autocomplete', 'list');
@@ -131,6 +132,7 @@ describe('CommandPalette', () => {
     // "e" matches both items, so ArrowDown can move the active item.
     fireEvent.change(input, { target: { value: 'e' } });
     const [, second] = screen.getAllByRole('option');
+    if (!second) throw new Error('expected two options');
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     expect(input).toHaveAttribute('aria-activedescendant', second.id);
 
@@ -144,7 +146,7 @@ describe('CommandPalette', () => {
     expect(reopenedInput).toHaveValue('');
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(items.length);
-    expect(reopenedInput).toHaveAttribute('aria-activedescendant', options[0].id);
+    expect(reopenedInput).toHaveAttribute('aria-activedescendant', options[0]?.id);
     expect(options[0]).toHaveAttribute('aria-selected', 'true');
   });
 

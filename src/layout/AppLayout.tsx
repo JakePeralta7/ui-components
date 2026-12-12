@@ -120,13 +120,13 @@ export function AppLayout({
         <Nav
           items={items}
           brand={brand}
-          title={title}
+          {...(title !== undefined ? { title } : {})}
           subtitle={subtitle}
-          user={user}
-          userAvatar={userAvatar}
-          onLogout={onLogout}
-          footerLinks={footerLinks}
-          storageKey={storageKey}
+          {...(user !== undefined ? { user } : {})}
+          {...(userAvatar !== undefined ? { userAvatar } : {})}
+          {...(onLogout !== undefined ? { onLogout } : {})}
+          {...(footerLinks !== undefined ? { footerLinks } : {})}
+          {...(storageKey !== undefined ? { storageKey } : {})}
           pathname={pathname}
           onNavigate={handleNavigate}
           linkComponent={router.Link}

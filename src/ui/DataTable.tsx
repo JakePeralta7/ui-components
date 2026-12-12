@@ -312,7 +312,11 @@ export function DataTable<T>({
             {error != null && error !== false ? (
               <tr>
                 <td colSpan={normalizedColumns.length} className="px-4 py-6">
-                  <ErrorState error={error} title="Unable to load data" onRetry={onRetry} />
+                  <ErrorState
+                    error={error}
+                    title="Unable to load data"
+                    {...(onRetry !== undefined ? { onRetry } : {})}
+                  />
                 </td>
               </tr>
             ) : loading ? (

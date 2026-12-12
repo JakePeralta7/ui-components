@@ -30,7 +30,7 @@ describe('flow model', () => {
       [{ source_id: 1, sink_name: 'db' }],
     );
     expect(layout['view:viewport']).toEqual({ x: 10, y: 21, zoom: 1.8 });
-    expect(layout[edgeLayoutKey('1::db')].bend).toBe(180);
+    expect(layout[edgeLayoutKey('1::db')]?.bend).toBe(180);
     expect(layout.bad).toBeUndefined();
   });
 

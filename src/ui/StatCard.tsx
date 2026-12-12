@@ -47,7 +47,9 @@ export function StatCard({
       </div>
     );
   } else if (error != null && error !== false) {
-    content = <ErrorState error={error} title={label} onRetry={onRetry} />;
+    content = (
+      <ErrorState error={error} title={label} {...(onRetry !== undefined ? { onRetry } : {})} />
+    );
   } else {
     content = (
       <div className="flex items-center gap-3">

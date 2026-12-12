@@ -30,7 +30,10 @@ export function Toaster({
   storageKey,
   defaultTheme,
 }: ToasterProps) {
-  const isDark = useIsDark({ storageKey, defaultTheme });
+  const isDark = useIsDark({
+    ...(storageKey !== undefined ? { storageKey } : {}),
+    ...(defaultTheme !== undefined ? { defaultTheme } : {}),
+  });
   return (
     <SonnerToaster
       theme={theme ?? (isDark ? 'dark' : 'light')}

@@ -13,7 +13,7 @@ function declares(css: string, name: string): boolean {
 
 type Rgb = [number, number, number];
 
-const lightTokens = tokensCss.split('.dark {')[0];
+const lightTokens = tokensCss.split('.dark {')[0] ?? '';
 const darkTokens = tokensCss.split('.dark {')[1] ?? '';
 
 function hslChannels(css: string, name: string): Rgb {
@@ -32,7 +32,7 @@ function hslToRgb([h, s, l]: Rgb): Rgb {
 }
 
 function luminance(rgb: Rgb): number {
-  const [r, g, b] = rgb.map((value) => {
+  const [r = 0, g = 0, b = 0] = rgb.map((value) => {
     const channel = value / 255;
     return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
@@ -47,7 +47,7 @@ function contrast(foreground: Rgb, background: Rgb): number {
 
 function blend(foreground: Rgb, background: Rgb, alpha: number): Rgb {
   return foreground.map(
-    (channel, index) => channel * alpha + background[index] * (1 - alpha),
+    (channel, index) => channel * alpha + (background[index] ?? 0) * (1 - alpha),
   ) as Rgb;
 }
 

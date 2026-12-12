@@ -80,7 +80,7 @@ describe('Button asChild', () => {
     );
 
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0][0]).toMatch(/asChild/);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/asChild/);
     expect(screen.queryByTestId('icon')).not.toBeInTheDocument();
   });
 

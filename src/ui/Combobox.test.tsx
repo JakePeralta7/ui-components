@@ -235,7 +235,7 @@ describe('Combobox', () => {
     );
 
     // The active index (1) is now out of range; the highlight clamps to Alpha.
-    rerender(<Combobox options={[options[0]]} onChange={onChange} />);
+    rerender(<Combobox options={options.slice(0, 1)} onChange={onChange} />);
     expect(screen.getAllByRole('option')).toHaveLength(1);
     expect(input).toHaveAttribute(
       'aria-activedescendant',

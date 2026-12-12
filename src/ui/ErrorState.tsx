@@ -60,7 +60,7 @@ export function formatApiError(error: unknown): FormattedApiError {
                   ? 'The request could not be completed. Check your input and try again.'
                   : SAFE_ERROR_MESSAGE;
   const detail = TECHNICAL_DETAIL.test(raw) || raw === message ? undefined : raw.slice(0, 400);
-  return { message, detail };
+  return detail === undefined ? { message } : { message, detail };
 }
 
 export type ErrorFormatter = (error: unknown) => string | FormattedApiError;

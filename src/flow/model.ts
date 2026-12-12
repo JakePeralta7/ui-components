@@ -151,7 +151,9 @@ export function layoutForRoutes(
     [...new Set(routes.map((route) => route.source_id))],
     [...new Set(routes.map((route) => route.sink_name))],
   );
-  return Object.fromEntries(Object.keys(wanted).map((key) => [key, current[key] ?? wanted[key]]));
+  return Object.fromEntries(
+    Object.entries(wanted).map(([key, position]) => [key, current[key] ?? position]),
+  );
 }
 
 export function visibleLayout(

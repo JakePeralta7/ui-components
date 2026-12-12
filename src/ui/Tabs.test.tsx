@@ -258,6 +258,7 @@ describe('Tabs', () => {
     tabs.forEach((tab, index) => {
       const tabElement = screen.getByRole('tab', { name: tab.label });
       const panel = panels[index];
+      if (!panel) throw new Error(`Missing tab panel at index ${index}`);
       expect(tabElement).toHaveAttribute('aria-controls', panel.id);
       expect(panel).toHaveAttribute('aria-labelledby', tabElement.id);
       if (tab.id === 'two') {

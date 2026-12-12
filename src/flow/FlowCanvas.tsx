@@ -138,15 +138,15 @@ const EDGE_TOOLBAR_OFFSET = 24;
 interface EntityNodeData extends Record<string, unknown> {
   node: FlowCanvasNode;
   routeCount: number;
-  onRemove?: () => void;
-  onOpen?: () => void;
+  onRemove?: (() => void) | undefined;
+  onOpen?: (() => void) | undefined;
 }
 
 interface RouteEdgeData extends Record<string, unknown> {
   edge: FlowCanvasEdge;
   onBend: (key: string, bend: number) => void;
-  onRemove?: () => void;
-  onOpenFlow?: (flowId: number | string) => void;
+  onRemove?: (() => void) | undefined;
+  onOpenFlow?: ((flowId: number | string) => void) | undefined;
   onSelect?: (key: string) => void;
 }
 
@@ -356,7 +356,7 @@ function RouteEdgeContent({
       <BaseEdge
         id={id}
         path={path}
-        markerEnd={markerEnd}
+        {...(markerEnd !== undefined ? { markerEnd } : {})}
         interactionWidth={18}
         style={{ stroke, strokeWidth: selected ? 3 : 2 }}
       />
