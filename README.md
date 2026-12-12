@@ -6,7 +6,7 @@ The shared system is identical across apps: **16px roomy typography**, the same 
 
 ## Requirements
 
-- React 19, React DOM 19, `lucide-react`, and Radix UI (`@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-slot`, `@radix-ui/react-switch`) as peer dependencies.
+- React 19, React DOM 19, `lucide-react`, `tailwind-merge`, and Radix UI (`@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-popover`, `@radix-ui/react-slot`, `@radix-ui/react-switch`) as peer dependencies.
 - `@xyflow/react` is an **optional** peer: only needed for `@ui/flow`.
 - `react-router-dom` is an **optional** peer: only needed if you use the react-router adapter.
 - `sonner` is an **optional** peer: only needed for `@ui/adapters/sonner`.
@@ -229,9 +229,23 @@ New APIs are additive; all pre-existing props and aliases still work.
 
 Flows mode switches, local pills/tables/dropdowns and hardcoded dark toasts should migrate to these shared primitives (see the app migration plan).
 
+## Overlays and dialogs
+
+Every overlay shares the same visual language (`src/ui/overlayStyles.ts`) and the same Radix focus trap, Escape handling and scroll lock. Choose by the job, not by the visual result:
+
+| When you need…                                    | Use             | Notes                                                                                                                                                        |
+| ------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A full modal flow (form, details, footer actions) | `Dialog`        | Radix dialog composed with `Card`; takes `open`/`onOpenChange`, `title`, `description`, `footer` and a `maxWidth` class (default `max-w-lg`).                |
+| A lightweight centered panel                      | `Modal`         | `Overlay` with `placement="center"`; `size` is `sm` \| `md` \| `lg` \| `xl`.                                                                                 |
+| A side panel that keeps the page in view          | `Slideover`     | `Overlay` with `placement="right"`, anchored to the right edge at full height.                                                                               |
+| A destructive confirmation                        | `ConfirmDialog` | `Dialog` preset with `onConfirm`, cancel, `loading` and a danger confirm button; the default `variant="danger"` also renders “This action cannot be undone.” |
+| A bespoke panel or custom placement/chrome        | `Overlay`       | The low-level primitive behind `Modal` and `Slideover`: `placement`, `size`, `panelClassName`, `hideClose`, `zIndex`.                                        |
+
+`Dialog` and `Overlay` are both built on `@radix-ui/react-dialog` and restore focus to the opener manually because controlled overlays have no Radix `Trigger`. Prefer the highest-level component that fits: `ConfirmDialog` for destructive prompts, `Dialog` for rich content, `Modal`/`Slideover` when you already have the `isOpen`/`onClose` overlay API, and `Overlay` only when the presets do not fit.
+
 ## Shared helpers
 
-- `cn(...)` — one plain class-name joiner used by every primitive. It does **not** merge conflicting utilities (no tailwind-merge): if a component and a host `className` both set e.g. padding, both classes are emitted and Tailwind's stylesheet cascade order decides the winner. Treat `className` props as additive; don't use them to override conflicting component utilities.
+- `cn(...)` — the class-name helper used by every primitive, backed by `tailwind-merge` extended with this library's theme utilities (custom font sizes, named spacing/containers, durations, z-indexes and animations from `src/lib/cn.ts`). For utilities the merger knows, the later argument wins, so a host `className` overrides conflicting component utilities (e.g. padding) while non-conflicting ones are preserved (text size vs text color). Unknown utilities (standalone `@utility` names such as `focus-ring`, arbitrary host classes) pass through untouched and fall back to the stylesheet cascade.
 - `statusTone(status, overrides?)` / `DEFAULT_STATUS_TONES` — the canonical status-to-badge-tone map. Replace app-local status maps with `StatusBadge` and pass `toneMap` only for genuine domain exceptions.
 - `graphColor(name, fallback)` / `graphTokenValue(name, fallback)` — read shared tokens as raw CSS values for ReactFlow, Cytoscape, or Monaco.
 
