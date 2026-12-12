@@ -45,9 +45,47 @@ export interface MultiComboboxProps extends ComboboxBaseProps {
 
 export type ComboboxProps = SingleComboboxProps | MultiComboboxProps;
 
+function filterOptions(options: ComboboxOption[], query: string): ComboboxOption[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return options;
+  return options.filter((option) =>
+    `${option.label} ${option.description ?? ''}`.toLowerCase().includes(needle),
+  );
+}
+
+/** First enabled option reachable from `from`, walking `step` with wrap-around. */
+function firstEnabledIndex(options: ComboboxOption[], from = 0, step: 1 | -1 = 1): number {
+  if (options.length === 0) return -1;
+  let index = from;
+  for (let attempt = 0; attempt < options.length; attempt += 1) {
+    if (!options[index]?.disabled) return index;
+    index = (index + step + options.length) % options.length;
+  }
+  return -1;
+}
+
 /**
  * Searchable single/multi select with listbox semantics and full keyboard
  * navigation. Suitable for domain pickers such as Ampy3's target selector.
+ *
+ * APG listbox/combobox model: the focused element is always the combobox (the
+ * filter input while searchable, otherwise the trigger) and the active option
+ * is exposed with `aria-activedescendant`; options never take focus. Down/Up
+ * open the popup at the first/last enabled option and then move the active
+ * option, Home/End jump to the edges, Enter selects, Escape closes and restores
+ * trigger focus, Tab closes, and Backspace/Delete removes the last chip.
+ *
+ * Known gaps:
+ * - Home/End move the active option instead of the text caret in the filter
+ *   input (listbox semantics win over editable-combobox caret semantics).
+ * - The filter input is named "Filter options"; the field label is carried by
+ *   the trigger, not the input.
+ * - The filter input exists only while the popup is open, so typing on the
+ *   closed trigger does not start a search.
+ * - Chip remove buttons are keyboard reachable, but arrow keys do not move
+ *   between chips; Backspace/Delete on the trigger removes the last chip.
+ * - The active option is tracked by index, so reordering `options` while the
+ *   popup is open can move the highlight to a different option.
  */
 export function Combobox(props: ComboboxProps) {
   const {
@@ -82,18 +120,23 @@ export function Combobox(props: ComboboxProps) {
     return internalSingle ? [internalSingle] : [];
   }, [internalMulti, internalSingle, multiple, props.value]);
 
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return options;
-    return options.filter((option) =>
-      `${option.label} ${option.description ?? ''}`.toLowerCase().includes(needle),
-    );
-  }, [options, query]);
+  const filtered = useMemo(() => filterOptions(options, query), [options, query]);
+
+  // Close resets the transient filter so reopening never shows a stale,
+  // hidden query that filters the list down to nothing.
+  const closePopup = useCallback((focusTrigger = false) => {
+    setOpen(false);
+    setQuery('');
+    if (focusTrigger) triggerRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+        setQuery('');
+      }
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
@@ -114,11 +157,10 @@ export function Combobox(props: ComboboxProps) {
         const nextSingle = next[next.length - 1] ?? '';
         setInternalSingle(nextSingle);
         (props.onChange as ((value: string) => void) | undefined)?.(nextSingle);
-        setOpen(false);
-        triggerRef.current?.focus();
+        closePopup(true);
       }
     },
-    [multiple, props.onChange],
+    [closePopup, multiple, props.onChange],
   );
 
   const toggleOption = useCallback(
@@ -169,14 +211,33 @@ export function Combobox(props: ComboboxProps) {
   // (render, aria-activedescendant and Enter) agrees on the same option.
   const safeIndex = filtered.length ? Math.min(activeIndex, filtered.length - 1) : -1;
 
+  const openWithActive = useCallback(
+    (edge: 'first' | 'last') => {
+      const target =
+        edge === 'first'
+          ? firstEnabledIndex(filtered)
+          : firstEnabledIndex(filtered, filtered.length - 1, -1);
+      setActiveIndex(target === -1 ? 0 : target);
+      setOpen(true);
+    },
+    [filtered],
+  );
+
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
       if (disabled) return;
-      if (!open) {
-        if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
-          event.preventDefault();
-          setOpen(true);
-        }
+      // Key events from nested chip remove buttons must not drive the
+      // combobox; each chip handles its own keys.
+      if (event.target !== event.currentTarget) return;
+      if (
+        multiple &&
+        (event.key === 'Backspace' || event.key === 'Delete') &&
+        (!searchable || query === '') &&
+        selectedValues.length > 0
+      ) {
+        // Keyboard removal for the selected chip values.
+        event.preventDefault();
+        commit(selectedValues.slice(0, -1));
         return;
       }
       if (
@@ -189,14 +250,17 @@ export function Combobox(props: ComboboxProps) {
       ) {
         // APG type-ahead for listboxes: jump to the next option whose label
         // starts with the buffered keys (buffer resets after 500ms idle).
+        // It also works while closed, opening the popup on the first key.
         event.preventDefault();
+        const wasOpen = open;
+        if (!wasOpen) setOpen(true);
         typeAheadRef.current += event.key.toLowerCase();
         if (typeAheadTimerRef.current) clearTimeout(typeAheadTimerRef.current);
         typeAheadTimerRef.current = setTimeout(() => {
           typeAheadRef.current = '';
         }, 500);
         const needle = typeAheadRef.current;
-        const start = safeIndex + 1;
+        const start = wasOpen ? safeIndex + 1 : 0;
         for (let attempt = 0; attempt < filtered.length; attempt += 1) {
           const index = (start + attempt) % filtered.length;
           const option = filtered[index];
@@ -208,10 +272,17 @@ export function Combobox(props: ComboboxProps) {
         }
         return;
       }
+      if (!open) {
+        if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+          event.preventDefault();
+          openWithActive(event.key === 'ArrowUp' ? 'last' : 'first');
+        }
+        return;
+      }
       if (event.key === 'Escape') {
         event.preventDefault();
-        setOpen(false);
-        triggerRef.current?.focus();
+        event.stopPropagation();
+        closePopup(true);
       } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         moveActive(event.key === 'ArrowDown' ? 1 : -1);
@@ -223,10 +294,25 @@ export function Combobox(props: ComboboxProps) {
         const option = filtered[safeIndex];
         if (option) toggleOption(option);
       } else if (event.key === 'Tab') {
-        setOpen(false);
+        closePopup();
       }
     },
-    [disabled, filtered, moveActive, moveActiveToEdge, open, safeIndex, searchable, toggleOption],
+    [
+      closePopup,
+      commit,
+      disabled,
+      filtered,
+      moveActive,
+      moveActiveToEdge,
+      multiple,
+      open,
+      openWithActive,
+      query,
+      safeIndex,
+      searchable,
+      selectedValues,
+      toggleOption,
+    ],
   );
 
   const selectedOptions = options.filter((option) => selectedValues.includes(option.value));
@@ -238,25 +324,39 @@ export function Combobox(props: ComboboxProps) {
   );
   const triggerContent = (
     <>
-      <span className="flex min-w-0 flex-wrap items-center gap-1">
+      <span className="pointer-events-none flex min-w-0 flex-wrap items-center gap-1">
         {selectedOptions.length === 0 ? (
           <span className="text-fg-faint">{placeholder}</span>
         ) : multiple ? (
           selectedOptions.map((option) => (
             <span
               key={option.value}
-              className="inline-flex items-center gap-1 rounded-sm bg-bg-muted px-2 py-0.5 text-caption text-fg"
+              className="pointer-events-auto inline-flex items-center gap-1 rounded-sm bg-bg-muted px-2 py-0.5 text-caption text-fg"
             >
               {option.label}
               <button
                 type="button"
-                tabIndex={-1}
+                disabled={disabled}
                 aria-label={`Remove ${option.label}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   toggleOption(option);
+                  // The chip unmounts on removal; keep focus in the combobox.
+                  const focusTarget = open
+                    ? (inputRef.current ?? triggerRef.current)
+                    : triggerRef.current;
+                  focusTarget?.focus();
                 }}
-                className="focus-ring rounded-sm"
+                onKeyDown={(event) => {
+                  // Keep chip keys from driving the combobox overlay and give
+                  // the chip an Escape exit.
+                  event.stopPropagation();
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closePopup(true);
+                  }
+                }}
+                className="focus-ring rounded-sm disabled:pointer-events-none disabled:opacity-50"
               >
                 <X className="h-3 w-3" aria-hidden />
               </button>
@@ -268,7 +368,7 @@ export function Combobox(props: ComboboxProps) {
       </span>
       <ChevronDown
         className={cn(
-          'h-4 w-4 shrink-0 text-fg-muted transition-transform duration-fast',
+          'pointer-events-none h-4 w-4 shrink-0 text-fg-muted transition-transform duration-fast',
           open && 'rotate-180',
         )}
         aria-hidden
@@ -285,48 +385,58 @@ export function Combobox(props: ComboboxProps) {
       ) : null}
       {/* Searchable: the filter input carries role="combobox" while open (APG
           editable combobox) and this trigger carries the button role.
-          Non-searchable: the trigger itself is the select-only combobox. */}
-      {searchable ? (
-        // biome-ignore lint/a11y/useSemanticElements: in multiple mode the trigger surface hosts per-chip remove buttons, and a native <button> cannot contain interactive elements (invalid nesting that SSR HTML parsing auto-closes), so the searchable trigger stays a div with role="button"
-        <div
-          ref={(node) => {
-            triggerRef.current = node;
-          }}
-          role="button"
-          tabIndex={disabled ? -1 : 0}
-          aria-disabled={disabled || undefined}
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-controls={open ? listId : undefined}
-          aria-labelledby={label ? labelId : undefined}
-          aria-label={!label ? ariaLabel : undefined}
-          onClick={() => !disabled && setOpen((value) => !value)}
-          onKeyDown={onKeyDown}
-          className={triggerClassName}
-        >
-          {triggerContent}
-        </div>
-      ) : (
-        <div
-          ref={(node) => {
-            triggerRef.current = node;
-          }}
-          role="combobox"
-          tabIndex={disabled ? -1 : 0}
-          aria-disabled={disabled || undefined}
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-controls={open ? listId : undefined}
-          aria-activedescendant={open ? activeOptionId : undefined}
-          aria-labelledby={label ? labelId : undefined}
-          aria-label={!label ? ariaLabel : undefined}
-          onClick={() => !disabled && setOpen((value) => !value)}
-          onKeyDown={onKeyDown}
-          className={triggerClassName}
-        >
-          {triggerContent}
-        </div>
-      )}
+          Non-searchable: the trigger itself is the select-only combobox.
+          The trigger is an empty overlay rather than the visual surface so the
+          per-chip remove buttons are siblings, not nested interactive
+          descendants (axe `nested-interactive`). Visual text ignores pointer
+          events so clicks fall through to the overlay. */}
+      <div className={cn(triggerClassName, 'relative')}>
+        {searchable ? (
+          <button
+            ref={(node) => {
+              triggerRef.current = node;
+            }}
+            type="button"
+            tabIndex={disabled ? -1 : 0}
+            aria-disabled={disabled || undefined}
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            aria-controls={open ? listId : undefined}
+            aria-labelledby={label ? labelId : undefined}
+            aria-label={!label ? (ariaLabel ?? placeholder) : undefined}
+            onClick={() => {
+              if (disabled) return;
+              if (open) closePopup();
+              else setOpen(true);
+            }}
+            onKeyDown={onKeyDown}
+            className="focus-ring absolute inset-0 rounded-md"
+          />
+        ) : (
+          <div
+            ref={(node) => {
+              triggerRef.current = node;
+            }}
+            role="combobox"
+            tabIndex={disabled ? -1 : 0}
+            aria-disabled={disabled || undefined}
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            aria-controls={open ? listId : undefined}
+            aria-activedescendant={open ? activeOptionId : undefined}
+            aria-labelledby={label ? labelId : undefined}
+            aria-label={!label ? (ariaLabel ?? placeholder) : undefined}
+            onClick={() => {
+              if (disabled) return;
+              if (open) closePopup();
+              else setOpen(true);
+            }}
+            onKeyDown={onKeyDown}
+            className="focus-ring absolute inset-0 rounded-md"
+          />
+        )}
+        {triggerContent}
+      </div>
 
       {open ? (
         <div className="absolute left-0 right-0 top-full z-dropdown mt-1 rounded-md border border-border bg-bg-surface shadow-lg">
@@ -345,8 +455,10 @@ export function Combobox(props: ComboboxProps) {
                 ref={inputRef}
                 value={query}
                 onChange={(event) => {
-                  setQuery(event.target.value);
-                  setActiveIndex(0);
+                  const nextQuery = event.target.value;
+                  setQuery(nextQuery);
+                  const nextActive = firstEnabledIndex(filterOptions(options, nextQuery));
+                  setActiveIndex(nextActive === -1 ? 0 : nextActive);
                 }}
                 onKeyDown={onKeyDown}
                 placeholder="Filter…"
@@ -366,53 +478,55 @@ export function Combobox(props: ComboboxProps) {
             role="listbox"
             aria-multiselectable={multiple || undefined}
             aria-labelledby={label ? labelId : undefined}
+            aria-label={!label ? (ariaLabel ?? 'Options') : undefined}
             className="scrollbar-thin max-h-60 overflow-y-auto p-1"
           >
-            {filtered.length === 0 ? (
-              <p className="px-2 py-3 text-center text-small text-fg-muted">{emptyMessage}</p>
-            ) : (
-              filtered.map((option, index) => {
-                const selected = selectedValues.includes(option.value);
-                return (
-                  <div
-                    key={option.value}
-                    id={optionId(index)}
-                    role="option"
-                    tabIndex={-1}
-                    aria-selected={selected}
-                    aria-disabled={option.disabled || undefined}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => toggleOption(option)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        toggleOption(option);
-                      }
-                    }}
-                    className={cn(
-                      'flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-small',
-                      index === safeIndex ? 'bg-bg-muted text-fg' : 'text-fg-muted',
-                      option.disabled && 'pointer-events-none opacity-50',
-                    )}
-                  >
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                      {selected ? <Check className="h-4 w-4 text-accent-500" aria-hidden /> : null}
-                    </span>
-                    {option.icon ? <span className="shrink-0">{option.icon}</span> : null}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">{option.label}</span>
-                      {option.description ? (
-                        <span className="block truncate text-caption text-fg-faint">
-                          {option.description}
-                        </span>
-                      ) : null}
-                    </span>
-                  </div>
-                );
-              })
-            )}
+            {filtered.map((option, index) => {
+              const selected = selectedValues.includes(option.value);
+              return (
+                <div
+                  key={option.value}
+                  id={optionId(index)}
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={selected}
+                  aria-disabled={option.disabled || undefined}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => {
+                    if (!option.disabled) setActiveIndex(index);
+                  }}
+                  onClick={() => toggleOption(option)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      toggleOption(option);
+                    }
+                  }}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-small',
+                    index === safeIndex ? 'bg-bg-muted text-fg' : 'text-fg-muted',
+                    option.disabled && 'pointer-events-none opacity-50',
+                  )}
+                >
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                    {selected ? <Check className="h-4 w-4 text-accent-500" aria-hidden /> : null}
+                  </span>
+                  {option.icon ? <span className="shrink-0">{option.icon}</span> : null}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{option.label}</span>
+                    {option.description ? (
+                      <span className="block truncate text-caption text-fg-faint">
+                        {option.description}
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
+              );
+            })}
           </div>
+          {filtered.length === 0 ? (
+            <p className="px-2 py-3 text-center text-small text-fg-muted">{emptyMessage}</p>
+          ) : null}
         </div>
       ) : null}
     </div>

@@ -43,6 +43,19 @@ describe('axe', () => {
     await expectNoSeriousAxeViolations(document.body);
   });
 
+  it('finds none in Combobox with chips and in select-only mode', async () => {
+    const { unmount } = render(
+      <Combobox multiple options={comboboxOptions} label="Targets" value={['a']} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Targets' }));
+    await expectNoSeriousAxeViolations(document.body);
+    unmount();
+
+    render(<Combobox options={comboboxOptions} label="Targets" searchable={false} />);
+    fireEvent.click(screen.getByRole('combobox', { name: 'Targets' }));
+    await expectNoSeriousAxeViolations(document.body);
+  });
+
   it('finds none in CommandPalette', async () => {
     render(
       <CommandPalette

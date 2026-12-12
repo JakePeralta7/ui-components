@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Combobox, type ComboboxOption } from './Combobox';
 
@@ -24,8 +25,7 @@ describe('Combobox', () => {
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('option', { name: /Alpha/ }));
     expect(onChange).toHaveBeenCalledWith(['a']);
-    // The selected value renders as a chip inside the trigger.
-    expect(trigger).toHaveTextContent('Alpha');
+    // The selected value renders as a chip inside the trigger surface.
     expect(screen.getByRole('button', { name: 'Remove Alpha' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('3 results found');
 
@@ -119,12 +119,14 @@ describe('Combobox', () => {
     fireEvent.keyDown(input, { key: 'Home' });
     expect(input).toHaveAttribute('aria-activedescendant', alpha.id);
 
-    // Hover makes the disabled option active; Enter and click still refuse it.
+    // Hovering a disabled option does not move the active option; a direct
+    // click is refused, and Enter still selects the enabled active option.
     fireEvent.mouseOver(legacy);
-    fireEvent.keyDown(input, { key: 'Enter' });
-    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveAttribute('aria-activedescendant', alpha.id);
     fireEvent.click(legacy);
     expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('a');
   });
 
   it('removes a selected chip without toggling the popover', () => {
@@ -134,7 +136,7 @@ describe('Combobox', () => {
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('option', { name: /Alpha/ }));
     expect(onChange).toHaveBeenCalledWith(['a']);
-    expect(trigger).toHaveTextContent('Alpha');
+    expect(screen.getByRole('button', { name: 'Remove Alpha' })).toBeInTheDocument();
 
     fireEvent.keyDown(screen.getByLabelText('Filter options'), { key: 'Escape' });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
@@ -258,7 +260,8 @@ describe('Combobox', () => {
     expect(input).toHaveClass('ps-6');
     expect(input).not.toHaveClass('pl-6');
 
-    const icon = input.parentElement?.querySelector('svg');
+    // The search icon is the input's immediate previous sibling.
+    const icon = input.previousElementSibling;
     expect(icon).toHaveClass('start-3');
     expect(icon).not.toHaveClass('left-3');
 
@@ -310,5 +313,193 @@ describe('Combobox', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe('keyboard interaction (user-event)', () => {
+    it('opens at the first or last enabled option from the trigger', async () => {
+      const user = userEvent.setup();
+      render(<Combobox options={options} label="Targets" />);
+      const trigger = screen.getByRole('button', { name: 'Targets' });
+      trigger.focus();
+
+      await user.keyboard('{ArrowUp}');
+      let input = screen.getByLabelText('Filter options');
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: /Beta/ }).id,
+      );
+
+      await user.keyboard('{Escape}');
+      expect(trigger).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      input = screen.getByLabelText('Filter options');
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: /Alpha/ }).id,
+      );
+    });
+
+    it('selects the active option with Enter and restores trigger focus', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Combobox options={options} onChange={onChange} label="Targets" />);
+      const trigger = screen.getByRole('button', { name: 'Targets' });
+
+      await user.click(trigger);
+      await user.keyboard('{ArrowDown}{Enter}');
+
+      expect(onChange).toHaveBeenCalledWith('b');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+    });
+
+    it('closes on Escape and Tab from the filter input', async () => {
+      const user = userEvent.setup();
+      render(<Combobox options={options} label="Targets" />);
+      const trigger = screen.getByRole('button', { name: 'Targets' });
+
+      await user.click(trigger);
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+
+      await user.click(trigger);
+      await user.keyboard('{Tab}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+    it('clears the filter on close so reopening shows every option', async () => {
+      const user = userEvent.setup();
+      render(<Combobox options={options} label="Targets" />);
+      const trigger = screen.getByRole('button', { name: 'Targets' });
+
+      await user.click(trigger);
+      await user.type(screen.getByLabelText('Filter options'), 'second');
+      expect(screen.getAllByRole('option')).toHaveLength(1);
+
+      await user.keyboard('{Escape}');
+      await user.click(trigger);
+      expect(screen.getByLabelText('Filter options')).toHaveValue('');
+      expect(screen.getAllByRole('option')).toHaveLength(3);
+    });
+
+    it('removes the last chip with Backspace only when the filter is empty', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Combobox multiple options={options} onChange={onChange} label="Targets" />);
+
+      await user.click(screen.getByRole('button', { name: 'Targets' }));
+      await user.click(screen.getByRole('option', { name: /Alpha/ }));
+      await user.click(screen.getByRole('option', { name: /Beta/ }));
+      expect(onChange).toHaveBeenLastCalledWith(['a', 'b']);
+
+      const input = screen.getByLabelText('Filter options');
+      await user.type(input, 'x');
+      await user.keyboard('{Backspace}');
+      expect(onChange).toHaveBeenLastCalledWith(['a', 'b']);
+      expect(screen.getByRole('button', { name: 'Remove Beta' })).toBeInTheDocument();
+
+      await user.keyboard('{Backspace}');
+      expect(onChange).toHaveBeenLastCalledWith(['a']);
+      expect(screen.queryByRole('button', { name: 'Remove Beta' })).not.toBeInTheDocument();
+    });
+
+    it('gives the pointer-only chip remove button an Escape exit', async () => {
+      const user = userEvent.setup();
+      render(<Combobox multiple options={options} onChange={() => {}} label="Targets" />);
+      await user.click(screen.getByRole('button', { name: 'Targets' }));
+      await user.click(screen.getByRole('option', { name: /Alpha/ }));
+
+      screen.getByRole('button', { name: 'Remove Alpha' }).focus();
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Targets' })).toHaveFocus();
+    });
+
+    it('removes a chip with Enter without toggling the active option', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Combobox multiple options={options} onChange={onChange} label="Targets" />);
+      await user.click(screen.getByRole('button', { name: 'Targets' }));
+      await user.click(screen.getByRole('option', { name: /Alpha/ }));
+      expect(onChange).toHaveBeenLastCalledWith(['a']);
+
+      screen.getByRole('button', { name: 'Remove Alpha' }).focus();
+      await user.keyboard('{Enter}');
+
+      // A bubbled Enter would also toggle the active option and re-add Alpha.
+      expect(onChange).toHaveBeenLastCalledWith([]);
+    });
+
+    it('selects the active option when Enter is pressed on the open trigger', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Combobox multiple options={options} onChange={onChange} label="Targets" />);
+      const trigger = screen.getByRole('button', { name: 'Targets' });
+
+      await user.click(trigger);
+      await user.keyboard('{ArrowDown}');
+      trigger.focus();
+      await user.keyboard('{Enter}');
+
+      expect(onChange).toHaveBeenCalledWith(['b']);
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+    });
+
+    it('resets the active option to the first enabled match when filtering', async () => {
+      const user = userEvent.setup();
+      const gated: ComboboxOption[] = [
+        { value: 'legacy', label: 'Beta legacy', disabled: true },
+        { value: 'current', label: 'Beta current' },
+      ];
+      render(<Combobox options={gated} label="Targets" />);
+      await user.click(screen.getByRole('button', { name: 'Targets' }));
+
+      const input = screen.getByLabelText('Filter options');
+      await user.type(input, 'beta');
+
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: /Beta current/ }).id,
+      );
+    });
+
+    it('renders the empty message outside the listbox', async () => {
+      const user = userEvent.setup();
+      render(<Combobox options={options} label="Targets" emptyMessage="No targets match" />);
+      await user.click(screen.getByRole('button', { name: 'Targets' }));
+      await user.type(screen.getByLabelText('Filter options'), 'zzz');
+
+      const listbox = screen.getByRole('listbox');
+      expect(listbox).toBeEmptyDOMElement();
+      expect(screen.getByText('No targets match')).toBeInTheDocument();
+      expect(listbox).not.toContainElement(screen.getByText('No targets match'));
+    });
+
+    it('type-ahead opens the popup and highlights a match when closed', async () => {
+      const user = userEvent.setup();
+      render(<Combobox options={options} searchable={false} label="Targets" />);
+      const trigger = screen.getByRole('combobox', { name: 'Targets' });
+      trigger.focus();
+
+      await user.keyboard('b');
+
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      expect(trigger).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: /Beta/ }).id,
+      );
+    });
+
+    it('disables chip removal and takes the trigger out of the tab order when disabled', () => {
+      render(<Combobox multiple disabled options={options} value={['a']} label="Targets" />);
+
+      const trigger = screen.getByRole('button', { name: 'Targets' });
+      expect(trigger).toHaveAttribute('tabindex', '-1');
+      expect(trigger).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('button', { name: 'Remove Alpha' })).toBeDisabled();
+    });
   });
 });
