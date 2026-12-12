@@ -15,6 +15,16 @@ exports/packaging, type strictness and test coverage.
 
 ### Added
 
+- Radix-backed `Popover` primitive.
+- `./flow/model` subpath export (pure flow model types/helpers, zero
+  xyflow/CSS imports) alongside `./flow`.
+- Tabs manual-activation mode and APG-conformant orientation arrow-key
+  gating (vertical arrows only move focus in vertical tablists).
+- Storybook autodocs pages generated via the preview `autodocs` tag.
+- Axe coverage for Menu/Switch/Meter/Modal/Stamp open states, using
+  `@testing-library/user-event` for realistic pointer/keyboard flows, plus
+  contrast tests for accent foreground/background pairs and FormField
+  hint+error `aria-describedby` wiring.
 - `tailwind-merge`-backed `cn()` helper: conflicting utilities resolve by
   argument order, so a host `className` overrides conflicting component
   utilities while non-conflicting ones (e.g. text size vs text color) are
@@ -41,6 +51,20 @@ exports/packaging, type strictness and test coverage.
 
 ### Changed
 
+- Peer ranges bounded to current majors (react/react-dom `^19.0.0`,
+  `@xyflow/react >=12.0.0 <14.0.0`, `react-router-dom >=7.0.0 <8.0.0`),
+  `repository` field added, and `tailwindcss` (`^4.3.5`) /
+  `tw-animate-css` (`^1.4.0`) declared as peer dependencies (hosts must
+  provide both).
+- Lucide alias imports migrated to primary names
+  (`TriangleExclamationPoint`, `LoaderCircle`, `Trash`, `House`); peer
+  floor raised to `lucide-react ^1.77.0`.
+- `forwardRef` components (Button, Switch, Label, Input, Select, Textarea)
+  migrated to React 19 ref-as-prop.
+- Dev-dependency migration: `@xyflow/react` v13 (peer range still admits
+  host v12), `typescript ^6.0.0` as a stepping stone toward the 7.0 matrix
+  (`src/vite-env.d.ts` added for the xyflow CSS side-effect import), and
+  Storybook `^11.0.5`.
 - Ecosystem matrix: TypeScript `^7.0.2`, React and React DOM `^19.3.1`,
   Vite `^8.4.2` (`@types/react` `^19.3.3`, `@types/react-dom` `^19.3.0`).
 - Linting migrated from ESLint to Biome (`biome check .` plus a
@@ -60,11 +84,17 @@ exports/packaging, type strictness and test coverage.
 
 ### Fixed
 
-- Combobox APG audit: `aria-activedescendant` option navigation (Down/Up,
-  Home/End), Enter selection with focus restore, Escape/Tab close, filter
-  reset on close, pointer-only chip removal with an Escape exit, type-ahead
-  while closed, and nested-interactive markup; covered by 12
-  keyboard/interaction tests.
+- Meter: `role="meter"` with `aria-valuetext` for the segmented gauge (was
+  `role="progressbar"`).
+- Overlay: focus restored to the opener on close, matching Dialog.
+- Combobox/CommandPalette APG focus carrier and keyboard audit: the
+  searchable trigger is `role="button"` and the focused input carries
+  `role="combobox"` while open (palette listbox `role="combobox"`,
+  live-region result counts, type-ahead for non-searchable comboboxes);
+  `aria-activedescendant` option navigation (Down/Up, Home/End), Enter
+  selection with focus restore, Escape/Tab close, filter reset on close,
+  pointer-only chip removal with an Escape exit, type-ahead while closed,
+  and nested-interactive markup; covered by 12 keyboard/interaction tests.
 - Chip remove buttons stay clickable above the Combobox trigger overlay.
 - FlowCanvas edge-tooltip accessibility: handles render as generic elements,
   so the author-supplied `aria-label` (a prohibited ARIA attribute there) was
@@ -72,3 +102,20 @@ exports/packaging, type strictness and test coverage.
 - RTL audit: physical CSS properties replaced with logical ones (Nav,
   Combobox, CommandPalette, Meter, ScrollRow) and `ScrollRow` controls now
   move toward the logical edge (direction-aware).
+
+### Removed
+
+- `src/adapters/index.ts` barrel (pulled both optional peers). Import
+  specific adapter modules instead (e.g. `@ui/adapters/react-router`).
+
+### Host migration notes
+
+- Combobox queries: searchable comboboxes no longer expose
+  `role="combobox"` on the closed trigger — the trigger is
+  `role="button"`; the input carries `role="combobox"` while open.
+  (Known impact: Dossier `MappingPage.test`, `SubjectQueue.test`.)
+- Meter queries: `progressbar` → `meter`.
+- Tabs: horizontal tablists ignore ArrowUp/ArrowDown (APG).
+- Ensure `lucide-react` `^1.77.0`+, `tailwindcss` `^4.3.5` and
+  `tw-animate-css` `^1.4.0` in host apps (now declared peers).
+- Replace any `adapters` barrel imports with the specific adapter file.
