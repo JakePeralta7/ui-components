@@ -7,6 +7,24 @@ This library is consumed from source via git submodule, so host apps pin it by
 commit SHA (or a git tag) rather than by a published npm version. The version
 heading below names the changelog entry; the pin is the SHA/tag.
 
+## [0.2.1] - 2026-12-13
+
+### Added
+
+- `ErrorBoundary` `resetKeys` prop: when any key changes, the error state
+  resets and children render again (the `react-error-boundary` pattern), so
+  callers need no remounting `key`.
+- `role="alert"` on the `ErrorBoundary` default fallback.
+
+### Fixed
+
+- `CheckboxField` hint is now associated with the checkbox through
+  `aria-describedby` (the hint paragraph carries the matching id).
+
+### Changed
+
+- TypeScript `noUnusedLocals` and `noUnusedParameters` enabled.
+
 ## [0.2.0] - 2026-12-12
 
 Toolchain migration (TypeScript 7 / React 19.3 / Vite 8, ESLint → Biome,
@@ -152,5 +170,6 @@ exports/packaging, type strictness and test coverage.
   `@radix-ui/react-popover` `^1.1.0` in host apps (now declared peers).
 - Replace any `adapters` barrel imports with the specific adapter file.
 
-[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/JakePeralta7/ui-components/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JakePeralta7/ui-components/compare/v0.1.0...v0.2.0
