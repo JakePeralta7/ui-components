@@ -33,7 +33,7 @@ describe('ScrollRow', () => {
   it('renders a labelled scrolling region with every item', () => {
     const region = renderRow();
 
-    expect(region).toHaveAttribute('role', 'region');
+    expect(region.tagName).toBe('SECTION');
     expect(region).toHaveAttribute('tabindex', '0');
     expect(screen.getByText('One')).toBeInTheDocument();
     expect(screen.getByText('Three')).toBeInTheDocument();

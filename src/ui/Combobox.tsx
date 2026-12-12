@@ -68,7 +68,7 @@ export function Combobox(props: ComboboxProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const triggerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLElement>(null);
   const typeAheadRef = useRef('');
   const typeAheadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const generatedId = useId();
@@ -170,7 +170,7 @@ export function Combobox(props: ComboboxProps) {
   const safeIndex = filtered.length ? Math.min(activeIndex, filtered.length - 1) : -1;
 
   const onKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLDivElement>) => {
+    (event: KeyboardEvent<HTMLElement>) => {
       if (disabled) return;
       if (!open) {
         if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
@@ -218,6 +218,11 @@ export function Combobox(props: ComboboxProps) {
         event.preventDefault();
         moveActiveToEdge(event.key === 'Home' ? 'first' : 'last');
       } else if (event.key === 'Enter') {
+        // The native trigger <button> activates itself (click toggles the
+        // popup) on Enter; let that run instead of selecting here. Enter on
+        // the filter input or the select-only combobox trigger selects the
+        // active option.
+        if (event.currentTarget.tagName === 'BUTTON') return;
         event.preventDefault();
         const option = filtered[safeIndex];
         if (option) toggleOption(option);
@@ -231,8 +236,52 @@ export function Combobox(props: ComboboxProps) {
   const selectedOptions = options.filter((option) => selectedValues.includes(option.value));
   const activeOptionId = safeIndex >= 0 ? optionId(safeIndex) : undefined;
 
+  const triggerClassName = cn(
+    'focus-ring flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-border bg-bg-surface px-3 py-1.5 text-start text-fg',
+    disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-bg-muted',
+  );
+  const triggerContent = (
+    <>
+      <span className="flex min-w-0 flex-wrap items-center gap-1">
+        {selectedOptions.length === 0 ? (
+          <span className="text-fg-faint">{placeholder}</span>
+        ) : multiple ? (
+          selectedOptions.map((option) => (
+            <span
+              key={option.value}
+              className="inline-flex items-center gap-1 rounded-sm bg-bg-muted px-2 py-0.5 text-caption text-fg"
+            >
+              {option.label}
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label={`Remove ${option.label}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  toggleOption(option);
+                }}
+                className="focus-ring rounded-sm"
+              >
+                <X className="h-3 w-3" aria-hidden />
+              </button>
+            </span>
+          ))
+        ) : (
+          <span className="truncate">{selectedOptions[0].label}</span>
+        )}
+      </span>
+      <ChevronDown
+        className={cn(
+          'h-4 w-4 shrink-0 text-fg-muted transition-transform duration-fast',
+          open && 'rotate-180',
+        )}
+        aria-hidden
+      />
+    </>
+  );
+
   return (
-    <div ref={rootRef} className={cn('relative text-small', className)} onKeyDown={onKeyDown}>
+    <div ref={rootRef} className={cn('relative text-small', className)}>
       {label ? (
         <span id={labelId} className="mb-1 block font-medium text-fg">
           {label}
@@ -241,59 +290,46 @@ export function Combobox(props: ComboboxProps) {
       {/* Searchable: the filter input carries role="combobox" while open (APG
           editable combobox) and this trigger is a plain button. Non-searchable:
           the trigger itself is the select-only combobox. */}
-      <div
-        ref={triggerRef}
-        role={searchable ? 'button' : 'combobox'}
-        tabIndex={disabled ? -1 : 0}
-        aria-disabled={disabled || undefined}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
-        aria-activedescendant={open && !searchable ? activeOptionId : undefined}
-        aria-labelledby={label ? labelId : undefined}
-        aria-label={!label ? ariaLabel : undefined}
-        onClick={() => !disabled && setOpen((value) => !value)}
-        className={cn(
-          'focus-ring flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-border bg-bg-surface px-3 py-1.5 text-start text-fg',
-          disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-bg-muted',
-        )}
-      >
-        <span className="flex min-w-0 flex-wrap items-center gap-1">
-          {selectedOptions.length === 0 ? (
-            <span className="text-fg-faint">{placeholder}</span>
-          ) : multiple ? (
-            selectedOptions.map((option) => (
-              <span
-                key={option.value}
-                className="inline-flex items-center gap-1 rounded-sm bg-bg-muted px-2 py-0.5 text-caption text-fg"
-              >
-                {option.label}
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  aria-label={`Remove ${option.label}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    toggleOption(option);
-                  }}
-                  className="focus-ring rounded-sm"
-                >
-                  <X className="h-3 w-3" aria-hidden />
-                </button>
-              </span>
-            ))
-          ) : (
-            <span className="truncate">{selectedOptions[0].label}</span>
-          )}
-        </span>
-        <ChevronDown
-          className={cn(
-            'h-4 w-4 shrink-0 text-fg-muted transition-transform duration-fast',
-            open && 'rotate-180',
-          )}
-          aria-hidden
-        />
-      </div>
+      {searchable ? (
+        <button
+          ref={(node) => {
+            triggerRef.current = node;
+          }}
+          type="button"
+          disabled={disabled}
+          aria-disabled={disabled || undefined}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-labelledby={label ? labelId : undefined}
+          aria-label={!label ? ariaLabel : undefined}
+          onClick={() => !disabled && setOpen((value) => !value)}
+          onKeyDown={onKeyDown}
+          className={triggerClassName}
+        >
+          {triggerContent}
+        </button>
+      ) : (
+        <div
+          ref={(node) => {
+            triggerRef.current = node;
+          }}
+          role="combobox"
+          tabIndex={disabled ? -1 : 0}
+          aria-disabled={disabled || undefined}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open ? activeOptionId : undefined}
+          aria-labelledby={label ? labelId : undefined}
+          aria-label={!label ? ariaLabel : undefined}
+          onClick={() => !disabled && setOpen((value) => !value)}
+          onKeyDown={onKeyDown}
+          className={triggerClassName}
+        >
+          {triggerContent}
+        </div>
+      )}
 
       {open ? (
         <div className="absolute left-0 right-0 top-full z-dropdown mt-1 rounded-md border border-border bg-bg-surface shadow-lg">
@@ -315,6 +351,7 @@ export function Combobox(props: ComboboxProps) {
                   setQuery(event.target.value);
                   setActiveIndex(0);
                 }}
+                onKeyDown={onKeyDown}
                 placeholder="Filter…"
                 role="combobox"
                 aria-label="Filter options"
@@ -344,11 +381,18 @@ export function Combobox(props: ComboboxProps) {
                     key={option.value}
                     id={optionId(index)}
                     role="option"
+                    tabIndex={-1}
                     aria-selected={selected}
                     aria-disabled={option.disabled || undefined}
                     onMouseDown={(event) => event.preventDefault()}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => toggleOption(option)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        toggleOption(option);
+                      }
+                    }}
                     className={cn(
                       'flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-small',
                       index === safeIndex ? 'bg-bg-muted text-fg' : 'text-fg-muted',

@@ -105,7 +105,7 @@ export function FileTree({
     });
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     const item = (event.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]');
     const path = item?.dataset.path;
@@ -121,7 +121,7 @@ export function FileTree({
     if (node.file) {
       const file = node.file;
       return (
-        <li key={node.path} role="none" className="flex items-center gap-1">
+        <div key={node.path} className="flex items-center gap-1">
           <button
             type="button"
             role="treeitem"
@@ -150,13 +150,13 @@ export function FileTree({
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : null}
-        </li>
+        </div>
       );
     }
 
     const open = expanded.has(node.path);
     return (
-      <li key={node.path} role="none">
+      <div key={node.path}>
         <button
           type="button"
           role="treeitem"
@@ -172,11 +172,12 @@ export function FileTree({
           <span className="truncate">{node.name}</span>
         </button>
         {open ? (
-          <ul role="group" className="ms-4 border-s border-border ps-2">
+          // biome-ignore lint/a11y/useSemanticElements: this group is the ARIA tree container for child treeitems; a fieldset would break the tree pattern
+          <div role="group" className="ms-4 border-s border-border ps-2">
             {node.children.map(renderNode)}
-          </ul>
+          </div>
         ) : null}
-      </li>
+      </div>
     );
   };
 
@@ -185,13 +186,13 @@ export function FileTree({
   }
 
   return (
-    <ul
+    <div
       role="tree"
       aria-label="Files"
       onKeyDown={handleKeyDown}
       className={cn('space-y-0.5', className)}
     >
       {root.children.map(renderNode)}
-    </ul>
+    </div>
   );
 }

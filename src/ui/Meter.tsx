@@ -103,6 +103,7 @@ export function Meter({
         </div>
       ) : null}
 
+      {/* biome-ignore lint/a11y/useSemanticElements: segmented fills and per-tone segments cannot render inside a native meter element (its children are fallback content), so the track needs role="meter" on a div */}
       <div
         role="meter"
         aria-valuemin={0}

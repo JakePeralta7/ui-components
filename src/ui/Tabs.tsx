@@ -309,6 +309,7 @@ export function Tabs({
               role="tabpanel"
               id={`${baseId}-panel-${tab.id}`}
               aria-labelledby={`${baseId}-tab-${tab.id}`}
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: APG tabs pattern puts tabindex="0" on the tabpanel so keyboard and screen-reader users can move focus into the panel
               tabIndex={0}
               hidden={current !== tab.id}
             >
@@ -442,6 +443,7 @@ export function TabPanel({ id, children, className, keepMounted = true }: TabPan
       role="tabpanel"
       id={`${baseId}-panel-${id}`}
       aria-labelledby={tabIds.includes(id) ? `${baseId}-tab-${id}` : undefined}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: APG tabs pattern puts tabindex="0" on the tabpanel so keyboard and screen-reader users can move focus into the panel
       tabIndex={0}
       hidden={!active}
       className={className}

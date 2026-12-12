@@ -66,7 +66,7 @@ export function ScrollRow({
   className = '',
 }: ScrollRowProps) {
   const scrollerId = useId();
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLElement>(null);
   const [metrics, setMetrics] = useState<RailMetrics>(EMPTY_METRICS);
 
   const measure = useCallback(() => {
@@ -136,11 +136,11 @@ export function ScrollRow({
 
   return (
     <div className="group/rail relative">
-      <div
+      <section
         ref={scrollerRef}
         id={scrollerId}
-        role="region"
         aria-label={label}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be keyboard-focusable so sighted keyboard users can scroll it (APG scrollable-region practice)
         tabIndex={0}
         className={cn(
           'scrollbar-thin flex overflow-x-auto pb-2 focus-ring',
@@ -153,7 +153,7 @@ export function ScrollRow({
         {Children.map(children, (child) => (
           <div className={cn('shrink-0', snap ? 'snap-start' : '')}>{child}</div>
         ))}
-      </div>
+      </section>
 
       {controls && metrics.overflow ? (
         <>

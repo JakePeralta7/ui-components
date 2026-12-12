@@ -414,11 +414,7 @@ function RouteEdgeView({
           style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
         >
           <Tooltip content={edge.tooltip ?? 'Route'} position="top">
-            <span
-              className={`flow-edge-label ${edge.warning || tone ? '' : 'is-quiet'}`}
-              tabIndex={0}
-              aria-label={edge.tooltip ?? 'Route'}
-            >
+            <span className={`flow-edge-label ${edge.warning || tone ? '' : 'is-quiet'}`}>
               {edge.warningShort ? (
                 <span className="flow-edge-warning">{edge.warningShort}</span>
               ) : null}
@@ -792,6 +788,7 @@ function FlowCanvasInner(props: FlowCanvasProps) {
               <p className="flow-palette-empty">No sources configured.</p>
             ) : null}
             {paletteSources.map((item) => (
+              // biome-ignore lint/a11y/noStaticElementInteractions: drag-to-canvas is a pointer enhancement; the nested Place button is the keyboard/AT equivalent that adds the same node
               <div
                 key={item.key}
                 className={`flow-palette-item flow-palette-item--source ${item.enabled === false ? 'is-disabled' : ''}`}
@@ -817,6 +814,7 @@ function FlowCanvasInner(props: FlowCanvasProps) {
               <p className="flow-palette-empty">No destinations configured.</p>
             ) : null}
             {paletteSinks.map((item) => (
+              // biome-ignore lint/a11y/noStaticElementInteractions: drag-to-canvas is a pointer enhancement; the nested Place button is the keyboard/AT equivalent that adds the same node
               <div
                 key={item.key}
                 className={`flow-palette-item flow-palette-item--sink ${item.enabled === false ? 'is-disabled' : ''}`}
@@ -838,6 +836,7 @@ function FlowCanvasInner(props: FlowCanvasProps) {
           </div>
         </aside>
       ) : null}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: HTML5 drag-and-drop target has no ARIA equivalent role; nodes can also be placed from the palette Place buttons without dragging */}
       <div ref={canvasWrapRef} className="flow-canvas-wrap" onDragOver={onDragOver} onDrop={onDrop}>
         <ReactFlow<EntityNode, RouteFlowEdge>
           nodes={nodes}

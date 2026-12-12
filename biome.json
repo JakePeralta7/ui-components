@@ -16,16 +16,16 @@
         "noArrayIndexKey": "warn"
       },
       "a11y": {
-        "noStaticElementInteractions": "warn",
-        "useKeyWithClickEvents": "warn",
+        "noStaticElementInteractions": "error",
+        "useKeyWithClickEvents": "error",
         "useButtonType": "error",
         "noLabelWithoutControl": "error",
         "noSvgWithoutTitle": "error",
-        "noNoninteractiveTabindex": "warn",
-        "noNoninteractiveElementToInteractiveRole": "warn",
-        "useAriaPropsSupportedByRole": "warn",
-        "useFocusableInteractive": "warn",
-        "useSemanticElements": "warn"
+        "noNoninteractiveTabindex": "error",
+        "noNoninteractiveElementToInteractiveRole": "error",
+        "useAriaPropsSupportedByRole": "error",
+        "useFocusableInteractive": "error",
+        "useSemanticElements": "error"
       },
       "correctness": {
         "useExhaustiveDependencies": "warn",

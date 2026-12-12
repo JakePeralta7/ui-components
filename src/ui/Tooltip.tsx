@@ -1,6 +1,8 @@
 import {
   cloneElement,
+  type FocusEvent,
   isValidElement,
+  type MouseEvent,
   type ReactElement,
   type ReactNode,
   useCallback,
@@ -134,6 +136,17 @@ export function Tooltip({ content, children, position = 'top', delay = 200 }: To
 
   // Prefer describing the actual focusable child; fall back to the wrapper when
   // the child is plain text so the tooltip still has a described trigger.
+  // Hover/focus handlers likewise move onto the cloned child so the wrapper
+  // span is a plain measuring box, composing with any handlers the child has.
+  const composeMouse = (existing: unknown, ours: () => void) => (event: MouseEvent) => {
+    if (typeof existing === 'function') (existing as (e: MouseEvent) => void)(event);
+    ours();
+  };
+  const composeFocus = (existing: unknown, ours: () => void) => (event: FocusEvent) => {
+    if (typeof existing === 'function') (existing as (e: FocusEvent) => void)(event);
+    ours();
+  };
+
   let trigger = children;
   if (isValidElement(children)) {
     const child = children as ReactElement<Record<string, unknown>>;
@@ -142,18 +155,25 @@ export function Tooltip({ content, children, position = 'top', delay = 200 }: To
       'aria-describedby': visible
         ? [typeof existing === 'string' ? existing : null, tooltipId].filter(Boolean).join(' ')
         : existing,
+      onMouseEnter: composeMouse(child.props.onMouseEnter, show),
+      onMouseLeave: composeMouse(child.props.onMouseLeave, hideOnMouseLeave),
+      onFocus: composeFocus(child.props.onFocus, show),
+      onBlur: composeFocus(child.props.onBlur, hide),
     });
   }
 
+  const childIsElement = isValidElement(children);
+
   return (
     <>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: handlers attach here only for plain-text children, where this span is the hover target itself; element children receive them via the cloneElement above */}
       <span
         ref={triggerRef}
-        aria-describedby={visible && !isValidElement(children) ? tooltipId : undefined}
-        onMouseEnter={show}
-        onMouseLeave={hideOnMouseLeave}
-        onFocus={show}
-        onBlur={hide}
+        aria-describedby={visible && !childIsElement ? tooltipId : undefined}
+        onMouseEnter={childIsElement ? undefined : show}
+        onMouseLeave={childIsElement ? undefined : hideOnMouseLeave}
+        onFocus={childIsElement ? undefined : show}
+        onBlur={childIsElement ? undefined : hide}
         className="inline-block"
       >
         {trigger}
