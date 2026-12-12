@@ -11,6 +11,48 @@ function declares(css: string, name: string): boolean {
   return css.includes(`${name}:`);
 }
 
+function stripComments(css: string): string {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+function customProperties(css: string): string[] {
+  return [...stripComments(css).matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((match) => match[1] ?? '');
+}
+
+function varReferences(css: string): string[] {
+  return [...stripComments(css).matchAll(/var\((--[a-z0-9-]+)\)/gi)].map((match) => match[1] ?? '');
+}
+
+const definedTokens = new Set(customProperties(tokensCss));
+const themeReferences = new Set(varReferences(themeCss));
+
+// Tokens declared in tokens.css that theme.css intentionally does not map.
+// "Internal-only" here means they are not part of the Tailwind theme surface:
+// each is either an internal compatibility alias or a raw scale value that a
+// consumer reads with CSS var() in plain CSS. Mapping them would duplicate a
+// Tailwind default or invent a utility namespace, so they are allowlisted
+// explicitly instead. The allowlist is asserted to be exact below.
+const INTERNAL_ONLY_TOKENS = new Set([
+  // Legacy alias for raw CSS foregrounds; check-tokens flags the --fg alias
+  // and points consumers to --fg-default / text-fg.
+  '--fg',
+  // Tailwind's default numeric spacing scale resolves these to the same px
+  // values (--spacing: 0.25rem), so a mapping would only shadow the defaults.
+  '--space-0',
+  '--space-1',
+  '--space-5',
+  '--space-12',
+  '--space-16',
+  // Raw component sizes with no matching Tailwind namespace (the semantic
+  // ones that do have one are mapped: --size-content-max/-wide-max).
+  '--size-icon-sm',
+  '--size-icon-md',
+  '--size-control',
+  '--size-header',
+  '--size-sidebar',
+  '--size-sidebar-collapsed',
+]);
+
 type Rgb = [number, number, number];
 
 const lightTokens = tokensCss.split('.dark {')[0] ?? '';
@@ -91,6 +133,31 @@ describe('shared token mapping', () => {
       'duration-fast',
     ]) {
       expect(themeCss).toContain(`@utility ${utility}`);
+    }
+  });
+
+  it('maps every token declared in tokens.css into theme.css', () => {
+    const unmapped = [...definedTokens]
+      .filter((name) => !themeReferences.has(name) && !INTERNAL_ONLY_TOKENS.has(name))
+      .sort();
+    expect(unmapped, 'map the token in theme.css or allowlist it as internal-only').toEqual([]);
+  });
+
+  it('references only tokens declared in tokens.css from theme.css', () => {
+    const undefinedReferences = [...themeReferences]
+      .filter((name) => !definedTokens.has(name))
+      .sort();
+    expect(undefinedReferences, 'theme.css references a token missing from tokens.css').toEqual([]);
+  });
+
+  it('keeps the internal-only token allowlist exact', () => {
+    for (const name of INTERNAL_ONLY_TOKENS) {
+      expect(definedTokens.has(name), `${name} is allowlisted but not declared in tokens.css`).toBe(
+        true,
+      );
+      expect(themeReferences.has(name), `${name} is allowlisted but now mapped in theme.css`).toBe(
+        false,
+      );
     }
   });
 
