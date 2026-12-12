@@ -1,0 +1,184 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  CheckboxField,
+  CheckboxGroup,
+  Field,
+  SelectField,
+  Textarea,
+  useFieldId,
+} from './FormField';
+
+function FieldIdProbe({ providedId }: { providedId?: string }) {
+  const result = useFieldId(providedId);
+  return <output data-testid="field-id">{JSON.stringify(result)}</output>;
+}
+
+function readFieldId() {
+  return JSON.parse(screen.getByTestId('field-id').textContent ?? '{}') as {
+    id: string;
+    describedBy?: string;
+    invalid?: boolean;
+    descriptionId: string;
+    errorId: string;
+  };
+}
+
+describe('FormField exports', () => {
+  it('toggles CheckboxField and renders its hint', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <CheckboxField
+        id="notify"
+        label="Email me"
+        checked={false}
+        onChange={onChange}
+        hint="Weekly digest"
+      />,
+    );
+
+    const checkbox = screen.getByRole('checkbox', { name: 'Email me' });
+    expect(checkbox).not.toBeChecked();
+    expect(screen.getByText('Weekly digest')).toBeInTheDocument();
+
+    fireEvent.click(checkbox);
+    expect(onChange).toHaveBeenCalledWith(true);
+
+    rerender(<CheckboxField id="notify" label="Email me" checked onChange={onChange} />);
+    expect(screen.getByRole('checkbox', { name: 'Email me' })).toBeChecked();
+  });
+
+  it('adds and removes values from CheckboxGroup', () => {
+    const onChange = vi.fn();
+    const options = [
+      { value: 'read', label: 'Read' },
+      { value: 'write', label: 'Write' },
+    ];
+    const { rerender } = render(
+      <CheckboxGroup
+        legend="Permissions"
+        options={options}
+        selected={['read']}
+        onChange={onChange}
+      />,
+    );
+
+    expect(screen.getByRole('group', { name: 'Permissions' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Read' })).toBeChecked();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Write' }));
+    expect(onChange).toHaveBeenCalledWith(['read', 'write']);
+
+    onChange.mockClear();
+    rerender(
+      <CheckboxGroup
+        legend="Permissions"
+        options={options}
+        selected={['read']}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Read' }));
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it('renders the CheckboxGroup empty message, including a custom one', () => {
+    const { rerender } = render(
+      <CheckboxGroup legend="Tags" options={[]} selected={[]} onChange={() => {}} />,
+    );
+    expect(screen.getByText('No options available.')).toBeInTheDocument();
+
+    rerender(
+      <CheckboxGroup
+        legend="Tags"
+        options={[]}
+        selected={[]}
+        onChange={() => {}}
+        emptyMessage="Nothing to tag."
+      />,
+    );
+    expect(screen.getByText('Nothing to tag.')).toBeInTheDocument();
+  });
+
+  it('wires Textarea to Field context and forwards its ref', () => {
+    const ref = createRef<HTMLTextAreaElement>();
+    render(
+      <Field id="notes" label="Notes" hint="Markdown" error="Too long">
+        <Textarea ref={ref} />
+      </Field>,
+    );
+
+    const textarea = screen.getByLabelText('Notes');
+    expect(textarea.tagName).toBe('TEXTAREA');
+    expect(textarea).toBe(ref.current);
+    expect(textarea).toHaveAttribute('aria-describedby', 'notes-description notes-error');
+    expect(textarea).toHaveAttribute('aria-invalid', 'true');
+    expect(textarea).toHaveClass('resize-y');
+  });
+
+  it('renders SelectField options and reports changes', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <SelectField
+        id="tone"
+        label="Tone"
+        value="info"
+        onChange={onChange}
+        options={[
+          { value: 'info', label: 'Info' },
+          { value: 'danger', label: 'Danger' },
+        ]}
+      />,
+    );
+
+    const select = screen.getByLabelText('Tone');
+    expect(select).toHaveValue('info');
+    fireEvent.change(select, { target: { value: 'danger' } });
+    expect(onChange).toHaveBeenCalledWith('danger');
+
+    rerender(
+      <SelectField
+        id="tone"
+        label="Tone"
+        value="info"
+        onChange={onChange}
+        options={[{ value: 'info', label: 'Info' }]}
+        disabled
+      />,
+    );
+    expect(screen.getByLabelText('Tone')).toBeDisabled();
+  });
+
+  it('generates ids outside Field and reads them from context inside Field', () => {
+    const standalone = render(<FieldIdProbe />);
+    const generated = readFieldId();
+    expect(generated.id).toBeTruthy();
+    expect(generated.descriptionId).toBe(`${generated.id}-description`);
+    expect(generated.errorId).toBe(`${generated.id}-error`);
+    expect(generated.describedBy).toBeUndefined();
+    expect(generated.invalid).toBeUndefined();
+    standalone.unmount();
+
+    render(
+      <Field id="email" label="Email" hint="Hint" error="Bad">
+        <FieldIdProbe />
+      </Field>,
+    );
+    expect(readFieldId()).toEqual({
+      id: 'email',
+      descriptionId: 'email-description',
+      errorId: 'email-error',
+      describedBy: 'email-description email-error',
+      invalid: true,
+    });
+  });
+
+  it('prefers an explicit id over the generated one', () => {
+    render(<FieldIdProbe providedId="custom" />);
+    const result = readFieldId();
+    expect(result.id).toBe('custom');
+    expect(result.descriptionId).toBe('custom-description');
+    expect(result.errorId).toBe('custom-error');
+  });
+});

@@ -1,0 +1,31 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { EmptyState } from './EmptyState';
+
+describe('EmptyState', () => {
+  it('renders title, description, icon and action', () => {
+    render(
+      <EmptyState
+        title="No flows"
+        description="Create one to get started."
+        icon={<span data-testid="empty-icon">i</span>}
+        action={<button type="button">New flow</button>}
+        className="mt-4"
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'No flows' })).toBeInTheDocument();
+    expect(screen.getByText('Create one to get started.')).toBeInTheDocument();
+    expect(screen.getByTestId('empty-icon')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New flow' })).toBeInTheDocument();
+    const surface = screen.getByText('No flows').closest('div');
+    expect(surface).toHaveClass('mt-4', 'border-dashed', 'text-center');
+  });
+
+  it('omits optional slots when they are not supplied', () => {
+    render(<EmptyState title="Nothing here" />);
+    expect(screen.getByRole('heading', { name: 'Nothing here' })).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('empty-icon')).not.toBeInTheDocument();
+  });
+});
