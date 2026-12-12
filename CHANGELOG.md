@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 This library is consumed from source via git submodule, so host apps pin it by
 commit SHA (or a git tag) rather than by a published npm version. The version
-headings below name the changelog entry; the pin is the SHA/tag.
+heading below names the changelog entry; the pin is the SHA/tag.
 
 ## [0.2.0] - 2026-12-12
 
@@ -86,6 +86,9 @@ exports/packaging, type strictness and test coverage.
 
 - Meter: `role="meter"` with `aria-valuetext` for the segmented gauge (was
   `role="progressbar"`).
+- Button: disabled/loading `asChild` now suppresses click activation on the
+  child element (previously only `aria-disabled`; link clicks and child
+  `onClick` handlers still fired).
 - Overlay: focus restored to the opener on close, matching Dialog.
 - Combobox/CommandPalette APG focus carrier and keyboard audit: the
   searchable trigger is `role="button"` and the focused input carries
@@ -116,6 +119,7 @@ exports/packaging, type strictness and test coverage.
   (Known impact: Dossier `MappingPage.test`, `SubjectQueue.test`.)
 - Meter queries: `progressbar` → `meter`.
 - Tabs: horizontal tablists ignore ArrowUp/ArrowDown (APG).
-- Ensure `lucide-react` `^1.77.0`+, `tailwindcss` `^4.3.5` and
-  `tw-animate-css` `^1.4.0` in host apps (now declared peers).
+- Ensure `lucide-react` `^1.77.0`+, `tailwindcss` `^4.3.5`,
+  `tw-animate-css` `^1.4.0`, `tailwind-merge` `^3.0.0` and
+  `@radix-ui/react-popover` `^1.1.0` in host apps (now declared peers).
 - Replace any `adapters` barrel imports with the specific adapter file.
