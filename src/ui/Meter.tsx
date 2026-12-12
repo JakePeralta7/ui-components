@@ -96,7 +96,7 @@ export function Meter({
             </span>
           ) : null}
           {showValue ? (
-            <span className="ml-auto text-caption tabular-nums text-fg-muted">
+            <span className="ms-auto text-caption tabular-nums text-fg-muted">
               {current} / {total}
             </span>
           ) : null}

@@ -129,6 +129,27 @@ describe('ScrollRow', () => {
     }
   });
 
+  it('anchors overflow controls to logical edges under dir="rtl"', () => {
+    render(
+      <div dir="rtl">
+        <ScrollRow label="Top Songs">
+          {items.map((item) => (
+            <div key={item}>{item}</div>
+          ))}
+        </ScrollRow>
+      </div>,
+    );
+    const region = screen.getByRole('region', { name: 'Top Songs' });
+    setLayout(region, { scrollWidth: 900, clientWidth: 300 });
+
+    const back = screen.getByRole('button', { name: 'Scroll Top Songs left' });
+    const forward = screen.getByRole('button', { name: 'Scroll Top Songs right' });
+    expect(back).toHaveClass('start-0');
+    expect(back).not.toHaveClass('left-0');
+    expect(forward).toHaveClass('end-0');
+    expect(forward).not.toHaveClass('right-0');
+  });
+
   it('marks items as snap targets when snap is enabled', () => {
     const region = renderRow({ snap: true });
 

@@ -338,7 +338,7 @@ export function Combobox(props: ComboboxProps) {
           {searchable ? (
             <div className="relative flex items-center gap-2 border-b border-border px-3 py-2">
               <Search
-                className="pointer-events-none absolute left-3 h-4 w-4 shrink-0 text-fg-muted"
+                className="pointer-events-none absolute start-3 h-4 w-4 shrink-0 text-fg-muted"
                 aria-hidden
               />
               <input
@@ -357,7 +357,7 @@ export function Combobox(props: ComboboxProps) {
                 aria-autocomplete="list"
                 aria-controls={listId}
                 aria-activedescendant={activeOptionId}
-                className="w-full bg-transparent pl-6 text-small text-fg placeholder:text-fg-faint focus-ring"
+                className="w-full bg-transparent ps-6 text-small text-fg placeholder:text-fg-faint focus-ring"
               />
             </div>
           ) : null}

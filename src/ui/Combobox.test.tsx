@@ -246,6 +246,28 @@ describe('Combobox', () => {
     expect(onChange).toHaveBeenCalledWith('a');
   });
 
+  it('uses logical start spacing for the filter icon and input under dir="rtl"', () => {
+    render(
+      <div dir="rtl">
+        <Combobox options={options} label="Targets" />
+      </div>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Targets' }));
+
+    const input = screen.getByLabelText('Filter options');
+    expect(input).toHaveClass('ps-6');
+    expect(input).not.toHaveClass('pl-6');
+
+    const icon = input.parentElement?.querySelector('svg');
+    expect(icon).toHaveClass('start-3');
+    expect(icon).not.toHaveClass('left-3');
+
+    // Filtering still works when the surrounding document is RTL.
+    fireEvent.change(input, { target: { value: 'second' } });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option', { name: /Beta/ })).toBeInTheDocument();
+  });
+
   it('accumulates rapid type-ahead keys and resets after idle when not searchable', () => {
     vi.useFakeTimers();
     try {

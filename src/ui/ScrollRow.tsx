@@ -169,7 +169,7 @@ export function ScrollRow({
             aria-controls={scrollerId}
             disabled={!metrics.canScrollBack}
             onClick={() => scrollByPage(-1)}
-            className={cn(controlClass, 'left-0')}
+            className={cn(controlClass, 'start-0')}
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
@@ -181,7 +181,7 @@ export function ScrollRow({
             aria-controls={scrollerId}
             disabled={!metrics.canScrollForward}
             onClick={() => scrollByPage(1)}
-            className={cn(controlClass, 'right-0')}
+            className={cn(controlClass, 'end-0')}
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Button>

@@ -120,7 +120,7 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
               <Search
                 size={18}
                 aria-hidden
-                className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 text-fg-muted"
+                className="pointer-events-none absolute start-0 top-1/2 -translate-y-1/2 text-fg-muted"
               />
               <input
                 ref={inputRef}
@@ -141,7 +141,7 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder="Go to..."
-                className="h-12 w-full border-none bg-transparent pl-8 text-fg placeholder:text-fg-faint focus-ring"
+                className="h-12 w-full border-none bg-transparent ps-8 text-fg placeholder:text-fg-faint focus-ring"
               />
             </div>
           </div>

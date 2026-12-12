@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from './Button';
+import { Combobox } from './Combobox';
 import { FileTree } from './FileTree';
 import {
   Menu,
@@ -10,6 +11,7 @@ import {
   MenuShortcut,
   MenuTrigger,
 } from './Menu';
+import { ScrollRow } from './ScrollRow';
 
 const meta = {
   title: 'UI/RTL layout',
@@ -47,6 +49,30 @@ export const FlippedTreeAndMenu: Story = {
         </MenuContent>
       </Menu>
       <FileTree {...args} />
+    </div>
+  ),
+};
+
+export const FlippedInputsAndRail: Story = {
+  render: () => (
+    <div dir="rtl" className="w-80 space-y-4">
+      <Combobox
+        options={[
+          { value: 'alpha', label: 'Alpha' },
+          { value: 'beta', label: 'Beta' },
+        ]}
+        label="Targets"
+        placeholder="Choose a target"
+      />
+      <ScrollRow label="Recently played">
+        {['Aurora', 'Basalt', 'Cinder', 'Delta', 'Ember', 'Fathom', 'Glint', 'Harbor'].map(
+          (track) => (
+            <div key={track} className="rounded-md border border-border px-3 py-2 text-small">
+              {track}
+            </div>
+          ),
+        )}
+      </ScrollRow>
     </div>
   ),
 };

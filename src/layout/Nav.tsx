@@ -366,7 +366,7 @@ export function Nav({
     <>
       <button
         type="button"
-        className="focus-ring fixed left-3 top-3 z-toast rounded-lg bg-bg-surface p-2 text-fg-muted shadow-sm sm:hidden"
+        className="focus-ring fixed start-3 top-3 z-toast rounded-lg bg-bg-surface p-2 text-fg-muted shadow-sm sm:hidden"
         onClick={() => setMobileOpen((open) => !open)}
         aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
         aria-expanded={mobileOpen}
