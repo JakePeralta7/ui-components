@@ -22,4 +22,32 @@ describe('cn', () => {
     expect(cn('text-sm', 'text-danger-700')).toBe('text-sm text-danger-700');
     expect(cn('text-danger-700', 'text-sm')).toBe('text-danger-700 text-sm');
   });
+
+  it('keeps every custom theme text size alongside a text color', () => {
+    const customSizes = [
+      'text-page-title',
+      'text-section-title',
+      'text-body',
+      'text-small',
+      'text-caption',
+    ];
+    for (const size of customSizes) {
+      expect(cn(size, 'text-fg')).toBe(`${size} text-fg`);
+      expect(cn('text-fg', size)).toBe(`text-fg ${size}`);
+    }
+  });
+
+  it('resolves custom and standard text sizes by argument order', () => {
+    expect(cn('text-sm', 'text-small')).toBe('text-small');
+    expect(cn('text-small', 'text-sm')).toBe('text-sm');
+  });
+
+  it('resolves the library theme utilities by argument order', () => {
+    expect(cn('px-4', 'px-page-x')).toBe('px-page-x');
+    expect(cn('p-2', 'p-card')).toBe('p-card');
+    expect(cn('max-w-xl', 'max-w-content')).toBe('max-w-content');
+    expect(cn('duration-150', 'duration-fast')).toBe('duration-fast');
+    expect(cn('z-50', 'z-dropdown')).toBe('z-dropdown');
+    expect(cn('animate-spin', 'animate-fade-in')).toBe('animate-fade-in');
+  });
 });
