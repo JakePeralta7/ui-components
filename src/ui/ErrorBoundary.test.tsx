@@ -24,7 +24,9 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByRole('heading', { name: "Couldn't load this page" })).toBeInTheDocument();
+    const heading = screen.getByRole('heading', { name: "Couldn't load this page" });
+    expect(heading).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toContainElement(heading);
     expect(consoleError).toHaveBeenCalled();
 
     shouldThrow = false;
@@ -42,5 +44,40 @@ describe('ErrorBoundary', () => {
 
     expect(screen.getByText('Custom fallback')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('resets the error state when a reset key changes, but not when keys are equal', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let shouldThrow = true;
+
+    function MaybeBoom() {
+      if (shouldThrow) throw new Error('boom');
+      return <p>Recovered content</p>;
+    }
+
+    const { rerender } = render(
+      <ErrorBoundary resetKeys={['content-a']}>
+        <MaybeBoom />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole('heading', { name: "Couldn't load this page" })).toBeInTheDocument();
+
+    shouldThrow = false;
+    rerender(
+      <ErrorBoundary resetKeys={['content-a']}>
+        <MaybeBoom />
+      </ErrorBoundary>,
+    );
+    // Same key contents (new array): the boundary keeps showing the fallback.
+    expect(screen.getByRole('heading', { name: "Couldn't load this page" })).toBeInTheDocument();
+    expect(screen.queryByText('Recovered content')).not.toBeInTheDocument();
+
+    rerender(
+      <ErrorBoundary resetKeys={['content-b']}>
+        <MaybeBoom />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByText('Recovered content')).toBeInTheDocument();
   });
 });

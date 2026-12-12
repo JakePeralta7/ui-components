@@ -322,6 +322,7 @@ interface CheckboxFieldProps {
 }
 
 export function CheckboxField({ id, label, checked, onChange, hint }: CheckboxFieldProps) {
+  const hintId = hint ? `${id}-hint` : undefined;
   return (
     <div className="flex items-start gap-2">
       <input
@@ -329,13 +330,18 @@ export function CheckboxField({ id, label, checked, onChange, hint }: CheckboxFi
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
+        aria-describedby={hintId}
         className="mt-0.5 h-4 w-4 rounded border-border accent-accent-500"
       />
       <div>
         <label htmlFor={id} className="text-sm text-fg cursor-pointer">
           {label}
         </label>
-        {hint ? <p className="text-xs text-fg-faint">{hint}</p> : null}
+        {hint ? (
+          <p id={hintId} className="text-xs text-fg-faint">
+            {hint}
+          </p>
+        ) : null}
       </div>
     </div>
   );

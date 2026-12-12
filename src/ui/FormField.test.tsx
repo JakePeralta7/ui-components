@@ -49,6 +49,27 @@ describe('FormField exports', () => {
     expect(screen.getByRole('checkbox', { name: 'Email me' })).toBeChecked();
   });
 
+  it('wires CheckboxField hint through aria-describedby', () => {
+    const { rerender } = render(
+      <CheckboxField
+        id="notify"
+        label="Email me"
+        checked={false}
+        onChange={() => {}}
+        hint="Weekly digest"
+      />,
+    );
+
+    const checkbox = screen.getByRole('checkbox', { name: 'Email me' });
+    expect(checkbox).toHaveAttribute('aria-describedby', 'notify-hint');
+    expect(screen.getByText('Weekly digest')).toHaveAttribute('id', 'notify-hint');
+
+    rerender(<CheckboxField id="notify" label="Email me" checked={false} onChange={() => {}} />);
+    expect(screen.getByRole('checkbox', { name: 'Email me' })).not.toHaveAttribute(
+      'aria-describedby',
+    );
+  });
+
   it('adds and removes values from CheckboxGroup', () => {
     const onChange = vi.fn();
     const options = [

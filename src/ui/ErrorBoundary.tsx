@@ -5,11 +5,23 @@ import { Button } from './Button';
 interface ErrorBoundaryProps {
   children: React.ReactNode;
   fallback?: React.ReactNode;
+  /**
+   * Keys identifying the rendered content. When any key changes, the error
+   * state resets and children render again (the react-error-boundary pattern),
+   * so callers need no remounting `key`.
+   */
+  resetKeys?: unknown[];
 }
 
 interface ErrorBoundaryState {
   hasError: boolean;
   error: Error | null;
+}
+
+function resetKeysEqual(a: unknown[] | undefined, b: unknown[] | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  return a.every((value, index) => Object.is(value, b[index]));
 }
 
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -26,6 +38,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     console.error('ErrorBoundary caught a render error', error, info);
   }
 
+  componentDidUpdate(prevProps: ErrorBoundaryProps) {
+    if (this.state.hasError && !resetKeysEqual(prevProps.resetKeys, this.props.resetKeys)) {
+      this.setState({ hasError: false, error: null });
+    }
+  }
+
   handleReset = () => {
     this.setState({ hasError: false, error: null });
   };
@@ -34,7 +52,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback;
       return (
-        <div className="flex min-h-75 items-center justify-center p-8">
+        <div role="alert" className="flex min-h-75 items-center justify-center p-8">
           <div className="text-center max-w-md">
             <div className="mx-auto mb-4 w-12 h-12 rounded-full bg-danger-500/10 flex items-center justify-center">
               <TriangleExclamationPoint size={24} className="text-danger-500" />
