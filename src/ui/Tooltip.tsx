@@ -1,6 +1,7 @@
 import {
   cloneElement,
   type FocusEvent,
+  Fragment,
   isValidElement,
   type MouseEvent,
   type ReactElement,
@@ -149,9 +150,11 @@ export function Tooltip({ content, children, position = 'top', delay = 200 }: To
   }, [visible, hide]);
 
   // Prefer describing the actual focusable child; fall back to the wrapper when
-  // the child is plain text so the tooltip still has a described trigger.
-  // Hover/focus handlers likewise move onto the cloned child so the wrapper
-  // span is a plain measuring box, composing with any handlers the child has.
+  // the child is plain text (or a Fragment, which cannot take props) so the
+  // tooltip still has a described trigger. The wrapper always owns hover/focus
+  // handlers: React bubbles those events, so a child that does not forward props
+  // still opens the tooltip. String-typed children also get composed handlers so
+  // their own onMouseEnter/onFocus keep working on the node itself.
   const composeMouse = (existing: unknown, ours: () => void) => (event: MouseEvent) => {
     if (typeof existing === 'function') (existing as (e: MouseEvent) => void)(event);
     ours();
@@ -161,33 +164,38 @@ export function Tooltip({ content, children, position = 'top', delay = 200 }: To
     ours();
   };
 
+  const childIsElement = isValidElement(children) && (children as ReactElement).type !== Fragment;
   let trigger = children;
-  if (isValidElement(children)) {
+  if (childIsElement) {
     const child = children as ReactElement<Record<string, unknown>>;
     const existing = child.props['aria-describedby'];
+    const childHandlers =
+      typeof child.type === 'string'
+        ? {
+            onMouseEnter: composeMouse(child.props.onMouseEnter, show),
+            onMouseLeave: composeMouse(child.props.onMouseLeave, hideOnMouseLeave),
+            onFocus: composeFocus(child.props.onFocus, show),
+            onBlur: composeFocus(child.props.onBlur, hide),
+          }
+        : {};
     trigger = cloneElement(child, {
       'aria-describedby': visible
         ? [typeof existing === 'string' ? existing : null, tooltipId].filter(Boolean).join(' ')
         : existing,
-      onMouseEnter: composeMouse(child.props.onMouseEnter, show),
-      onMouseLeave: composeMouse(child.props.onMouseLeave, hideOnMouseLeave),
-      onFocus: composeFocus(child.props.onFocus, show),
-      onBlur: composeFocus(child.props.onBlur, hide),
+      ...childHandlers,
     });
   }
 
-  const childIsElement = isValidElement(children);
-
   return (
     <>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: handlers attach here only for plain-text children, where this span is the hover target itself; element children receive them via the cloneElement above */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: this span is the measuring box and the always-on hover/focus target; descendants' bubbling events open the tooltip even when the child component does not forward props */}
       <span
         ref={triggerRef}
         aria-describedby={visible && !childIsElement ? tooltipId : undefined}
-        onMouseEnter={childIsElement ? undefined : show}
-        onMouseLeave={childIsElement ? undefined : hideOnMouseLeave}
-        onFocus={childIsElement ? undefined : show}
-        onBlur={childIsElement ? undefined : hide}
+        onMouseEnter={show}
+        onMouseLeave={hideOnMouseLeave}
+        onFocus={show}
+        onBlur={hide}
         className="inline-block"
       >
         {trigger}

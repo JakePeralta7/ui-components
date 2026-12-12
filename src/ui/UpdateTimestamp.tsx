@@ -4,7 +4,7 @@ interface UpdateTimestampProps {
 }
 
 export function UpdateTimestamp({ lastUpdated, className }: UpdateTimestampProps) {
-  if (!lastUpdated) {
+  if (!lastUpdated || !Number.isFinite(lastUpdated.getTime())) {
     return <span className={className}>Not updated yet</span>;
   }
 

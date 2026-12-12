@@ -424,7 +424,7 @@ function RouteEdgeContent({
               <button
                 type="button"
                 className="flow-edge-label-button"
-                aria-label={edge.tooltip ?? 'Route'}
+                aria-label={edge.tooltip || undefined}
                 onPointerDown={(e) => e.stopPropagation()}
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => {

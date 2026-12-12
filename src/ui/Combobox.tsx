@@ -73,7 +73,8 @@ function firstEnabledIndex(options: ComboboxOption[], from = 0, step: 1 | -1 = 1
  * is exposed with `aria-activedescendant`; options never take focus. Down/Up
  * open the popup at the first/last enabled option and then move the active
  * option, Home/End jump to the edges, Enter selects, Escape closes and restores
- * trigger focus, Tab closes, and Backspace/Delete removes the last chip.
+ * trigger focus, Tab closes, and Backspace/Delete removes the last selected
+ * value.
  *
  * Known gaps:
  * - Home/End move the active option instead of the text caret in the filter
@@ -83,7 +84,8 @@ function firstEnabledIndex(options: ComboboxOption[], from = 0, step: 1 | -1 = 1
  * - The filter input exists only while the popup is open, so typing on the
  *   closed trigger does not start a search.
  * - Chip remove buttons are keyboard reachable, but arrow keys do not move
- *   between chips; Backspace/Delete on the trigger removes the last chip.
+ *   between chips; Backspace/Delete on the trigger removes the last selected
+ *   value, which may not be the last chip because chips render in options order.
  * - The active option is tracked by index, so reordering `options` while the
  *   popup is open can move the highlight to a different option.
  */
@@ -133,14 +135,11 @@ export function Combobox(props: ComboboxProps) {
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-        setQuery('');
-      }
+      if (!rootRef.current?.contains(event.target as Node)) closePopup();
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
+  }, [open, closePopup]);
 
   useEffect(() => {
     if (!open) return;
@@ -331,7 +330,7 @@ export function Combobox(props: ComboboxProps) {
           selectedOptions.map((option) => (
             <span
               key={option.value}
-              className="pointer-events-auto relative z-10 inline-flex cursor-pointer items-center gap-1 rounded-sm bg-bg-muted px-2 py-0.5 text-caption text-fg"
+              className="pointer-events-auto relative z-10 inline-flex cursor-default items-center gap-1 rounded-sm bg-bg-muted px-2 py-0.5 text-caption text-fg"
             >
               {option.label}
               <button
@@ -409,7 +408,7 @@ export function Combobox(props: ComboboxProps) {
             onClick={() => {
               if (disabled) return;
               if (open) closePopup();
-              else setOpen(true);
+              else openWithActive('first');
             }}
             onKeyDown={onKeyDown}
             className="focus-ring absolute inset-0 rounded-md"
@@ -431,7 +430,7 @@ export function Combobox(props: ComboboxProps) {
             onClick={() => {
               if (disabled) return;
               if (open) closePopup();
-              else setOpen(true);
+              else openWithActive('first');
             }}
             onKeyDown={onKeyDown}
             className="focus-ring absolute inset-0 rounded-md"
@@ -486,6 +485,7 @@ export function Combobox(props: ComboboxProps) {
             {filtered.map((option, index) => {
               const selected = selectedValues.includes(option.value);
               return (
+                // biome-ignore lint/a11y/useKeyWithClickEvents: options never take focus; the combobox input drives activation through aria-activedescendant
                 <div
                   key={option.value}
                   id={optionId(index)}
@@ -498,12 +498,6 @@ export function Combobox(props: ComboboxProps) {
                     if (!option.disabled) setActiveIndex(index);
                   }}
                   onClick={() => toggleOption(option)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      toggleOption(option);
-                    }
-                  }}
                   className={cn(
                     'flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-small',
                     index === safeIndex ? 'bg-bg-muted text-fg' : 'text-fg-muted',

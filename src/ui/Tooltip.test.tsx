@@ -28,6 +28,27 @@ describe('Tooltip', () => {
     expect(trigger).not.toHaveAttribute('aria-describedby');
   });
 
+  it('opens for a child component that does not forward props', async () => {
+    function OpaqueTrigger() {
+      return <button type="button">Opaque</button>;
+    }
+
+    render(
+      <Tooltip content="Still works" delay={0}>
+        <OpaqueTrigger />
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Opaque' });
+
+    fireEvent.mouseEnter(trigger);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Still works');
+    fireEvent.mouseLeave(trigger);
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+
+    fireEvent.focus(trigger);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Still works');
+  });
+
   it('opens on hover and closes on mouse leave', async () => {
     const trigger = renderTooltip();
 

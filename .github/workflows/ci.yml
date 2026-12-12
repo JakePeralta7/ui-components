@@ -20,7 +20,7 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
-      - run: pnpm test
+      - run: pnpm run test:coverage
       - run: pnpm run check:tokens
       - run: pnpm run lint
       - run: pnpm run build-storybook
