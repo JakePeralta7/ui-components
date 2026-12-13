@@ -10,6 +10,9 @@
  * checks raw colors, Tailwind escape hatches, arbitrary stacking/spacing,
  * inline animation, non-semantic focus rings, and redefinitions of shared
  * tokens outside the library's source styles (app overrides must be --accent-*).
+ * It also flags numeric z/duration bypasses, arbitrary typography and
+ * animation values, outline removal, forced-color-adjust: none,
+ * element.animate(), and smooth scrollIntoView() (see strictPatterns).
  *
  * Intentional exceptions use a line-scoped pragma on the same line or the
  * line immediately above it:
@@ -81,6 +84,46 @@ const strictPatterns = [
     id: 'non-semantic-ring',
     re: /\bring-(?:white|black|transparent|current|inherit|red|blue|green|yellow|gray|grey|slate|zinc|purple|orange|amber|teal|cyan|sky|indigo|violet|pink|rose|fuchsia|lime|emerald|stone|neutral)(?:-\d{2,3})?(?:\/\d+)?\b/gi,
     hint: 'use the focus-ring utility or ring-border-focus',
+  },
+  {
+    id: 'numeric-z',
+    re: /\bz-\d+\b/g,
+    hint: 'numeric z-index bypass; use a semantic z-* utility (z-dropdown, z-modal, ...)',
+  },
+  {
+    id: 'numeric-duration',
+    re: /\bduration-\d+\b/g,
+    hint: 'numeric duration bypass; use duration-fast/duration-base/duration-slow',
+  },
+  {
+    id: 'arbitrary-type',
+    re: /\b(?:leading|tracking)-\[[^\]\s]+\]|\btext-\[(?!#|rgb\(|hsl\(|oklch\(|var\(|white|black|transparent|current)[^\]\s]+\]/g,
+    hint: 'arbitrary typography value; use the shared text-* sizes and leading/tracking tokens',
+  },
+  {
+    id: 'outline-none',
+    re: /\b(?:[\w-]+:)*outline-none\b/g,
+    hint: 'removing the outline; use the shared focus-ring treatment instead',
+  },
+  {
+    id: 'forced-color-adjust',
+    re: /forced-color-adjust\s*:\s*none\b/gi,
+    hint: 'forced-color-adjust: none hides content in forced-colors mode; keep system colors',
+  },
+  {
+    id: 'element-animate',
+    re: /\.animate\s*\(/g,
+    hint: 'element.animate() bypasses shared motion tokens; use --motion-* utilities',
+  },
+  {
+    id: 'smooth-scroll',
+    re: /scrollIntoView\s*\((?:[^)]*?)behavior\s*:\s*['"]smooth['"]/g,
+    hint: 'smooth scrolling must respect prefers-reduced-motion; use auto behavior or the shared utility',
+  },
+  {
+    id: 'arbitrary-animate',
+    re: /\banimate-\[/g,
+    hint: 'arbitrary animation utility; use a shared animate-* utility',
   },
 ];
 

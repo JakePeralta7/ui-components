@@ -46,8 +46,8 @@ describe('cn', () => {
     expect(cn('px-4', 'px-page-x')).toBe('px-page-x');
     expect(cn('p-2', 'p-card')).toBe('p-card');
     expect(cn('max-w-xl', 'max-w-content')).toBe('max-w-content');
-    expect(cn('duration-150', 'duration-fast')).toBe('duration-fast');
-    expect(cn('z-50', 'z-dropdown')).toBe('z-dropdown');
+    expect(cn('duration-150', 'duration-fast')).toBe('duration-fast'); // ui-token-allow: numeric-duration
+    expect(cn('z-50', 'z-dropdown')).toBe('z-dropdown'); // ui-token-allow: numeric-z
     expect(cn('animate-spin', 'animate-fade-in')).toBe('animate-fade-in');
   });
 });

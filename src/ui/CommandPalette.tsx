@@ -107,7 +107,7 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
           aria-describedby={undefined}
           onOpenAutoFocus={handleOpenAutoFocus}
           onCloseAutoFocus={handleCloseAutoFocus}
-          className="fixed left-1/2 top-palette z-modal w-11/12 max-w-xl -translate-x-1/2 rounded-lg border border-border bg-bg-surface shadow-lg focus:outline-none"
+          className="fixed left-1/2 top-palette z-modal w-11/12 max-w-xl -translate-x-1/2 rounded-lg border border-border bg-bg-surface shadow-lg focus:outline-none" /* ui-token-allow: outline-none */
         >
           <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
           <div role="status" aria-live="polite" className="sr-only">

@@ -283,11 +283,30 @@ node web/ui-components/scripts/check-tokens.mjs web/src
 node web/ui-components/scripts/check-tokens.mjs web/src web/app
 ```
 
-It flags undefined `var(--*)`, legacy token names, raw hex/HSL/RGB or `var()` color utilities, `text-white`/`bg-black`/`text-black`/`bg-white`, `!important` and Tailwind `!` prefixes, arbitrary `z-*`/spacing/top/inset utilities, inline animation/timing, non-semantic ring colors, and any shared token redefined outside the library (only `--accent-*` overrides are allowed). Intentional brand assets can opt out with a line-scoped pragma (same line or line above):
+It flags undefined `var(--*)`, legacy token names, raw hex/HSL/RGB or `var()` color utilities, `text-white`/`bg-black`/`text-black`/`bg-white`, `!important` and Tailwind `!` prefixes, arbitrary `z-*`/spacing/top/inset utilities, inline animation/timing, non-semantic ring colors, and any shared token redefined outside the library (only `--accent-*` overrides are allowed). The strict set also covers numeric `z-<n>`/`duration-<n>` bypasses, arbitrary `text-[...]`/`leading-[...]`/`tracking-[...]` typography, `outline-none` (any variant), `forced-color-adjust: none`, `element.animate(`, smooth `scrollIntoView({ behavior: 'smooth' })`, and `animate-[...]` utilities — each with its own `ui-token-allow` pragma id (`numeric-z`, `numeric-duration`, `arbitrary-type`, `outline-none`, `forced-color-adjust`, `element-animate`, `smooth-scroll`, `arbitrary-animate`). Intentional brand assets can opt out with a line-scoped pragma (same line or line above):
 
 ```tsx
 // ui-token-allow: raw-color, arbitrary-color
 const brandMark = <span className="text-[#f5c518]">Plex</span>;
 ```
 
-Prefer the accent override contract over an allowlist. CI runs typecheck, tests, token check, lint and the Storybook build. Stories are colocated (`*.stories.tsx`, CSF3); the toolbar theme switcher previews light and dark tokens. Full visual-regression snapshots are a documented follow-up, not a dependency in this release.
+Prefer the accent override contract over an allowlist.
+
+### Contrast gate (`check:contrast`)
+
+```sh
+# from this repo's root:
+pnpm run check:contrast
+# from a consuming app's web/ dir, against the app's accent file:
+node ui-components/scripts/check-contrast.mjs src/accent.css
+```
+
+`check-contrast.mjs` resolves the HSL-channel values in `src/styles/tokens.css` (relative to the script, so the submodule copy is used) for light (`:root`/`.light`) and dark (`.dark` layered over light), computes WCAG relative-luminance contrast, and exits non-zero listing each failing pair with its mode, measured ratio and required threshold. File arguments are accent stylesheets: only `--accent-*` declarations override library values, per mode; other declarations are reported and ignored. Alpha values (`hsl(var(--x) / 0.5)`, token tints) are composited over the pair's underlying surface before measuring.
+
+Pairs checked in both modes (74 checks): text pairs at >= 4.5:1 — `--fg-default`/`--fg-muted`/`--fg-faint` on `--bg-app`/`--bg-surface`/`--bg-muted`/`--bg-inset`; `--accent-fg` on `--accent-500`/`--accent-600`; `--accent-600`/`--accent-700` on `--bg-surface`/`--bg-app`; `--danger-fg` on `--danger-500`/`--danger-600`; `--success-600` on `--bg-surface`; `--selection-fg` on `--selection-bg`; `--overlay-fg` on `--overlay-scrim`; `--accent-700` on `--accent-50`; the rendered tone tints (`--success-700`/`--danger-700`/`--warning-700` on their 10% tints over `--bg-surface`) and `--overlay-fg` on `--overlay-scrim`/60 over `--bg-app`. Non-text pairs at >= 3:1 — `--border-focus`, `--border-strong` and `--accent-500` against `--bg-app`/`--bg-surface`/`--bg-muted`.
+
+Excluded, by design (also printed by the script): `--fg-subtle` is decorative-only per `tokens.css` and is not gated; `--fg-on-accent` is not rendered by any primitive, so the gate checks `--accent-fg` — the rendered, host-overridable on-accent foreground — on the accent steps instead.
+
+Layering the gate onto the library defaults required small token corrections so the defaults themselves pass AA (see CHANGELOG `[Unreleased]`): dark `--danger-500`/`--danger-600` darkened (`0 70% 50%` / `0 75% 51%`) so white `--danger-fg` passes; light `--success-600` darkened to `142 70% 29%`; and `--border-strong` strengthened to `215 14% 53%` (light) / `222 14% 48%` (dark) so it meets the 3:1 non-text threshold. Derive each host accent step so these pairs pass in both modes; the gate is the authority.
+
+CI runs typecheck, tests, token check, lint and the Storybook build. Stories are colocated (`*.stories.tsx`, CSF3); the toolbar theme switcher previews light and dark tokens. Full visual-regression snapshots are a documented follow-up, not a dependency in this release.

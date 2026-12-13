@@ -23,7 +23,7 @@ export function SetupStep({ heading, intro, children, className = '', ref }: Set
         ref={ref}
         data-setup-step-heading="true"
         tabIndex={-1}
-        className="mb-1 text-section-title text-fg outline-none"
+        className="mb-1 text-section-title text-fg outline-none" /* ui-token-allow: outline-none */
       >
         {heading}
       </h2>

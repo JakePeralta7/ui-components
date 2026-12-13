@@ -1,0 +1,13 @@
+/* Deliberately broken accent fixture for scripts/check-contrast.test.mjs.
+   White --accent-fg on a light amber --accent-500 fails WCAG AA in both
+   modes. The gate must exit non-zero and name the failing pairs. */
+:root,
+.light {
+  --accent-500: 45 93% 50%;
+  --accent-fg: 0 0% 100%;
+}
+
+.dark {
+  --accent-500: 45 93% 50%;
+  --accent-fg: 0 0% 100%;
+}

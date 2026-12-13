@@ -22,7 +22,7 @@
   --fg: var(--fg-default);
 
   --border-default: 215 16% 88%;
-  --border-strong: 215 14% 75%;
+  --border-strong: 215 14% 53%;
   --border-focus: 224 67% 51%;
 
   /* The only tokens an app may override (see README accent contract). */
@@ -42,7 +42,7 @@
   --success-50: 142 40% 95%;
   --success-100: 142 60% 90%;
   --success-500: 142 70% 40%;
-  --success-600: 142 70% 33%;
+  --success-600: 142 70% 29%;
   --success-700: 142 70% 28%;
   --warning-50: 38 92% 95%;
   --warning-300: 38 92% 70%;
@@ -149,7 +149,7 @@
   --fg-faint: 215 13% 62%;
 
   --border-default: 222 16% 22%;
-  --border-strong: 222 14% 32%;
+  --border-strong: 222 14% 48%;
   --border-focus: 220 90% 65%;
 
   --accent-50: 224 55% 14%;
@@ -161,8 +161,8 @@
 
   --danger-50: 0 50% 14%;
   --danger-100: 0 55% 20%;
-  --danger-500: 0 70% 60%;
-  --danger-600: 0 75% 68%;
+  --danger-500: 0 70% 50%;
+  --danger-600: 0 75% 51%;
   --danger-700: 0 75% 72%;
   --danger-fg: 0 0% 100%;
   --success-50: 142 30% 14%;

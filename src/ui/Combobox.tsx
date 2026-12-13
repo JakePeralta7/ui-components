@@ -330,7 +330,7 @@ export function Combobox(props: ComboboxProps) {
           selectedOptions.map((option) => (
             <span
               key={option.value}
-              className="pointer-events-auto relative z-10 inline-flex cursor-default items-center gap-1 rounded-sm bg-bg-muted px-2 py-0.5 text-caption text-fg"
+              className="pointer-events-auto relative z-10 inline-flex cursor-default items-center gap-1 rounded-sm bg-bg-muted px-2 py-0.5 text-caption text-fg" /* ui-token-allow: numeric-z */
             >
               {option.label}
               <button

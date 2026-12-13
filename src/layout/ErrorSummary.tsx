@@ -85,7 +85,7 @@ export function ErrorSummary({
       ref={summaryRef}
       tabIndex={-1}
       role="alert"
-      className={`rounded-md border border-danger-500/40 bg-danger-500/10 p-4 text-danger-700 outline-none ${className}`}
+      className={`rounded-md border border-danger-500/40 bg-danger-500/10 p-4 text-danger-700 outline-none ${className}`} /* ui-token-allow: outline-none */
     >
       <h2 className="text-sm font-semibold">
         {heading ??

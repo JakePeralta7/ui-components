@@ -37,7 +37,11 @@ export function CompletionPanel({
   return (
     <div className="space-y-6">
       <div>
-        <h2 ref={ref} tabIndex={-1} className="text-section-title text-fg outline-none">
+        <h2
+          ref={ref}
+          tabIndex={-1}
+          className="text-section-title text-fg outline-none" /* ui-token-allow: outline-none */
+        >
           {title}
         </h2>
         {description ? <p className="mt-1 text-sm text-fg-muted">{description}</p> : null}

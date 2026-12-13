@@ -79,7 +79,7 @@ describe('Tooltip', () => {
     fireEvent.focus(trigger);
     const tooltip = await screen.findByRole('tooltip');
     expect(tooltip.className).toContain('z-tooltip');
-    expect(tooltip.className).not.toContain('z-50');
+    expect(tooltip.className).not.toContain('z-50'); // ui-token-allow: numeric-z
   });
 
   it('keeps the tooltip open when a focused trigger is hovered and left', async () => {

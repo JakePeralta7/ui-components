@@ -446,12 +446,12 @@ describe('Combobox', () => {
       const chip = remove.parentElement;
       // jsdom cannot hit-test, so assert the stacking contract that makes the
       // chip win over the absolutely positioned overlay in a real browser.
-      expect(chip).toHaveClass('relative', 'z-10');
+      expect(chip).toHaveClass('relative', 'z-10'); // ui-token-allow: numeric-z
       // The chip body is not clickable; only its remove button is.
       expect(chip).toHaveClass('cursor-default');
       expect(chip).not.toHaveClass('cursor-pointer');
       expect(trigger).toHaveClass('absolute', 'inset-0');
-      expect(trigger).not.toHaveClass('z-10');
+      expect(trigger).not.toHaveClass('z-10'); // ui-token-allow: numeric-z
 
       await user.click(remove);
 

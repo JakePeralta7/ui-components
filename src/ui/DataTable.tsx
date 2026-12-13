@@ -243,7 +243,7 @@ export function DataTable<T>({
                           type="button"
                           onClick={() => handleSort(col)}
                           aria-label={`Sort by ${col.header}`}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded hover:text-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/40"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded hover:text-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/40" /* ui-token-allow: outline-none */
                         >
                           {col.header}
                           {activeSort ? (
@@ -260,7 +260,9 @@ export function DataTable<T>({
                       {col.filterable ? (
                         <button
                           type="button"
-                          onClick={() => setFiltersVisible((v) => !v)}
+                          onClick={() =>
+                            setFiltersVisible((v) => !v)
+                          } /* ui-token-allow: outline-none */
                           className={`flex h-11 w-11 items-center justify-center rounded transition-colors focus:outline-none focus:ring-1 focus:ring-accent-500/40 ${
                             filters[col.id]?.trim()
                               ? 'text-accent-500 bg-accent-500/10'
@@ -289,7 +291,7 @@ export function DataTable<T>({
                           onChange={(e) => setFilter(col.id, e.target.value)}
                           placeholder={`Filter ${col.header.toLowerCase()}...`}
                           aria-label={`Filter ${col.header}`}
-                          className="w-full px-2.5 py-1.5 text-base sm:text-xs border border-border/60 rounded-md bg-bg-inset text-fg focus:outline-none focus:ring-1 focus:ring-accent-500/40 focus:border-accent-500/60 placeholder-fg-faint transition-colors"
+                          className="w-full px-2.5 py-1.5 text-base sm:text-xs border border-border/60 rounded-md bg-bg-inset text-fg focus:outline-none focus:ring-1 focus:ring-accent-500/40 focus:border-accent-500/60 placeholder-fg-faint transition-colors" /* ui-token-allow: outline-none */
                         />
                         {filters[col.id] ? (
                           <button
@@ -350,7 +352,7 @@ export function DataTable<T>({
                               <button
                                 type="button"
                                 onClick={() => onRowClick(item)}
-                                className="w-full cursor-pointer text-start focus:outline-none focus:ring-1 focus:ring-accent-500/40"
+                                className="w-full cursor-pointer text-start focus:outline-none focus:ring-1 focus:ring-accent-500/40" /* ui-token-allow: outline-none */
                               >
                                 {content}
                               </button>

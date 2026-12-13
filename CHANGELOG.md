@@ -7,6 +7,37 @@ This library is consumed from source via git submodule, so host apps pin it by
 commit SHA (or a git tag) rather than by a published npm version. The version
 heading below names the changelog entry; the pin is the SHA/tag.
 
+## [Unreleased]
+
+### Added
+
+- `scripts/check-contrast.mjs` (`pnpm run check:contrast`): WCAG contrast gate over the token pairs in light and dark, with optional host accent file arguments (`node ui-components/scripts/check-contrast.mjs src/accent.css` from a consuming `web/` dir). Exits non-zero with pair, mode, ratio and threshold on any failure.
+- Token guardrail strict rules: `numeric-z`, `numeric-duration`, `arbitrary-type`,
+  `outline-none`, `forced-color-adjust`, `element-animate`, `smooth-scroll`,
+  `arbitrary-animate` (all `ui-token-allow` pragma-able).
+
+### Fixed
+
+- Token values adjusted so library defaults pass the new contrast gate at WCAG AA:
+  dark `--danger-500` `0 70% 60%` -> `0 70% 50%` and dark `--danger-600`
+  `0 75% 68%` -> `0 75% 51%` (white `--danger-fg` now >= 4.5:1 in dark); light
+  `--success-600` `142 70% 33%` -> `142 70% 29%` (4.15:1 -> 5.16:1 on
+  `--bg-surface`); `--border-strong` `215 14% 75%` -> `215 14% 53%` (light) and
+  `222 14% 32%` -> `222 14% 48%` (dark) so it meets 3:1 non-text contrast on
+  app/surface/muted backgrounds.
+
+### Host migration notes
+
+- Hosts pinning this commit inherit the token value changes above (solid danger
+  and danger tints in dark, `text-success-600` in light, strong borders,
+  scrollbar thumbs and the Switch track in both modes). No token names or APIs
+  changed.
+- Hosts running the extended `check-tokens.mjs` will see new violations for the
+  patterns listed under Added; fix them or pragma intentional exceptions per
+  line (`ui-token-allow: <id>`).
+- Hosts should run `check:contrast` against their accent file and tune accent
+  steps until it passes in both modes.
+
 ## [0.2.1] - 2026-12-13
 
 ### Added
