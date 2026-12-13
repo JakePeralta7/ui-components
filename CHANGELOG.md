@@ -28,6 +28,11 @@ heading below names the changelog entry; the pin is the SHA/tag.
 
 ### Host migration notes
 
+- `--fg-on-accent` now aliases `--accent-fg` in both modes; in dark its value
+  changes from white (`0 0% 100%`) to the dark `--accent-fg`, so
+  `text-fg-on-accent` on accent surfaces renders dark text in dark mode
+  (matching `--accent-fg`). No action needed unless a host compensated for
+  the old white dark value.
 - Hosts pinning this commit inherit the token value changes above (solid danger
   and danger tints in dark, `text-success-600` in light, strong borders,
   scrollbar thumbs and the Switch track in both modes). No token names or APIs

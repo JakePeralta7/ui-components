@@ -1,0 +1,10 @@
+/* Accent declarations inside an @media block must NOT be silently ignored:
+   the gate fails closed and lists them (scripts/check-contrast.test.mjs).
+   Without the fail-closed path this file would pass against the library
+   dark values while the host's real dark accent (below) is broken. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent-500: 45 93% 50%;
+    --accent-fg: 0 0% 100%;
+  }
+}

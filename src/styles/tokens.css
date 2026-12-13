@@ -17,7 +17,7 @@
      copy uses --fg-faint so 12px text keeps AA contrast. */
   --fg-subtle: 215 14% 55%;
   --fg-faint: 215 18% 42%;
-  --fg-on-accent: 0 0% 100%;
+  --fg-on-accent: var(--accent-fg);
   /* Compatibility alias for legacy raw CSS foreground variables. */
   --fg: var(--fg-default);
 
@@ -158,6 +158,7 @@
   --accent-600: 220 90% 65%;
   --accent-700: 220 90% 72%;
   --accent-fg: 222 25% 8%;
+  --fg-on-accent: var(--accent-fg);
 
   --danger-50: 0 50% 14%;
   --danger-100: 0 55% 20%;

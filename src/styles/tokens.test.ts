@@ -194,7 +194,7 @@ describe('shared token mapping', () => {
   });
 
   it('keeps informational small text and status badges at AA contrast', () => {
-    const white = hslToRgb(hslChannels(lightTokens, '--fg-on-accent'));
+    const white = hslToRgb(hslChannels(lightTokens, '--accent-fg')); // --fg-on-accent aliases --accent-fg
     const lightSurface = hslToRgb(hslChannels(lightTokens, '--bg-surface'));
     const lightApp = hslToRgb(hslChannels(lightTokens, '--bg-app'));
     const lightMuted = hslToRgb(hslChannels(lightTokens, '--bg-muted'));

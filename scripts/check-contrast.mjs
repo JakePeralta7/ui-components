@@ -18,9 +18,14 @@
  * Excluded pairs, by design:
  * - --fg-subtle: decorative-only text per tokens.css (masked values,
  *   separators). Informational copy uses --fg-faint, which is gated.
- * - --fg-on-accent: no primitive renders it. The rendered, host-overridable
- *   on-accent foreground is --accent-fg, so the gate checks --accent-fg on
- *   --accent-500/600 instead.
+ * --fg-on-accent aliases --accent-fg in tokens.css (both modes) and is
+ * gated on --accent-500/600 alongside --accent-fg.
+ *
+ * Accent files must use top-level per-mode blocks: light declarations in a
+ * :root / .light block, dark declarations in a .dark (or html.dark) block.
+ * --accent-* declarations inside @media blocks or under any other selector
+ * are rejected: the gate fails and lists them instead of silently checking
+ * the library values.
  *
  * Exit codes: 0 = every pair passes, 1 = at least one pair fails,
  * 2 = usage or IO error.
@@ -40,6 +45,7 @@ for (const fg of ['--fg-default', '--fg-muted', '--fg-faint']) {
 }
 for (const bg of ['--accent-500', '--accent-600']) {
   PAIRS.push({ fg: '--accent-fg', bg, min: TEXT_MIN, kind: 'text' });
+  PAIRS.push({ fg: '--fg-on-accent', bg, min: TEXT_MIN, kind: 'text' });
 }
 for (const fg of ['--accent-600', '--accent-700']) {
   for (const bg of ['--bg-surface', '--bg-app']) {
@@ -95,7 +101,8 @@ function stripComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
-function removeAtBlocks(css) {
+function stripAtBlocks(css) {
+  const unsupportedAccent = [];
   let out = '';
   let i = 0;
   while (i < css.length) {
@@ -111,6 +118,7 @@ function removeAtBlocks(css) {
       i = semi === -1 ? css.length : semi + 1;
       continue;
     }
+    const context = css.slice(at, open).trim().replace(/\s+/g, ' ');
     let depth = 0;
     let j = open;
     for (; j < css.length; j += 1) {
@@ -123,13 +131,17 @@ function removeAtBlocks(css) {
         }
       }
     }
+    const inner = css.slice(open + 1, j - 1);
+    for (const match of inner.matchAll(/(--accent-[\w-]+)\s*:/g)) {
+      unsupportedAccent.push(match[1] + ' in ' + context);
+    }
     i = j;
   }
-  return out;
+  return { clean: out, unsupportedAccent };
 }
 
 function parseStylesheet(css) {
-  const clean = removeAtBlocks(stripComments(css));
+  const { clean, unsupportedAccent } = stripAtBlocks(stripComments(css));
   const light = new Map();
   const dark = new Map();
   let i = 0;
@@ -151,19 +163,29 @@ function parseStylesheet(css) {
     }
     const body = clean.slice(open + 1, j - 1);
     const selectors = selector.split(',').map((s) => s.trim());
-    const target = selectors.includes('.dark')
-      ? dark
-      : selectors.some((s) => s === ':root' || s === '.light' || s === 'html')
-        ? light
-        : null;
+    const isDark = selectors.some((s) => s === '.dark' || s === 'html.dark' || s === ':root.dark');
+    const isLight = selectors.some(
+      (s) =>
+        s === ':root' ||
+        s === '.light' ||
+        s === 'html' ||
+        s === 'html.light' ||
+        s === ':root.light',
+    );
+    const target = isDark ? dark : isLight ? light : null;
     if (target) {
       for (const match of body.matchAll(/(--[\w-]+)\s*:\s*([^;{}]+)/g)) {
         target.set(match[1], match[2].trim());
       }
+    } else {
+      const label = selector.replace(/\s+/g, ' ').slice(0, 60);
+      for (const match of body.matchAll(/(--accent-[\w-]+)\s*:/g)) {
+        unsupportedAccent.push(match[1] + " in selector '" + label + "'");
+      }
     }
     i = j;
   }
-  return { light, dark };
+  return { light, dark, unsupportedAccent };
 }
 
 function effectiveMaps(libraryCss, accentCssList) {
@@ -171,8 +193,10 @@ function effectiveMaps(libraryCss, accentCssList) {
   const light = new Map(library.light);
   const darkOnly = new Map(library.dark);
   const ignored = [];
+  const unsupportedAccent = [...library.unsupportedAccent];
   for (const css of accentCssList) {
     const parsed = parseStylesheet(css);
+    unsupportedAccent.push(...parsed.unsupportedAccent);
     for (const [name, value] of parsed.light) {
       if (name.startsWith('--accent-')) light.set(name, value);
       else ignored.push(name);
@@ -183,7 +207,7 @@ function effectiveMaps(libraryCss, accentCssList) {
     }
   }
   const dark = new Map([...light, ...darkOnly]);
-  return { maps: { light, dark }, ignored };
+  return { maps: { light, dark }, ignored, unsupportedAccent: [...new Set(unsupportedAccent)] };
 }
 
 function parseAlpha(text) {
@@ -311,7 +335,7 @@ function evaluatePair(map, pair) {
 }
 
 function runContrastChecks({ libraryCss, accentCssList = [] }) {
-  const { maps, ignored } = effectiveMaps(libraryCss, accentCssList);
+  const { maps, ignored, unsupportedAccent } = effectiveMaps(libraryCss, accentCssList);
   const results = [];
   for (const mode of ['light', 'dark']) {
     for (const pair of PAIRS) {
@@ -339,12 +363,10 @@ function runContrastChecks({ libraryCss, accentCssList = [] }) {
       }
     }
   }
-  return { results, ignoredOverrides: [...new Set(ignored)] };
+  return { results, ignoredOverrides: [...new Set(ignored)], unsupportedAccent };
 }
 
-const EXCLUSIONS_NOTE =
-  'Excluded (not gated): --fg-subtle (decorative-only per tokens.css); ' +
-  '--fg-on-accent (not rendered; --accent-fg is the gated on-accent foreground)';
+const EXCLUSIONS_NOTE = 'Excluded (not gated): --fg-subtle (decorative-only per tokens.css)';
 
 function main(argv) {
   const libraryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -371,7 +393,10 @@ function main(argv) {
       return 2;
     }
   }
-  const { results, ignoredOverrides } = runContrastChecks({ libraryCss, accentCssList });
+  const { results, ignoredOverrides, unsupportedAccent } = runContrastChecks({
+    libraryCss,
+    accentCssList,
+  });
   if (files.length > 0) {
     console.log(`Accent file(s): ${files.join(', ')} (--accent-* overrides only)`);
   }
@@ -387,7 +412,15 @@ function main(argv) {
     console.log(`${mode}: ${passed}/${modeResults.length} pairs passed`);
   }
   console.log(EXCLUSIONS_NOTE);
-  if (failures.length === 0) {
+  if (unsupportedAccent.length > 0) {
+    for (const entry of unsupportedAccent) {
+      console.error(`FAIL accent declaration in unsupported context: ${entry}`);
+    }
+    console.error(
+      'Accent files must use top-level :root/.light (light) and .dark or html.dark (dark) blocks.',
+    );
+  }
+  if (failures.length === 0 && unsupportedAccent.length === 0) {
     console.log(`Contrast check passed (${results.length} checks, light + dark).`);
     return 0;
   }
@@ -418,7 +451,7 @@ function main(argv) {
       );
     }
   }
-  console.error(`\n${failures.length} contrast failure(s) found.`);
+  console.error(`\n${failures.length + unsupportedAccent.length} contrast failure(s) found.`);
   return 1;
 }
 

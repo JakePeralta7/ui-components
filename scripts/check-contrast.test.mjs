@@ -57,6 +57,7 @@ describe('token resolution', () => {
     const { light, dark } = parseStylesheet(tokensCss);
     expect(light.get('--fg-faint')).toBe('215 18% 42%');
     expect(dark.get('--accent-fg')).toBe('222 25% 8%');
+    expect(light.get('--fg-on-accent')).toBe('var(--accent-fg)');
     expect(resolveTokenColor(light, '--selection-bg').rgb).toEqual(
       resolveTokenColor(light, '--accent-100').rgb,
     );
@@ -83,10 +84,10 @@ describe('contrast gate pairs', () => {
     expect(results.filter((result) => !result.pass)).toEqual([]);
   });
 
-  it('gates --accent-fg (not --fg-on-accent) and never gates --fg-subtle', () => {
+  it('gates --accent-fg and --fg-on-accent, and never gates --fg-subtle', () => {
     const foregrounds = PAIRS.map((pair) => pair.fg);
     expect(foregrounds).toContain('--accent-fg');
-    expect(foregrounds).not.toContain('--fg-on-accent');
+    expect(foregrounds).toContain('--fg-on-accent');
     expect(foregrounds).not.toContain('--fg-subtle');
   });
 
@@ -116,6 +117,42 @@ describe('contrast gate pairs', () => {
     expect(ignoredOverrides).toContain('--bg-surface');
     expect(ignoredOverrides).toContain('--fg-default');
   });
+
+  it('applies html.dark accent blocks to dark mode only', () => {
+    const accentCss = 'html.dark { --accent-500: 45 93% 50%; --accent-fg: 0 0% 100%; }';
+    const { results, unsupportedAccent } = runContrastChecks({
+      libraryCss: tokensCss,
+      accentCssList: [accentCss],
+    });
+    expect(unsupportedAccent).toEqual([]);
+    const darkFailure = results.find(
+      (result) => result.mode === 'dark' && result.pair === '--accent-fg on --accent-500',
+    );
+    expect(darkFailure.pass).toBe(false);
+    const lightResult = results.find(
+      (result) => result.mode === 'light' && result.pair === '--accent-fg on --accent-500',
+    );
+    expect(lightResult.pass).toBe(true);
+  });
+
+  it('reports accent declarations in @media blocks as unsupported', () => {
+    const accentCss = '@media (prefers-color-scheme: dark) { :root { --accent-500: 45 93% 50%; } }';
+    const { unsupportedAccent } = runContrastChecks({
+      libraryCss: tokensCss,
+      accentCssList: [accentCss],
+    });
+    expect(unsupportedAccent.some((entry) => entry.includes('--accent-500'))).toBe(true);
+    expect(unsupportedAccent.some((entry) => entry.includes('@media'))).toBe(true);
+  });
+
+  it('reports accent declarations under unrecognized selectors as unsupported', () => {
+    const accentCss = '.theme-x { --accent-600: 0 0% 0%; }';
+    const { unsupportedAccent } = runContrastChecks({
+      libraryCss: tokensCss,
+      accentCssList: [accentCss],
+    });
+    expect(unsupportedAccent.some((entry) => entry.includes('--accent-600'))).toBe(true);
+  });
 });
 
 describe('check-contrast CLI', () => {
@@ -137,6 +174,17 @@ describe('check-contrast CLI', () => {
     const output = run.stdout + run.stderr;
     expect(output).toContain('FAIL light --accent-fg on --accent-500: 1.75:1 (required >= 4.5:1)');
     expect(output).toContain('FAIL dark --accent-fg on --accent-500');
+  });
+
+  it('exits 1 on an accent file whose declarations sit in an @media block', () => {
+    const run = spawnSync(process.execPath, [scriptPath, 'scripts/fixtures/media-accent.css'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    });
+    expect(run.status).toBe(1);
+    const output = run.stdout + run.stderr;
+    expect(output).toContain('unsupported context');
+    expect(output).toContain('--accent-500');
   });
 
   it('exits 2 for a missing accent file', () => {
