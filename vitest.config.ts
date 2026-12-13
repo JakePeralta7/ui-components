@@ -6,11 +6,12 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     coverage: {
-      // CLI tooling under scripts/ (check-tokens, check-contrast) is not
-      // shipped library source (package "files" is src) and has its own
-      // unit/CLI tests; keep it out of the library coverage ratchet below
+      // CLI tooling under scripts/ (check-tokens, check-contrast) and the
+      // host Vite config helpers under tooling/ are not shipped library
+      // source and have their own unit tests (plus fixture host builds for
+      // tooling/); keep them out of the library coverage ratchet below
       // (thresholds unchanged).
-      exclude: ['scripts/**'],
+      exclude: ['scripts/**', 'tooling/**'],
       // Ratchet floors, just below the coverage measured on 2026-12-12 with
       // `pnpm test --coverage`: statements 79.55%, branches 76.03%,
       // functions 74.16%, lines 82.91%. Functions is lowered to 73.9 for

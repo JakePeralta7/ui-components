@@ -13,7 +13,8 @@
   },
   "description": "Shared React UI primitives, layouts, and design tokens for the ui-components product family.",
   "files": [
-    "src"
+    "src",
+    "tooling"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -97,6 +98,7 @@
     "./router": "./src/router.tsx",
     "./styles/*": "./src/styles/*",
     "./theme-init": "./src/theme-init.ts",
+    "./tooling/*": "./tooling/*",
     "./ui/*": "./src/ui/*",
     "./layout/*": "./src/layout/*",
     "./hooks/*": "./src/hooks/*",
