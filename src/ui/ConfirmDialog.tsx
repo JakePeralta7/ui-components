@@ -11,11 +11,11 @@ export interface ConfirmDialogProps {
   description?: ReactNode;
   error?: ReactNode;
   /**
-   * Outcome-labelled confirm text (GOV.UK pattern): name the consequence,
-   * e.g. "Delete workspace" — not a bare "Delete", "Confirm" or "Yes".
-   * Defaults to "Delete" for backward compatibility with existing hosts.
+   * Required, outcome-labelled confirm text (GOV.UK pattern): name the
+   * consequence, e.g. "Delete workspace" — not a bare "Delete", "Confirm"
+   * or "Yes". Required so every confirm action says what it does.
    */
-  confirmLabel?: string;
+  confirmLabel: string;
   cancelLabel?: string;
   variant?: 'danger' | 'primary';
   /**
@@ -37,7 +37,7 @@ export function ConfirmDialog({
   message,
   description,
   error,
-  confirmLabel = 'Delete',
+  confirmLabel,
   cancelLabel = 'Cancel',
   variant = 'danger',
   initialFocus = 'cancel',
@@ -55,11 +55,17 @@ export function ConfirmDialog({
   };
 
   const handleOpenAutoFocus = (event: Event) => {
-    event.preventDefault();
     const preferred = initialFocus === 'cancel' ? cancelRef.current : confirmRef.current;
     const fallback = initialFocus === 'cancel' ? confirmRef.current : cancelRef.current;
-    const target = preferred && !preferred.disabled ? preferred : fallback;
-    target?.focus();
+    const target = [preferred, fallback].find(
+      (el): el is HTMLButtonElement => !!el && !el.disabled,
+    );
+    // Neither action is focusable (e.g. opened while loading, which disables
+    // both): leave Radix's default in place so focus lands inside the dialog
+    // (the Close button) instead of staying on the opener outside it.
+    if (!target) return;
+    event.preventDefault();
+    target.focus();
   };
 
   return (

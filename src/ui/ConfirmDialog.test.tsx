@@ -19,6 +19,7 @@ describe('ConfirmDialog', () => {
           <ConfirmDialog
             open={open}
             title="Remove workspace"
+            confirmLabel="Remove workspace"
             onConfirm={vi.fn()}
             onCancel={() => {
               onCancel();
@@ -103,6 +104,27 @@ describe('ConfirmDialog', () => {
     );
   });
 
+  it('keeps focus inside the dialog when opened while loading', async () => {
+    render(
+      <ConfirmDialog
+        open
+        loading
+        title="Delete workspace"
+        confirmLabel="Delete workspace"
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    // Both footer actions are disabled while loading, so the initial-focus
+    // handler must defer to Radix's default (the Close button) rather than
+    // leaving focus on the opener outside the dialog.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus());
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Delete workspace' })).toBeDisabled();
+  });
+
   it('omits the destructive warning for primary and disables actions while loading', () => {
     const onConfirm = vi.fn();
     const { rerender } = render(
@@ -110,13 +132,13 @@ describe('ConfirmDialog', () => {
         open
         title="Publish"
         variant="primary"
-        confirmLabel="Publish"
+        confirmLabel="Publish changes"
         onConfirm={onConfirm}
       />,
     );
 
     expect(screen.queryByText('This action cannot be undone.')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Publish' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Publish changes' })).toHaveAttribute(
       'data-variant',
       'primary',
     );
@@ -126,13 +148,13 @@ describe('ConfirmDialog', () => {
         open
         title="Publish"
         variant="primary"
-        confirmLabel="Publish"
+        confirmLabel="Publish changes"
         loading
         onConfirm={onConfirm}
       />,
     );
 
-    const confirm = screen.getByRole('button', { name: 'Publish' });
+    const confirm = screen.getByRole('button', { name: 'Publish changes' });
     expect(confirm).toBeDisabled();
     expect(confirm.querySelector('svg.animate-spin')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
