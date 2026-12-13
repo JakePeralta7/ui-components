@@ -6,6 +6,19 @@ export {
 } from './hooks/useTheme';
 export { AppLayout, type AppLayoutProps } from './layout/AppLayout';
 export {
+  CompletionPanel,
+  type CompletionPanelProps,
+  type CompletionSummaryItem,
+} from './layout/CompletionPanel';
+export {
+  ErrorSummary,
+  type ErrorSummaryItem,
+  type ErrorSummaryProps,
+  errorDocumentTitle,
+  useErrorDocumentTitle,
+} from './layout/ErrorSummary';
+export { FirstRunShell, type FirstRunShellProps } from './layout/FirstRunShell';
+export {
   DEFAULT_NAV_STORAGE_KEY,
   Nav,
   type NavFooterLink,
@@ -16,6 +29,14 @@ export {
   useNavState,
 } from './layout/Nav';
 export { PageLayout, type PageLayoutProps } from './layout/PageLayout';
+export { SetupStep, type SetupStepProps } from './layout/SetupStep';
+export {
+  type SetupStepStatus,
+  SetupWizard,
+  type SetupWizardPrimaryAction,
+  type SetupWizardProps,
+  type SetupWizardStep,
+} from './layout/SetupWizard';
 export { cn } from './lib/cn';
 export {
   GRAPH_GEOMETRY,
