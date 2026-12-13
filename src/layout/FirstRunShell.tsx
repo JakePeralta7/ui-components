@@ -20,6 +20,12 @@ export interface FirstRunShellProps {
    */
   variant?: 'page' | 'embedded';
   /**
+   * Heading level for the card title. Defaults to `page` → 1, `embedded` → 2,
+   * so an embedded shell inside a host page (which already supplies an `h1`)
+   * does not duplicate the top-level heading.
+   */
+  headingLevel?: 1 | 2;
+  /**
    * Slot for the error summary region, rendered between the card heading
    * and the body. Pass `<ErrorSummary>` from this package, or any node.
    */
@@ -37,9 +43,11 @@ export function FirstRunShell({
   icon,
   footerMeta,
   variant = 'page',
+  headingLevel,
   errorRegion,
   children,
 }: FirstRunShellProps) {
+  const Heading = `h${headingLevel ?? (variant === 'embedded' ? 2 : 1)}` as 'h1' | 'h2';
   const card = (
     <Card padding="none" className="overflow-hidden">
       <div className="border-b border-border px-6 py-5">
@@ -49,7 +57,7 @@ export function FirstRunShell({
               {icon}
             </span>
           ) : null}
-          <h1 className="text-page-title text-fg">{title}</h1>
+          <Heading className="text-page-title text-fg">{title}</Heading>
         </div>
       </div>
 

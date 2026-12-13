@@ -65,11 +65,38 @@ describe('FirstRunShell embedded variant', () => {
     expect(screen.queryByText('Plogger')).not.toBeInTheDocument();
     expect(screen.queryByRole('main')).not.toBeInTheDocument();
     expect(screen.getAllByTestId('shell-icon')).toHaveLength(1);
+    // Heading outline: embedded defaults to h2 so the host page's h1 stays the only h1.
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Set up your workspace' }),
+      screen.getByRole('heading', { level: 2, name: 'Set up your workspace' }),
     ).toBeInTheDocument();
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
     expect(screen.getByText('Form body')).toBeInTheDocument();
     expect(container.firstElementChild?.className).not.toContain('min-h-screen');
     expect(container.firstElementChild?.className).not.toContain('bg-bg-app');
+  });
+
+  it('honours an explicit headingLevel override', () => {
+    const { rerender } = render(
+      <FirstRunShell appName="Plogger" title="Set up your workspace" variant="embedded">
+        <p>Form body</p>
+      </FirstRunShell>,
+    );
+    expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument();
+
+    rerender(
+      <FirstRunShell
+        appName="Plogger"
+        title="Set up your workspace"
+        variant="embedded"
+        headingLevel={1}
+      >
+        <p>Form body</p>
+      </FirstRunShell>,
+    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Set up your workspace' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
   });
 });

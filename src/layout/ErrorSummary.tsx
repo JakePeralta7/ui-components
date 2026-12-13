@@ -41,9 +41,11 @@ export function useErrorDocumentTitle(title: string | undefined, active: boolean
 }
 
 /**
- * Error summary for a failed Continue/submit: receives focus when errors
- * appear or change, lists each problem as a link to its field, and can
- * prefix the document title. Renders nothing when there are no errors.
+ * Error summary for a failed Continue/submit: receives focus only on the
+ * empty→non-empty transition (mounting with errors present, or an error
+ * clearing while the user edits, never steals focus), lists each problem as
+ * a link to its field, and can prefix the document title. Renders nothing
+ * when there are no errors.
  *
  * Values are preserved by the page — this component only presents.
  */
@@ -55,16 +57,19 @@ export function ErrorSummary({
 }: ErrorSummaryProps) {
   const summaryRef = useRef<HTMLDivElement>(null);
   const hasErrors = errors.length > 0;
-  const errorsKey = errors.map((error) => `${error.fieldId ?? ''}:${error.message}`).join('|');
+  // Seeded with the initial value so mounting with errors present does not
+  // steal focus; only a later empty→non-empty transition focuses the summary.
+  const previousHasErrorsRef = useRef(hasErrors);
 
   useErrorDocumentTitle(documentTitle, hasErrors);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: errorsKey is the intentional trigger so a changed error list refocuses the summary.
   useEffect(() => {
-    if (hasErrors) {
+    const hadErrors = previousHasErrorsRef.current;
+    previousHasErrorsRef.current = hasErrors;
+    if (hasErrors && !hadErrors) {
       summaryRef.current?.focus();
     }
-  }, [hasErrors, errorsKey]);
+  }, [hasErrors]);
 
   if (!hasErrors) {
     return null;

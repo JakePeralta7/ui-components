@@ -69,6 +69,46 @@ describe('ErrorSummary', () => {
     expect(screen.getByRole('alert')).toHaveFocus();
   });
 
+  it('does not steal focus when mounted with errors already present', () => {
+    render(
+      <>
+        <input id="password" aria-label="Password" />
+        <ErrorSummary errors={[{ message: 'Token is invalid' }]} />
+      </>,
+    );
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).not.toHaveFocus();
+    expect(screen.getByLabelText('Password')).not.toHaveFocus();
+  });
+
+  it('keeps focus in a field when another error clears while editing', async () => {
+    const user = userEvent.setup();
+    const summary = (errors: Array<{ fieldId?: string; message: string }>) => (
+      <>
+        <input id="password" aria-label="Password" />
+        <ErrorSummary errors={errors} />
+      </>
+    );
+    const { rerender } = render(
+      summary([
+        { fieldId: 'password', message: 'Password is too short' },
+        { message: 'Token is invalid' },
+      ]),
+    );
+
+    await user.click(screen.getByRole('link', { name: 'Password is too short' }));
+    expect(screen.getByLabelText('Password')).toHaveFocus();
+
+    // Editing the field clears its own error (Ampy3-style onChange clearing);
+    // the summary must not yank focus back.
+    rerender(summary([{ message: 'Token is invalid' }]));
+
+    expect(screen.getByLabelText('Password')).toHaveFocus();
+    expect(screen.queryByRole('link', { name: 'Password is too short' })).not.toBeInTheDocument();
+    expect(screen.getByText('Token is invalid')).toBeInTheDocument();
+  });
+
   it('focuses the linked field when an error item is activated', async () => {
     const user = userEvent.setup();
     render(

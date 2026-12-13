@@ -165,6 +165,22 @@ describe('SetupWizard navigation', () => {
     expect(onSkip).toHaveBeenCalledTimes(1);
   });
 
+  it('disables the primary button when primaryAction.disabled is set, without busy state', async () => {
+    const user = userEvent.setup();
+    const onContinue = vi.fn();
+    wizard('account', {
+      onContinue,
+      primaryAction: { label: 'Continue', disabled: true },
+    });
+
+    const primary = screen.getByRole('button', { name: 'Continue' });
+    expect(primary).toBeDisabled();
+    expect(primary).not.toHaveAttribute('aria-busy');
+
+    await user.click(primary);
+    expect(onContinue).not.toHaveBeenCalled();
+  });
+
   it('shows busyLabel, disables actions and sets aria-busy while busy', () => {
     wizard('config', {
       onSkip: vi.fn(),

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { CompletionPanel } from './CompletionPanel';
 
@@ -30,6 +31,20 @@ describe('CompletionPanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open Plogger' }));
     expect(onCta).toHaveBeenCalledTimes(1);
+  });
+
+  it('forwards ref to the heading so consumers can move focus on completion', () => {
+    const ref = createRef<HTMLHeadingElement>();
+    render(
+      <CompletionPanel title="Setup complete" ctaLabel="Open Plogger" onCta={vi.fn()} ref={ref} />,
+    );
+
+    const heading = screen.getByRole('heading', { name: 'Setup complete' });
+    expect(ref.current).toBe(heading);
+    expect(heading).toHaveAttribute('tabindex', '-1');
+
+    ref.current?.focus();
+    expect(heading).toHaveFocus();
   });
 
   it('disables the CTA while busy', () => {

@@ -14,6 +14,8 @@ export interface SetupWizardPrimaryAction {
   label: string;
   busy?: boolean;
   busyLabel?: string;
+  /** Disables the primary button without the busy state (e.g. no server selected yet). */
+  disabled?: boolean;
 }
 
 export interface SetupWizardProps {
@@ -151,6 +153,7 @@ export function SetupWizard({
           <Button
             type="button"
             onClick={onContinue}
+            disabled={primaryAction.disabled}
             loading={primaryAction.busy ?? false}
             aria-busy={primaryAction.busy || undefined}
           >

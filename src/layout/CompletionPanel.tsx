@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Button } from '../ui/Button';
 
 export interface CompletionSummaryItem {
@@ -15,6 +15,8 @@ export interface CompletionPanelProps {
   ctaLabel: string;
   onCta: () => void;
   ctaBusy?: boolean;
+  /** React 19 ref-as-prop: forwarded to the heading element, so a wizard→completion transition can move focus to it. */
+  ref?: Ref<HTMLHeadingElement>;
 }
 
 const MASKED = '••••••••';
@@ -30,11 +32,12 @@ export function CompletionPanel({
   ctaLabel,
   onCta,
   ctaBusy = false,
+  ref,
 }: CompletionPanelProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 tabIndex={-1} className="text-section-title text-fg outline-none">
+        <h2 ref={ref} tabIndex={-1} className="text-section-title text-fg outline-none">
           {title}
         </h2>
         {description ? <p className="mt-1 text-sm text-fg-muted">{description}</p> : null}
