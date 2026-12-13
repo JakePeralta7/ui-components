@@ -9,6 +9,8 @@ heading below names the changelog entry; the pin is the SHA/tag.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Added
 
 - `scripts/check-contrast.mjs` (`pnpm run check:contrast`): WCAG contrast gate over the token pairs in light and dark, with optional host accent file arguments (`node ui-components/scripts/check-contrast.mjs src/accent.css` from a consuming `web/` dir). Exits non-zero with pair, mode, ratio and threshold on any failure.
@@ -25,7 +27,15 @@ heading below names the changelog entry; the pin is the SHA/tag.
 - `scroll-padding-block-start: var(--size-header)` on `#main-content`
   (AppLayout's `main` scroller) so keyboard-focused targets are not obscured
   by a sticky app header (WCAG 2.4.11).
+- Shared Vite tooling factory under `tooling/` (exported as `./tooling/*`): `dedupe.mjs` peer dedupe/React aliases, `shared-icons.mjs` (`sharedIconsPlugin`), and `theme-init.mjs` (`themeInitPlugin`, CSP-clean pre-paint theme script) — hosts replace copy-pasted `vite.config.ts` fragments with these imports.
+- Pattern hardening (additive APIs): `ConfirmDialog` `initialFocus` (defaults to the least destructive Cancel action) plus `Dialog` `onOpenAutoFocus`; `DataTable` `density="compact"` and `containerClassName` with sticky header cells; `EmptyState` `media` slot (preferred over legacy `icon`); `CommandPaletteTrigger` (visible ⌘K shortcut hint) and `AppLayout` `showCommandPaletteTrigger` (opt-in, default off); `TOASTER_DEFAULT_DURATION_MS` (4000) exported from the sonner adapter.
+- Storybook five-host accent matrix: a Host accent toolbar (Plogger, Dossier, Ampy3, mcp-gateway, Dispatch) stacked on the light/dark Theme toolbar, values centralized in `.storybook/host-themes.ts`, with a Host accent matrix story for spotting accent collisions.
 
+### Changed
+
+- `ConfirmDialog` initial focus is now explicitly the Cancel action (least destructive) instead of Radix's first-focusable default (the dialog Close button); pass `initialFocus="confirm"` to focus the confirm action instead.
+- `DataTable` sticky header now sits on the header cells within its scroll container (previously on `<thead>`, which several browsers ignore); header/body paddings are unchanged by default (`density` defaults to `"comfortable"`).
+- Documentation: `AGENTS.md` `cn()` description corrected (tailwind-merge-backed since 0.2.0), the consuming-app count is now five (Dispatch included), and the `check:tokens`/`check:contrast` script names plus `tooling/` are standardized across README and AGENTS.
 ### Fixed
 
 - Token values adjusted so library defaults pass the new contrast gate at WCAG AA:
@@ -50,6 +60,9 @@ heading below names the changelog entry; the pin is the SHA/tag.
   `--scrollbar-thumb-hover` now resolves via `--fg-faint` (42%), darker than
   the `--border-strong` thumb (53%) — in dark it resolves lighter than the
   thumb (62% vs 48%), so hover is more prominent in both modes.
+- Two px literals left in `theme.css` converted to rem (scrollbar thumb border
+  `0.125rem`, slideUp `translateY(0.625rem)`); computed values identical at
+  the default root size.
 
 ### Host migration notes
 
@@ -62,9 +75,13 @@ heading below names the changelog entry; the pin is the SHA/tag.
   and danger tints in dark, `text-success-600` in light, strong borders,
   scrollbar thumbs and the Switch track in both modes). No token names or APIs
   changed.
-- Hosts running the extended `check-tokens.mjs` will see new violations for the
-  patterns listed under Added; fix them or pragma intentional exceptions per
-  line (`ui-token-allow: <id>`).
+- Hosts running the extended `check-tokens.mjs` will see new violations for:
+  numeric z/duration utilities (`numeric-z`, `numeric-duration`), arbitrary
+  typography (`arbitrary-type`), `outline-none`, `forced-color-adjust: none`,
+  `element.animate(`, smooth `scrollIntoView`, and `animate-[...]` utilities
+  (`outline-none`, `forced-color-adjust`, `element-animate`, `smooth-scroll`,
+  `arbitrary-animate`). Fix them or pragma intentional exceptions per line
+  (`ui-token-allow: <id>`).
 - Hosts should run `check:contrast` against their accent file and tune accent
   steps until it passes in both modes.
 - `html { font-size: 100% }` means a user's enlarged browser font-size
@@ -75,6 +92,14 @@ heading below names the changelog entry; the pin is the SHA/tag.
   `text-success-600` slightly lighter, dark danger 600 step darker, light
   scrollbar-thumb hover darker and dark hover lighter). No token names or APIs
   changed; `touch-target` and the `ease-*` utilities are additive.
+
+- Scroll padding: `#main-content` now carries `scroll-padding-block-start: var(--size-header)` so keyboard-focused targets are not hidden under a sticky app header (WCAG 2.4.11). Hosts measuring their own header offset should drop any compensating scroll padding on that container.
+- Vite tooling: replace copy-pasted `vite.config.ts` fragments with the `tooling/` factory (`dedupeResolveConfig`, `sharedIconsPlugin`, `themeInitPlugin`). Adopting `themeInitPlugin` means deleting any existing `public/theme-init.js` copy (the plugin emits it now; a stale copy collides in dist) and removing the inline pre-paint snippet it replaces.
+- Touch targets: apply `touch-target` only under `@media (pointer: coarse)` (or Tailwind's `pointer-coarse:touch-target`) so dense pointer layouts keep the 36px `--size-control` height; the 44px minimum is for coarse pointers.
+- Confirm dialogs: initial focus now lands on Cancel by default, and `confirmLabel` should be outcome-labelled ("Delete workspace", not "Delete"/"Confirm"). The default label itself is unchanged for backward compatibility.
+- DataTable: `density` defaults to the existing comfortable padding, and the sticky header now needs a height-constrained scroll container to engage (pass `containerClassName`, e.g. `max-h-96 overflow-y-auto`). Selectors/tests expecting sticky classes on `<thead>` will not match anymore — the sticky classes are on the header cells.
+- EmptyState/CommandPalette: `media` is additive (`icon` still works), and the AppLayout palette trigger is opt-in (`showCommandPaletteTrigger`, default off), so no layout changes unless enabled.
+- Toasts: no behaviour change — the 4000ms default, hover/interaction pause and polite live region were already the adapter/sonner defaults; they are now exported (`TOASTER_DEFAULT_DURATION_MS`) and documented.
 
 ## [0.2.1] - 2026-12-13
 
@@ -239,6 +264,7 @@ exports/packaging, type strictness and test coverage.
   `@radix-ui/react-popover` `^1.1.0` in host apps (now declared peers).
 - Replace any `adapters` barrel imports with the specific adapter file.
 
-[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JakePeralta7/ui-components/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/JakePeralta7/ui-components/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JakePeralta7/ui-components/compare/v0.1.0...v0.2.0

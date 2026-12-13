@@ -45,6 +45,8 @@ Import the shared styles in the app's global stylesheet. These **four imports ar
 
 `tokens.css` defines raw custom properties (HSL channels plus explicit rem length scales); `theme.css` maps them with `@theme inline`, defines `text-page-title`/`text-section-title`/`text-body`/`text-small`/`text-caption`, `ease-standard`/`ease-emphasized`, `focus-ring`, `touch-target`, `scrollbar-thin`, `skip-link`, semantic z-index helpers, selection and reduced-motion rules. The `html` font size is 100% (the user's browser preference is preserved, WCAG 1.4.4), so rem lengths track it and equal their previous px values at the default size, and `body` uses the shared `--font-sans` system stack.
 
+`touch-target` is opt-in per control: gate it behind Tailwind's `pointer-coarse:` variant (`pointer-coarse:touch-target`) or an equivalent `@media (pointer: coarse)` rule, so dense pointer layouts keep the smaller `--size-control` height while coarse pointers get the 44px (`--size-control-touch`) minimum.
+
 Then import components:
 
 ```tsx
@@ -141,7 +143,7 @@ The equivalent generated script is exported as `THEME_INIT_SCRIPT`; `themeInitSc
 
 - `useTheme({ storageKey, defaultTheme })` returns `{ theme, resolvedTheme, isDark, setTheme, toggleTheme }`, keeps `.dark` on `<html>` in sync, follows `system` changes and other tabs.
 - `useIsDark(options)` is the lightweight read used by theme-aware wrappers.
-- `@ui/adapters/sonner` exports the existing `Toaster` (now class-aware by default; an explicit `theme` prop still wins) and `ThemedToaster`, which follows `.dark`/`useIsDark`.
+- `@ui/adapters/sonner` exports the existing `Toaster` (now class-aware by default; an explicit `theme` prop still wins) and `ThemedToaster`, which follows `.dark`/`useIsDark`. Defaults: a 4000ms toast lifetime (`TOASTER_DEFAULT_DURATION_MS`); sonner pauses the countdown while a toast is hovered or interacted with, and announces toasts in a polite live region.
 
 Example theme toggle:
 
@@ -228,7 +230,11 @@ New APIs are additive; all pre-existing props and aliases still work.
 - **Router helpers**: `useUiPathname`, `useUiNavigate`, `useUiRouterHasProvider`, `PLAIN_ROUTER_WARNING`; `RouterAdapter.usePathname` is deprecated but still supported.
 - **First-run setup shell (since v0.3.0)**: `FirstRunShell` (page and `embedded` variants; `headingLevel` defaults to `h1` for page and `h2` for embedded so an embedded setup inside a `PageLayout` never creates a second `h1`), `SetupWizard` (controlled steps; the indicator is status only, never clickable navigation; "Step n of x" only when the step count is stable; `primaryAction.disabled` for gated Continue, `busy` only for real async work), `SetupStep` (per-step heading/focus target — render only the current step), `CompletionPanel` (masked summary whose values are never rendered to the DOM; forward a ref to its heading to move focus on completion), and `ErrorSummary` (keeps focus semantics: focuses only on the empty→non-empty errors transition and prefixes the document title with `Error:` — keep it mounted from first render with empty errors). Use these for every first-access setup screen instead of ad-hoc page chrome or copied markup; the app owns form state, validation, and server calls.
 
-Flows mode switches, local pills/tables/dropdowns and hardcoded dark toasts should migrate to these shared primitives (see the app migration plan).
+- **ConfirmDialog**: outcome-labelled `confirmLabel` (e.g. "Delete workspace" — not a bare "Delete"/"Confirm"); initial focus lands on the least destructive action by default (`initialFocus="cancel"`; set `"confirm"` to focus the confirm button instead). The underlying `Dialog` exposes `onOpenAutoFocus` for custom focus placement.
+- **DataTable**: optional `caption` rendered as a `<caption>`, `aria-sort` on sorted column headers, sticky header cells inside the scroll container (pass `containerClassName` with a height constraint such as `max-h-96 overflow-y-auto` to engage stickiness), and `density="compact"` for tighter header/body cells.
+- **EmptyState**: `media`/`title`/`description`/`action` composition. `media` is the preferred media slot; the legacy `icon` prop still works as a fallback.
+- **CommandPalette trigger**: `CommandPaletteTrigger` renders a visible search trigger carrying the ⌘K shortcut hint (`aria-keyshortcuts` included). Inside `AppLayout`, `showCommandPaletteTrigger` renders it above the page content (off by default, so existing layouts are unchanged).
+  Flows mode switches, local pills/tables/dropdowns and hardcoded dark toasts should migrate to these shared primitives (see the app migration plan).
 
 ## Overlays and dialogs
 
@@ -267,16 +273,18 @@ Clones need `git clone --recurse-submodules`; CI should use `actions/checkout` w
 ## Development and guardrails
 
 ```sh
-npm install
-npm run typecheck
-npm test                 # Vitest + Testing Library
-npm run check:tokens     # raw colors, escapes, arbitrary layout, undefined tokens
-npm run lint             # ESLint react-hooks/rules-of-hooks + exhaustive-deps
-npm run storybook        # http://localhost:6006
-npm run build-storybook
+pnpm install
+pnpm run typecheck
+pnpm test                 # Vitest + Testing Library
+pnpm run check:tokens     # raw colors, escapes, arbitrary layout, undefined tokens
+pnpm run check:contrast   # WCAG contrast gate over token pairs (see below)
+pnpm run lint             # Biome check (lint + format)
+pnpm run format           # Biome format --write .
+pnpm run storybook        # http://localhost:6006
+pnpm run build-storybook
 ```
 
-`npm run check:tokens` also runs against consuming repos:
+`pnpm run check:tokens` also runs against consuming repos:
 
 ```sh
 node web/ui-components/scripts/check-tokens.mjs web/src
@@ -291,6 +299,10 @@ const brandMark = <span className="text-[#f5c518]">Plex</span>;
 ```
 
 Prefer the accent override contract over an allowlist.
+
+### Shared Vite tooling (`tooling/`)
+
+Hosts compiling this source should import the shared Vite factory instead of copy-pasting config: `dedupe.mjs` (`dedupeResolveConfig`/`PEER_DEDUPE` — single-copy peer resolution and the React aliases), `shared-icons.mjs` (`sharedIconsPlugin` — serves/emits the shared icon SVGs), and `theme-init.mjs` (`themeInitPlugin` — emits and injects the CSP-clean pre-paint theme script). Import from the submodule, e.g. `import { sharedIconsPlugin } from './ui-components/tooling/shared-icons.mjs'` (also exported as `./tooling/*`). Each module documents its host usage and migration notes in its header.
 
 ### Contrast gate (`check:contrast`)
 
@@ -309,6 +321,6 @@ Pairs checked in both modes (78 checks): text pairs at >= 4.5:1 — `--fg-defaul
 
 Excluded, by design (also printed by the script): `--fg-subtle` is decorative-only per `tokens.css` and is not gated. `--fg-on-accent` aliases `--accent-fg` in both modes (see the token corrections below) and is gated on the accent steps alongside it.
 
-Layering the gate onto the library defaults required small token corrections so the defaults themselves pass AA (see CHANGELOG `[Unreleased]`): dark `--danger-500`/`--danger-600` darkened (`0 70% 50%` / `0 75% 51%`) so white `--danger-fg` passes; light `--success-600` darkened to `142 70% 29%`; and `--border-strong` strengthened to `215 14% 53%` (light) / `222 14% 48%` (dark) so it meets the 3:1 non-text threshold. `--fg-on-accent` now aliases `--accent-fg` in both modes (its dark value changes from white to the dark accent foreground). Derive each host accent step so these pairs pass in both modes; the gate is the authority.
+Layering the gate onto the library defaults required small token corrections so the defaults themselves pass AA (see CHANGELOG `[0.3.0]`): dark `--danger-500`/`--danger-600` set to `0 70% 50%` / `0 75% 44%` so white `--danger-fg` passes while 500 stays lighter than 600 (hover darkens); light `--success-600` set to `142 70% 31%` (a 3-point lightness gap above `--success-700` at 28%, 4.62:1 on `--bg-surface`); and `--border-strong` strengthened to `215 14% 53%` (light) / `222 14% 48%` (dark) so it meets the 3:1 non-text threshold. `--fg-on-accent` now aliases `--accent-fg` in both modes (its dark value changes from white to the dark accent foreground). Derive each host accent step so these pairs pass in both modes; the gate is the authority.
 
-CI runs typecheck, tests, token check, lint and the Storybook build. Stories are colocated (`*.stories.tsx`, CSF3); the toolbar theme switcher previews light and dark tokens. Full visual-regression snapshots are a documented follow-up, not a dependency in this release.
+CI runs typecheck, tests, token check, lint and the Storybook build. Stories are colocated (`*.stories.tsx`, CSF3); the toolbar theme switcher previews light and dark tokens, and a second Host accent toolbar stacks each host app's preview accent scale (Library default, Plogger, Dossier, Ampy3, mcp-gateway, Dispatch — values centralized in `.storybook/host-themes.ts`) on either mode; see the "Host accent matrix" story. Full visual-regression snapshots are a documented follow-up, not a dependency in this release.
