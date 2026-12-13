@@ -212,6 +212,8 @@ describe('dedupeResolveConfig', () => {
       '@radix-ui/react-slot',
       '@radix-ui/react-switch',
       'lucide-react',
+      'sonner',
+      '@xyflow/react',
     ]);
   });
 

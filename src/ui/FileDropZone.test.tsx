@@ -107,6 +107,15 @@ describe('FileDropZone', () => {
     expect(onReject).not.toHaveBeenCalled();
   });
 
+  it('uses the border-focus token for its focus-within ring', () => {
+    render(<FileDropZone onFiles={vi.fn()} title="Focus upload" />);
+    const zone = getDropZone('Focus upload');
+    expect(zone.className).toContain('focus-within:border-border-focus');
+    expect(zone.className).toContain('focus-within:ring-border-focus');
+    expect(zone.className).not.toContain('focus-within:border-accent-500');
+    expect(zone.className).not.toContain('focus-within:ring-accent-500');
+  });
+
   it('keeps the picker disabled while busy', () => {
     render(<FileDropZone onFiles={vi.fn()} disabled title="Busy" />);
     expect(screen.getByLabelText('Busy')).toBeDisabled();

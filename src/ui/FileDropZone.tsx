@@ -90,7 +90,7 @@ export function FileDropZone({
   return (
     <label
       className={cn(
-        'flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-bg-inset px-4 py-8 text-center transition-colors duration-fast focus-within:border-accent-500 focus-within:ring-1 focus-within:ring-accent-500',
+        'flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-bg-inset px-4 py-8 text-center transition-colors duration-fast focus-within:border-border-focus focus-within:ring-1 focus-within:ring-border-focus',
         dragging && 'border-accent-500 bg-bg-muted',
         disabled && 'cursor-not-allowed opacity-50',
         className,

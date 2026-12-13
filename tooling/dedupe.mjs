@@ -23,9 +23,13 @@
 import { join } from 'node:path';
 
 /**
- * Peer packages that must resolve to a single host copy. Keep in sync
- * with the peerDependencies in package.json: react, react-dom, the
- * Radix packages the library uses, and lucide-react.
+ * Peer packages that must resolve to a single host copy. This is
+ * intentionally not all of peerDependencies (react-router-dom,
+ * tailwindcss, tailwind-merge and tw-animate-css are excluded): it
+ * scopes to packages where a second copy breaks hooks or singleton
+ * state — react/react-dom, the Radix packages the library uses,
+ * lucide-react, and the optional peers sonner (shared toast store)
+ * and @xyflow/react (shared flow store/provider).
  */
 export const PEER_DEDUPE = [
   'react',
@@ -36,6 +40,8 @@ export const PEER_DEDUPE = [
   '@radix-ui/react-slot',
   '@radix-ui/react-switch',
   'lucide-react',
+  'sonner',
+  '@xyflow/react',
 ];
 
 /**
