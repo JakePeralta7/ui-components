@@ -43,7 +43,7 @@ Import the shared styles in the app's global stylesheet. These **four imports ar
 @source "../ui-components/src";
 ```
 
-`tokens.css` defines raw custom properties (HSL channels plus explicit px/rem scales); `theme.css` maps them with `@theme inline`, defines `text-page-title`/`text-section-title`/`text-body`/`text-small`/`text-caption`, `focus-ring`, `scrollbar-thin`, `skip-link`, semantic z-index helpers, selection and reduced-motion rules. The base `html` font size is 16px and `body` uses the shared `--font-sans` system stack.
+`tokens.css` defines raw custom properties (HSL channels plus explicit rem length scales); `theme.css` maps them with `@theme inline`, defines `text-page-title`/`text-section-title`/`text-body`/`text-small`/`text-caption`, `ease-standard`/`ease-emphasized`, `focus-ring`, `touch-target`, `scrollbar-thin`, `skip-link`, semantic z-index helpers, selection and reduced-motion rules. The `html` font size is 100% (the user's browser preference is preserved, WCAG 1.4.4), so rem lengths track it and equal their previous px values at the default size, and `body` uses the shared `--font-sans` system stack.
 
 Then import components:
 

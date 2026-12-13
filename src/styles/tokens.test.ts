@@ -46,11 +46,12 @@ const INTERNAL_ONLY_TOKENS = new Set([
   '--space-12',
   '--space-16',
   // Raw component sizes with no matching Tailwind namespace (the semantic
-  // ones that do have one are mapped: --size-content-max/-wide-max).
+  // ones that do have one are mapped: --size-content-max/-wide-max in
+  // @theme, --size-header via the #main-content scroll-padding rule, and
+  // --size-control-touch via the touch-target utility).
   '--size-icon-sm',
   '--size-icon-md',
   '--size-control',
-  '--size-header',
   '--size-sidebar',
   '--size-sidebar-collapsed',
 ]);
@@ -95,6 +96,24 @@ function blend(foreground: Rgb, background: Rgb, alpha: number): Rgb {
   ) as Rgb;
 }
 
+function lengthTokenRem(css: string, name: string): number {
+  const match = new RegExp(`${name}:\\s*([\\d.]+)rem`).exec(css);
+  if (!match) throw new Error(`${name} rem value not found`);
+  return Number(match[1]);
+}
+
+// Length tokens are rem; at the default root size (html font-size: 100% of
+// the 16px browser default) their computed value is rem * 16px.
+function lengthTokenPxAtDefault(css: string, name: string): number {
+  return lengthTokenRem(css, name) * 16;
+}
+
+function resolvedVarName(css: string, name: string): string {
+  const match = new RegExp(`${name}:\\s*var\\(\\s*(--[a-z0-9-]+)\\s*\\)`).exec(css);
+  if (!match?.[1]) throw new Error(`${name} var() reference not found`);
+  return match[1];
+}
+
 describe('shared token mapping', () => {
   it('declares the typography scale in both themes', () => {
     for (const name of [
@@ -108,9 +127,12 @@ describe('shared token mapping', () => {
     ]) {
       expect(declares(tokensCss, name), `${name} missing`).toBe(true);
     }
-    expect(tokensCss).toContain('24px');
-    expect(tokensCss).toContain('18px');
-    expect(themeCss).toContain('font-size: 16px');
+    // rem values at the 16px default: page title 24px, section title 18px.
+    expect(lengthTokenPxAtDefault(tokensCss, '--font-size-page-title')).toBeCloseTo(24, 5);
+    expect(lengthTokenPxAtDefault(tokensCss, '--font-size-section-title')).toBeCloseTo(18, 5);
+    // The user's browser font-size preference is preserved (WCAG 1.4.4).
+    expect(themeCss).toContain('font-size: 100%');
+    expect(themeCss).not.toContain('font-size: 16px');
   });
 
   it('maps every semantic utility through @theme inline or @utility', () => {
@@ -131,6 +153,7 @@ describe('shared token mapping', () => {
       'focus-ring',
       'scrollbar-thin',
       'skip-link',
+      'touch-target',
       'z-modal',
       'duration-fast',
     ]) {
@@ -311,5 +334,125 @@ describe('shared token mapping', () => {
     expect(
       contrast(hslToRgb(hslChannels(darkTokens, '--warning-700')), darkWarningTint),
     ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps every length token at its previous computed value at the default root size', () => {
+    const cases: Array<[string, number]> = [
+      ['--font-size-page-title', 24],
+      ['--line-height-page-title', 32],
+      ['--font-size-section-title', 18],
+      ['--line-height-section-title', 28],
+      ['--font-size-body', 16],
+      ['--line-height-body', 24],
+      ['--font-size-small', 14],
+      ['--line-height-small', 20],
+      ['--font-size-caption', 12],
+      ['--line-height-caption', 16],
+      ['--space-0', 0],
+      ['--space-1', 4],
+      ['--space-2', 8],
+      ['--space-3', 12],
+      ['--space-4', 16],
+      ['--space-5', 20],
+      ['--space-6', 24],
+      ['--space-8', 32],
+      ['--space-10', 40],
+      ['--space-12', 48],
+      ['--space-16', 64],
+      ['--size-icon-sm', 16],
+      ['--size-icon-md', 20],
+      ['--size-control', 36],
+      ['--size-control-touch', 44],
+      ['--size-header', 64],
+      ['--size-sidebar', 240],
+      ['--size-sidebar-collapsed', 64],
+      ['--focus-ring-width', 2],
+      ['--focus-ring-offset', 2],
+      ['--scrollbar-width', 10],
+      ['--token-radius-sm', 4],
+      ['--token-radius-md', 6],
+      ['--token-radius-lg', 10],
+    ];
+    for (const [name, px] of cases) {
+      expect(lengthTokenPxAtDefault(tokensCss, name), name).toBeCloseTo(px, 5);
+    }
+    expect(tokensCss).toContain('0 0.0625rem 0.125rem');
+    expect(tokensCss).toContain('0 0.25rem 0.75rem');
+    expect(tokensCss).toContain('0 0.75rem 2rem');
+    // No px lengths remain in token declarations (comments stripped).
+    expect(stripComments(tokensCss)).not.toMatch(/\dpx\b/);
+  });
+
+  it('leads the sans stack with platform system fonts ahead of the generic fallbacks', () => {
+    const stack = /--font-sans-stack:\s*([^;]+);/.exec(tokensCss)?.[1] ?? '';
+    const families = stack
+      .split(',')
+      .map((family) => family.trim())
+      .filter(Boolean);
+    expect(families).toEqual([
+      '-apple-system',
+      'BlinkMacSystemFont',
+      '"Segoe UI"',
+      'Roboto',
+      'ui-sans-serif',
+      'system-ui',
+      'sans-serif',
+      '"Apple Color Emoji"',
+      '"Segoe UI Emoji"',
+      '"Segoe UI Symbol"',
+      '"Noto Sans"',
+    ]);
+  });
+
+  it('provides a 44px coarse-pointer touch target without changing the dense control size', () => {
+    expect(themeCss).toContain('@utility touch-target');
+    expect(themeCss).toContain('min-height: var(--size-control-touch)');
+    expect(themeCss).toContain('min-width: var(--size-control-touch)');
+    expect(lengthTokenPxAtDefault(tokensCss, '--size-control-touch')).toBeCloseTo(44, 5);
+    expect(lengthTokenPxAtDefault(tokensCss, '--size-control')).toBeCloseTo(36, 5);
+  });
+
+  it('pads the app scroll container by the header size so focused targets stay visible', () => {
+    expect(themeCss).toContain('#main-content');
+    expect(themeCss).toContain('scroll-padding-block-start: var(--size-header)');
+  });
+
+  it('maps semantic easing tokens into the Tailwind ease namespace', () => {
+    expect(tokensCss).toContain('--ease-standard: cubic-bezier(0.4, 0, 0.2, 1)');
+    expect(tokensCss).toContain('--ease-emphasized: cubic-bezier(0.2, 0, 0, 1)');
+    expect(themeCss).toContain('--ease-standard: var(--ease-standard)');
+    expect(themeCss).toContain('--ease-emphasized: var(--ease-emphasized)');
+  });
+
+  it('keeps light success-600 distinct from success-700 while passing AA on the surface', () => {
+    const success600 = hslChannels(lightTokens, '--success-600');
+    const success700 = hslChannels(lightTokens, '--success-700');
+    expect(success600[2]).toBeGreaterThan(success700[2] ?? 0);
+    expect(
+      contrast(hslToRgb(success600), hslToRgb(hslChannels(lightTokens, '--bg-surface'))),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('restores dark danger hover order with white text at AA on both solid steps', () => {
+    const danger500 = hslChannels(darkTokens, '--danger-500');
+    const danger600 = hslChannels(darkTokens, '--danger-600');
+    // 500 is lighter than 600, so hovering to the 600 step darkens the fill.
+    expect(danger500[2]).toBeGreaterThan(danger600[2] ?? 0);
+    const dangerFg = hslToRgb(hslChannels(darkTokens, '--danger-fg'));
+    expect(contrast(dangerFg, hslToRgb(danger500))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dangerFg, hslToRgb(danger600))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('points the scrollbar thumb hover away from the track lightness in both modes', () => {
+    const hoverToken = resolvedVarName(lightTokens, '--scrollbar-thumb-hover');
+    const thumbToken = resolvedVarName(lightTokens, '--scrollbar-thumb');
+    const lightThumb = hslChannels(lightTokens, thumbToken)[2] ?? 0;
+    const lightHover = hslChannels(lightTokens, hoverToken)[2] ?? 0;
+    const darkThumb = hslChannels(darkTokens, thumbToken)[2] ?? 0;
+    const darkHover = hslChannels(darkTokens, hoverToken)[2] ?? 0;
+    // Hover is darker than the thumb in light and lighter in dark, i.e.
+    // always more prominent against its track.
+    expect(lightHover).toBeLessThan(lightThumb);
+    expect(darkHover).toBeGreaterThan(darkThumb);
   });
 });

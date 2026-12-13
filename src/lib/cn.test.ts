@@ -49,5 +49,7 @@ describe('cn', () => {
     expect(cn('duration-150', 'duration-fast')).toBe('duration-fast'); // ui-token-allow: numeric-duration
     expect(cn('z-50', 'z-dropdown')).toBe('z-dropdown'); // ui-token-allow: numeric-z
     expect(cn('animate-spin', 'animate-fade-in')).toBe('animate-fade-in');
+    expect(cn('ease-out', 'ease-standard')).toBe('ease-standard');
+    expect(cn('ease-emphasized', 'ease-in-out')).toBe('ease-in-out');
   });
 });

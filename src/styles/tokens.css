@@ -14,7 +14,7 @@
   --fg-default: 222 25% 12%;
   --fg-muted: 215 16% 40%;
   /* Decorative text only (masked values, separators). Informational hint/meta
-     copy uses --fg-faint so 12px text keeps AA contrast. */
+     copy uses --fg-faint so 0.75rem caption text keeps AA contrast. */
   --fg-subtle: 215 14% 55%;
   --fg-faint: 215 18% 42%;
   --fg-on-accent: var(--accent-fg);
@@ -42,7 +42,7 @@
   --success-50: 142 40% 95%;
   --success-100: 142 60% 90%;
   --success-500: 142 70% 40%;
-  --success-600: 142 70% 29%;
+  --success-600: 142 70% 31%;
   --success-700: 142 70% 28%;
   --warning-50: 38 92% 95%;
   --warning-300: 38 92% 70%;
@@ -52,43 +52,49 @@
   --warning-800: 26 75% 28%;
   --warning-900: 22 70% 20%;
 
-  /* Typography: one shared system stack and a roomy 16px base. */
+  /* Typography: one shared system stack and a roomy 1rem base. Lengths are
+     rem so they track the user's root font-size preference (see theme.css
+     html { font-size: 100% }); at the default they equal the old px values. */
   --font-sans-stack:
-    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
-    "Noto Sans";
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Sans";
   --font-sans: var(--font-sans-stack);
-  --font-size-page-title: 24px;
-  --line-height-page-title: 32px;
+  --font-size-page-title: 1.5rem;
+  --line-height-page-title: 2rem;
   --font-weight-page-title: 600;
-  --font-size-section-title: 18px;
-  --line-height-section-title: 28px;
+  --font-size-section-title: 1.125rem;
+  --line-height-section-title: 1.75rem;
   --font-weight-section-title: 600;
-  --font-size-body: 16px;
-  --line-height-body: 24px;
+  --font-size-body: 1rem;
+  --line-height-body: 1.5rem;
   --font-weight-body: 400;
-  --font-size-small: 14px;
-  --line-height-small: 20px;
-  --font-size-caption: 12px;
-  --line-height-caption: 16px;
+  --font-size-small: 0.875rem;
+  --line-height-small: 1.25rem;
+  --font-size-caption: 0.75rem;
+  --line-height-caption: 1rem;
 
-  /* Spacing and size scale (pixels keep computed values predictable). */
-  --space-0: 0px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-16: 64px;
-  --size-icon-sm: 16px;
-  --size-icon-md: 20px;
-  --size-control: 36px;
-  --size-header: 64px;
-  --size-sidebar: 240px;
-  --size-sidebar-collapsed: 64px;
+  /* Spacing and size scale (rem: identical to the old px values at the
+     default root size, and they scale with the user's font-size preference). */
+  --space-0: 0rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --size-icon-sm: 1rem;
+  --size-icon-md: 1.25rem;
+  --size-control: 2.25rem;
+  /* Minimum coarse-pointer target (44px at the default root size); hosts
+     apply the touch-target utility from theme.css where they need it. */
+  --size-control-touch: 2.75rem;
+  --size-header: 4rem;
+  --size-sidebar: 15rem;
+  --size-sidebar-collapsed: 4rem;
   --size-content-max: 80rem;
   --size-content-wide-max: 96rem;
 
@@ -102,13 +108,16 @@
   --z-tooltip: 80;
 
   /* Interaction tokens (dark equivalents below). */
-  --focus-ring-width: 2px;
-  --focus-ring-offset: 2px;
+  --focus-ring-width: 0.125rem;
+  --focus-ring-offset: 0.125rem;
   --focus-ring-color: var(--border-focus);
-  --scrollbar-width: 10px;
+  --scrollbar-width: 0.625rem;
   --scrollbar-track: var(--bg-muted);
   --scrollbar-thumb: var(--border-strong);
-  --scrollbar-thumb-hover: var(--fg-subtle);
+  /* Hover resolves through --fg-faint: darker than the thumb in light
+     (42% vs --border-strong 53%) and lighter in dark (62% vs 48%), so the
+     hover affordance is more prominent than the resting thumb in both. */
+  --scrollbar-thumb-hover: var(--fg-faint);
   --selection-bg: var(--accent-100);
   --selection-fg: var(--fg-default);
   --overlay-scrim: 0 0% 0%;
@@ -124,16 +133,20 @@
   --graph-grid: var(--border-default);
   --graph-selection: var(--accent-500);
 
-  --token-radius-sm: 4px;
-  --token-radius-md: 6px;
-  --token-radius-lg: 10px;
-  --token-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
-  --token-shadow-md: 0 4px 12px rgb(0 0 0 / 0.08);
-  --token-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.12);
+  --token-radius-sm: 0.25rem;
+  --token-radius-md: 0.375rem;
+  --token-radius-lg: 0.625rem;
+  --token-shadow-sm: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.06);
+  --token-shadow-md: 0 0.25rem 0.75rem rgb(0 0 0 / 0.08);
+  --token-shadow-lg: 0 0.75rem 2rem rgb(0 0 0 / 0.12);
   --motion-fast: 120ms;
   --motion-base: 180ms;
   --motion-slow: 240ms;
   --motion-reduced: 0.01ms;
+  /* Semantic easing curves (identical in both modes); mapped into the
+     Tailwind --ease-* namespace in theme.css. */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .dark {
@@ -163,7 +176,7 @@
   --danger-50: 0 50% 14%;
   --danger-100: 0 55% 20%;
   --danger-500: 0 70% 50%;
-  --danger-600: 0 75% 51%;
+  --danger-600: 0 75% 44%;
   --danger-700: 0 75% 72%;
   --danger-fg: 0 0% 100%;
   --success-50: 142 30% 14%;

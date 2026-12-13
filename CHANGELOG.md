@@ -15,6 +15,16 @@ heading below names the changelog entry; the pin is the SHA/tag.
 - Token guardrail strict rules: `numeric-z`, `numeric-duration`, `arbitrary-type`,
   `outline-none`, `forced-color-adjust`, `element-animate`, `smooth-scroll`,
   `arbitrary-animate` (all `ui-token-allow` pragma-able).
+- `--size-control-touch` token (2.75rem; 44px at the default root size) and the
+  `touch-target` utility (`min-height`/`min-width` from the token) for
+  coarse-pointer targets in hosts. The dense `--size-control` default is
+  unchanged (2.25rem).
+- Semantic easing tokens `--ease-standard` and `--ease-emphasized`, mapped
+  into the Tailwind `--ease-*` namespace (`ease-standard`/`ease-emphasized`
+  utilities, also registered with `cn()`).
+- `scroll-padding-block-start: var(--size-header)` on `#main-content`
+  (AppLayout's `main` scroller) so keyboard-focused targets are not obscured
+  by a sticky app header (WCAG 2.4.11).
 
 ### Fixed
 
@@ -25,6 +35,21 @@ heading below names the changelog entry; the pin is the SHA/tag.
   `--bg-surface`); `--border-strong` `215 14% 75%` -> `215 14% 53%` (light) and
   `222 14% 32%` -> `222 14% 48%` (dark) so it meets 3:1 non-text contrast on
   app/surface/muted backgrounds.
+- Length tokens converted from px to rem at a 16px base (typography, spacing,
+  sizes, focus ring, scrollbar, radii and shadow offsets); computed values are
+  identical at the default root size. `html { font-size: 16px }` became
+  `font-size: 100%` so the user's browser font-size preference scales the rem
+  tokens (WCAG 1.4.4).
+- Font stack now leads with `-apple-system, BlinkMacSystemFont, "Segoe UI",
+  Roboto` ahead of the generic fallbacks; emoji fonts are kept.
+- Polish token values (contrast gate still green): light `--success-600`
+  `142 70% 29%` -> `142 70% 31%` (restores a gap from `--success-700` 28%;
+  4.62:1 on `--bg-surface`); dark `--danger-600` `0 75% 51%` ->
+  `0 75% 44%` restores the 500-lighter-than-600 hover order (white
+  `--danger-fg` 5.93:1 on 600, 500 unchanged at 4.94:1); light
+  `--scrollbar-thumb-hover` now resolves via `--fg-faint` (42%), darker than
+  the `--border-strong` thumb (53%) — in dark it resolves lighter than the
+  thumb (62% vs 48%), so hover is more prominent in both modes.
 
 ### Host migration notes
 
@@ -42,6 +67,14 @@ heading below names the changelog entry; the pin is the SHA/tag.
   line (`ui-token-allow: <id>`).
 - Hosts should run `check:contrast` against their accent file and tune accent
   steps until it passes in both modes.
+- `html { font-size: 100% }` means a user's enlarged browser font-size
+  preference now scales rem lengths across the library (intended, WCAG 1.4.4).
+  Remove any host `html { font-size: ... }` override that compensated for the
+  old fixed 16px root.
+- Hosts pinning this commit inherit the polish colour shifts above (light
+  `text-success-600` slightly lighter, dark danger 600 step darker, light
+  scrollbar-thumb hover darker and dark hover lighter). No token names or APIs
+  changed; `touch-target` and the `ease-*` utilities are additive.
 
 ## [0.2.1] - 2026-12-13
 

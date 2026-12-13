@@ -13,8 +13,9 @@ import { extendTailwindMerge } from 'tailwind-merge';
  *   `control`) join the spacing theme, so `px-page-x`, `p-card`, … conflict
  *   with their numeric counterparts;
  * - named containers (`content`, `content-wide`), durations (`fast`, `base`,
- *   `slow`), z-indexes (`dropdown`, `modal`, …) and animations (`fade-in`,
- *   `slide-up`) join their respective groups.
+ *   `slow`), easings (`standard`, `emphasized`), z-indexes (`dropdown`,
+ *   `modal`, …) and animations (`fade-in`, `slide-up`) join their respective
+ *   groups.
  *
  * When two conflicting utilities known to the merger land in the same class
  * list (e.g. a host `className` setting padding a component already sets),
@@ -32,6 +33,7 @@ const twMerge = extendTailwindMerge({
       spacing: ['page-x', 'card-sm', 'card', 'card-lg', 'section', 'control'],
       container: ['content', 'content-wide'],
       animate: ['fade-in', 'slide-up'],
+      ease: ['standard', 'emphasized'],
     },
     classGroups: {
       'font-size': [{ text: ['page-title', 'section-title', 'body', 'small', 'caption'] }],

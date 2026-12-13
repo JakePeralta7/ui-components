@@ -105,6 +105,10 @@
   --shadow-md: var(--token-shadow-md);
   --shadow-lg: var(--token-shadow-lg);
 
+  /* Semantic easing curves: produce ease-standard / ease-emphasized. */
+  --ease-standard: var(--ease-standard);
+  --ease-emphasized: var(--ease-emphasized);
+
   --animate-fade-in: fadeIn var(--motion-base) ease-out;
   --animate-slide-up: slideUp var(--motion-slow) ease-out;
 }
@@ -149,6 +153,13 @@
 
 @utility z-tooltip {
   z-index: var(--z-tooltip);
+}
+
+/* Coarse-pointer target: apply where a control needs the 44px minimum
+   (`--size-control-touch`); the dense `--size-control` default is unchanged. */
+@utility touch-target {
+  min-height: var(--size-control-touch);
+  min-width: var(--size-control-touch);
 }
 
 /* Canonical focus treatment: add `focus-ring` instead of choosing a ring color. */
@@ -254,7 +265,16 @@ body,
 }
 
 html {
-  font-size: 16px;
+  /* 100% preserves the user's browser font-size preference (WCAG 1.4.4);
+     rem tokens resolve to their previous px values at the default size. */
+  font-size: 100%;
+}
+
+/* AppLayout's <main id="main-content"> is the container that actually
+   scrolls; scroll padding keeps a focused target from hiding under a
+   sticky app header (WCAG 2.4.11, focus not obscured). */
+#main-content {
+  scroll-padding-block-start: var(--size-header);
 }
 
 body {
