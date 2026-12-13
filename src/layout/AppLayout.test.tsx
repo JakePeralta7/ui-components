@@ -172,6 +172,28 @@ describe('app chrome pathnames', () => {
     expect(screen.getByLabelText('Search commands')).toBeInTheDocument();
   });
 
+  it('shows no palette trigger by default', () => {
+    render(
+      <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()}>
+        <p>page body</p>
+      </AppLayout>,
+    );
+    expect(screen.queryByRole('button', { name: /Search/ })).not.toBeInTheDocument();
+  });
+
+  it('renders a palette trigger with the shortcut hint when showCommandPaletteTrigger is set', () => {
+    render(
+      <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()} showCommandPaletteTrigger>
+        <p>page body</p>
+      </AppLayout>,
+    );
+
+    const trigger = screen.getByRole('button', { name: /Search/ });
+    expect(screen.getByText('⌘K')).toBeInTheDocument();
+    fireEvent.click(trigger);
+    expect(screen.getByLabelText('Search commands')).toBeInTheDocument();
+  });
+
   it('renders a skip link targeting main and a live navigation announcement', () => {
     render(
       <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()}>

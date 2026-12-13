@@ -72,6 +72,37 @@ describe('ConfirmDialog', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  it('places initial focus on the least destructive action (Cancel) by default', async () => {
+    render(
+      <ConfirmDialog
+        open
+        title="Delete workspace"
+        confirmLabel="Delete workspace"
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
+    expect(screen.getByRole('button', { name: 'Delete workspace' })).not.toHaveFocus();
+  });
+
+  it('places initial focus on the confirm action when initialFocus is "confirm"', async () => {
+    render(
+      <ConfirmDialog
+        open
+        title="Publish changes"
+        variant="primary"
+        confirmLabel="Publish changes"
+        initialFocus="confirm"
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Publish changes' })).toHaveFocus(),
+    );
+  });
+
   it('omits the destructive warning for primary and disables actions while loading', () => {
     const onConfirm = vi.fn();
     const { rerender } = render(

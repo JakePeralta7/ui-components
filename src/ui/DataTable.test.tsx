@@ -222,4 +222,33 @@ describe('DataTable', () => {
     expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('1 of 3 results');
   });
+  it('renders a caption and a sticky header inside the scroll container', () => {
+    const { container } = renderTable({
+      caption: 'All sources',
+      containerClassName: 'max-h-96 overflow-y-auto',
+    });
+
+    const caption = container.querySelector('caption');
+    expect(caption).toHaveTextContent('All sources');
+    // The container carries the host height constraint ...
+    expect(container.querySelector('table')?.parentElement).toHaveClass(
+      'max-h-96',
+      'overflow-y-auto',
+    );
+    // ... and stickiness sits on the header cells (reliable across browsers),
+    // not on the <thead> itself.
+    const header = screen.getByRole('columnheader');
+    expect(header).toHaveClass('sticky', 'top-0', 'bg-bg-muted');
+    expect(header.closest('thead')).not.toHaveClass('sticky');
+  });
+
+  it('tightens cell padding in compact density and keeps comfortable padding by default', () => {
+    const { unmount } = renderTable();
+    expect(screen.getByText('Alpha').closest('td')).toHaveClass('px-4', 'py-3');
+    unmount();
+
+    renderTable({ density: 'compact' });
+    expect(screen.getByText('Alpha').closest('td')).toHaveClass('px-3', 'py-1.5');
+    expect(screen.getByRole('columnheader')).toHaveClass('px-3', 'py-2');
+  });
 });

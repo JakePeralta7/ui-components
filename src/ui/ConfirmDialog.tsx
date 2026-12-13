@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 
@@ -10,9 +10,19 @@ export interface ConfirmDialogProps {
   /** Preferred body copy; falls back to `message`. */
   description?: ReactNode;
   error?: ReactNode;
+  /**
+   * Outcome-labelled confirm text (GOV.UK pattern): name the consequence,
+   * e.g. "Delete workspace" — not a bare "Delete", "Confirm" or "Yes".
+   * Defaults to "Delete" for backward compatibility with existing hosts.
+   */
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'primary';
+  /**
+   * Where focus lands when the dialog opens. Defaults to `"cancel"`, the
+   * least destructive action, so an accidental Enter/Space cannot confirm.
+   */
+  initialFocus?: 'cancel' | 'confirm';
   loading?: boolean;
   onConfirm: () => void;
   /** Legacy close callback. */
@@ -30,14 +40,26 @@ export function ConfirmDialog({
   confirmLabel = 'Delete',
   cancelLabel = 'Cancel',
   variant = 'danger',
+  initialFocus = 'cancel',
   loading = false,
   onConfirm,
   onCancel,
   onOpenChange,
 }: ConfirmDialogProps) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+
   const close = () => {
     onCancel?.();
     onOpenChange?.(false);
+  };
+
+  const handleOpenAutoFocus = (event: Event) => {
+    event.preventDefault();
+    const preferred = initialFocus === 'cancel' ? cancelRef.current : confirmRef.current;
+    const fallback = initialFocus === 'cancel' ? confirmRef.current : cancelRef.current;
+    const target = preferred && !preferred.disabled ? preferred : fallback;
+    target?.focus();
   };
 
   return (
@@ -52,12 +74,13 @@ export function ConfirmDialog({
       }}
       title={title}
       description={description ?? message}
+      onOpenAutoFocus={handleOpenAutoFocus}
       footer={
         <>
-          <Button variant="secondary" onClick={close} disabled={loading}>
+          <Button ref={cancelRef} variant="secondary" onClick={close} disabled={loading}>
             {cancelLabel}
           </Button>
-          <Button variant={variant} loading={loading} onClick={onConfirm}>
+          <Button ref={confirmRef} variant={variant} loading={loading} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </>

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { House } from 'lucide-react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { CommandPalette, type PaletteItem } from './CommandPalette';
+import { CommandPalette, CommandPaletteTrigger, type PaletteItem } from './CommandPalette';
 
 const items: PaletteItem[] = [
   { to: '/home', label: 'Home', icon: House },
@@ -150,6 +150,18 @@ describe('CommandPalette', () => {
     if (!first) throw new Error('expected at least one option');
     expect(reopenedInput).toHaveAttribute('aria-activedescendant', first.id);
     expect(first).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('renders a trigger with a visible shortcut hint that opens on click', () => {
+    const onOpen = vi.fn();
+    render(<CommandPaletteTrigger onOpen={onOpen} />);
+
+    const trigger = screen.getByRole('button', { name: /Search/ });
+    expect(trigger).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K');
+    // The shortcut hint is visible text, not only an accessible name.
+    expect(screen.getByText('⌘K')).toBeInTheDocument();
+    fireEvent.click(trigger);
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
   it('restores focus to the element that opened the palette', async () => {

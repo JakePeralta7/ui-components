@@ -21,6 +21,12 @@ export interface DialogProps {
   footer?: ReactNode;
   className?: string;
   maxWidth?: string;
+  /**
+   * Called after the opener is captured for focus restore. `preventDefault()`
+   * suppresses Radix's first-focusable default so the handler can place focus
+   * itself (e.g. ConfirmDialog's least-destructive action).
+   */
+  onOpenAutoFocus?: (event: Event) => void;
 }
 
 export function Dialog({
@@ -32,6 +38,7 @@ export function Dialog({
   footer,
   className = '',
   maxWidth = 'max-w-lg',
+  onOpenAutoFocus,
 }: DialogProps) {
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
@@ -40,8 +47,9 @@ export function Dialog({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={OVERLAY_BACKDROP_CLASS} />
         <DialogPrimitive.Content
-          onOpenAutoFocus={() => {
+          onOpenAutoFocus={(event) => {
             restoreFocusRef.current = document.activeElement as HTMLElement | null;
+            onOpenAutoFocus?.(event);
           }}
           onCloseAutoFocus={(event) => {
             const opener = restoreFocusRef.current;

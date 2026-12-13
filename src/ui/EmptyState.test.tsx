@@ -22,6 +22,23 @@ describe('EmptyState', () => {
     expect(surface).toHaveClass('mt-4', 'border-dashed', 'text-center');
   });
 
+  it('renders the preferred media slot and prefers it over the legacy icon', () => {
+    const { rerender } = render(
+      <EmptyState title="No flows" media={<span data-testid="empty-media">m</span>} />,
+    );
+    expect(screen.getByTestId('empty-media')).toBeInTheDocument();
+
+    rerender(
+      <EmptyState
+        title="No flows"
+        media={<span data-testid="empty-media">m</span>}
+        icon={<span data-testid="empty-icon">i</span>}
+      />,
+    );
+    expect(screen.getByTestId('empty-media')).toBeInTheDocument();
+    expect(screen.queryByTestId('empty-icon')).not.toBeInTheDocument();
+  });
+
   it('omits optional slots when they are not supplied', () => {
     render(<EmptyState title="Nothing here" />);
     expect(screen.getByRole('heading', { name: 'Nothing here' })).toBeInTheDocument();

@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useUiNavigate, useUiPathname, useUiRouter } from '../router';
-import { CommandPalette, type PaletteItem } from '../ui/CommandPalette';
+import { CommandPalette, CommandPaletteTrigger, type PaletteItem } from '../ui/CommandPalette';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { Nav, type NavFooterLink, type NavItem } from './Nav';
 
@@ -17,6 +17,12 @@ export interface AppLayoutProps {
   hideNavOn?: string[];
   storageKey?: string;
   paletteItems?: PaletteItem[];
+  /**
+   * Render a visible command-palette trigger (with the ⌘K shortcut hint)
+   * above the page content. Default: `false` — the palette then opens only
+   * via the keyboard shortcut.
+   */
+  showCommandPaletteTrigger?: boolean;
   toaster?: ReactNode;
   children?: ReactNode;
   /** Overrides the pathname supplied by the router adapter (useful for non-router apps). */
@@ -41,6 +47,7 @@ export function AppLayout({
   hideNavOn,
   storageKey,
   paletteItems,
+  showCommandPaletteTrigger = false,
   toaster,
   children,
   currentPath,
@@ -137,6 +144,11 @@ export function AppLayout({
         id="main-content"
         className="scrollbar-thin flex min-w-0 flex-1 flex-col overflow-y-auto"
       >
+        {showCommandPaletteTrigger ? (
+          <div className="flex justify-end px-4 pt-3">
+            <CommandPaletteTrigger onOpen={() => setPaletteOpen(true)} />
+          </div>
+        ) : null}
         {header}
         <ErrorBoundary>{children}</ErrorBoundary>
       </main>

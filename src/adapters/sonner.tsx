@@ -2,6 +2,14 @@ import { Toaster as SonnerToaster } from 'sonner';
 import { useIsDark } from '../hooks/useTheme';
 import type { ThemeInitOptions } from '../theme-init';
 
+/**
+ * Default toast lifetime for the shared Toaster: 4000ms. Sonner pauses the
+ * countdown while a toast is hovered or interacted with, and announces new
+ * toasts through a polite live region, so the 4s default stays readable
+ * without stealing attention.
+ */
+export const TOASTER_DEFAULT_DURATION_MS = 4000;
+
 export interface ToasterProps extends ThemeInitOptions {
   /** Omit to follow the `.dark` class managed by useTheme/theme-init. */
   theme?: 'light' | 'dark' | 'system';
@@ -14,6 +22,7 @@ export interface ToasterProps extends ThemeInitOptions {
     | 'bottom-right';
   richColors?: boolean;
   closeButton?: boolean;
+  /** Auto-dismiss delay in ms. Default: `TOASTER_DEFAULT_DURATION_MS` (4000). */
   duration?: number;
 }
 
@@ -26,7 +35,7 @@ export function Toaster({
   position = 'bottom-right',
   richColors = true,
   closeButton = true,
-  duration = 4000,
+  duration = TOASTER_DEFAULT_DURATION_MS,
   storageKey,
   defaultTheme,
 }: ToasterProps) {

@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { toast } from 'sonner';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Toaster } from './sonner';
+import { TOASTER_DEFAULT_DURATION_MS, Toaster } from './sonner';
 
 const STORAGE_KEY = 'test:sonner-theme';
 
@@ -21,6 +21,10 @@ async function showToast() {
 }
 
 describe('sonner Toaster adapter', () => {
+  it('defaults toasts to a 4000ms lifetime', () => {
+    expect(TOASTER_DEFAULT_DURATION_MS).toBe(4000);
+  });
+
   it('renders an accessible live region even with no toasts', () => {
     render(<Toaster />);
     const region = screen.getByRole('region', { name: 'Notifications alt+T' });

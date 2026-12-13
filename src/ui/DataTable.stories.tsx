@@ -34,6 +34,9 @@ const TypedDataTable = DataTable as (props: {
   keyExtractor: (item: Row) => string | number;
   loading?: boolean;
   emptyMessage?: string;
+  caption?: string;
+  density?: 'comfortable' | 'compact';
+  containerClassName?: string;
 }) => ReactNode;
 
 const meta = {
@@ -48,3 +51,22 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Loading: Story = { args: { loading: true } };
 export const Empty: Story = { args: { data: [], emptyMessage: 'No sources configured yet' } };
+
+export const Compact: Story = {
+  args: { caption: 'Sources', density: 'compact' },
+};
+
+const manyRows: Row[] = Array.from({ length: 24 }, (_, index) => ({
+  id: String(index + 1),
+  name: `Source ${index + 1}`,
+  status: index % 3 === 0 ? 'paused' : 'active',
+  count: (index + 1) * 128,
+}));
+
+export const StickyHeader: Story = {
+  args: {
+    caption: 'Sources (scroll the container — the header stays)',
+    containerClassName: 'max-h-64 overflow-y-auto',
+    data: manyRows,
+  },
+};

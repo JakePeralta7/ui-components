@@ -114,6 +114,10 @@ export const WithGroupedNavigationAndInternalFooter: Story = {
   },
 };
 
+export const WithCommandPaletteTrigger: Story = {
+  args: { showCommandPaletteTrigger: true },
+};
+
 export const HiddenNav: Story = {
   parameters: { initialEntry: '/login' },
   args: {

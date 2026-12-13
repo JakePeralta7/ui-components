@@ -2,6 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { type LucideIcon, Search } from 'lucide-react';
 import type { ComponentType, KeyboardEvent } from 'react';
 import { useCallback, useId, useRef, useState } from 'react';
+import { Button } from './Button';
 
 export interface PaletteItem {
   to: string;
@@ -205,5 +206,44 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+  );
+}
+
+/**
+ * Visible trigger for the command palette with its keyboard shortcut hint.
+ * Pair with `CommandPalette` (or AppLayout's `showCommandPaletteTrigger`):
+ * the palette opens on Control/Cmd+K, so the hint advertises that shortcut
+ * instead of leaving it discoverable only by accident.
+ */
+export interface CommandPaletteTriggerProps {
+  onOpen: () => void;
+  /** Visible label for the trigger. Default: `"Search"`. */
+  label?: string;
+  /** Visible shortcut hint rendered after the label. Default: `"⌘K"`. */
+  shortcutLabel?: string;
+  className?: string;
+}
+
+export function CommandPaletteTrigger({
+  onOpen,
+  label = 'Search',
+  shortcutLabel = '⌘K',
+  className = '',
+}: CommandPaletteTriggerProps) {
+  return (
+    <Button
+      variant="secondary"
+      onClick={onOpen}
+      aria-keyshortcuts="Control+K Meta+K"
+      aria-haspopup="dialog"
+      className={className}
+      startIcon={<Search size={16} aria-hidden />}
+    >
+      <span>{label}</span>
+      <kbd className="rounded border border-border bg-bg-muted px-1.5 py-0.5 text-xs text-fg-muted">
+        {shortcutLabel}
+      </kbd>
+      <span className="sr-only"> (Control or Command K)</span>
+    </Button>
   );
 }

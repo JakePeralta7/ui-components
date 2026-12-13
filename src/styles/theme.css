@@ -184,7 +184,7 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    border: 2px solid hsl(var(--scrollbar-track));
+    border: 0.125rem solid hsl(var(--scrollbar-track));
     border-radius: 9999px;
     background: hsl(var(--scrollbar-thumb));
   }
@@ -250,7 +250,7 @@
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(0.625rem);
   }
   to {
     opacity: 1;

@@ -102,6 +102,8 @@ export {
 } from './ui/Combobox';
 export {
   CommandPalette,
+  CommandPaletteTrigger,
+  type CommandPaletteTriggerProps,
   type PaletteItem,
 } from './ui/CommandPalette';
 export { ConfirmDialog, type ConfirmDialogProps } from './ui/ConfirmDialog';

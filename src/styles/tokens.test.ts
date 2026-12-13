@@ -428,6 +428,8 @@ describe('shared token mapping', () => {
     const success600 = hslChannels(lightTokens, '--success-600');
     const success700 = hslChannels(lightTokens, '--success-700');
     expect(success600[2]).toBeGreaterThan(success700[2] ?? 0);
+    // Gap magnitude is at least 3 lightness points (31% vs 28%).
+    expect((success600[2] ?? 0) - (success700[2] ?? 0)).toBeGreaterThanOrEqual(3);
     expect(
       contrast(hslToRgb(success600), hslToRgb(hslChannels(lightTokens, '--bg-surface'))),
     ).toBeGreaterThanOrEqual(4.5);
@@ -438,6 +440,8 @@ describe('shared token mapping', () => {
     const danger600 = hslChannels(darkTokens, '--danger-600');
     // 500 is lighter than 600, so hovering to the 600 step darkens the fill.
     expect(danger500[2]).toBeGreaterThan(danger600[2] ?? 0);
+    // Gap magnitude is at least 6 lightness points (50% vs 44%).
+    expect((danger500[2] ?? 0) - (danger600[2] ?? 0)).toBeGreaterThanOrEqual(6);
     const dangerFg = hslToRgb(hslChannels(darkTokens, '--danger-fg'));
     expect(contrast(dangerFg, hslToRgb(danger500))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(dangerFg, hslToRgb(danger600))).toBeGreaterThanOrEqual(4.5);

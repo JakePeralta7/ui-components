@@ -50,6 +50,18 @@ export interface DataTableProps<T> {
   renderCard?: (item: T) => ReactNode;
   /** Rows per page; use `Infinity` to render every row at once. */
   pageSize?: number;
+  /**
+   * Cell padding density. `'comfortable'` (default) keeps the existing roomy
+   * padding; `'compact'` tightens header and body cells for dense views.
+   */
+  density?: 'comfortable' | 'compact';
+  /**
+   * Classes for the table's scroll container. Constrain it (for example
+   * `max-h-96 overflow-y-auto`) to give the sticky header row a scrolling
+   * ancestor to stick within; without a height constraint the container
+   * grows with the table and the sticky header simply sits at the top.
+   */
+  containerClassName?: string;
 }
 
 type SortDir = 'asc' | 'desc' | null;
@@ -94,11 +106,17 @@ function SkeletonCell() {
   return <div className="h-6.5 bg-bg-muted rounded animate-pulse w-3/5" />;
 }
 
-function SkeletonRow({ columns }: { columns: NormalizedColumn<unknown>[] }) {
+function SkeletonRow({
+  columns,
+  cellClassName = 'px-4 py-3',
+}: {
+  columns: NormalizedColumn<unknown>[];
+  cellClassName?: string;
+}) {
   return (
     <tr>
       {columns.map((col) => (
-        <td key={col.id} className="px-4 py-3">
+        <td key={col.id} className={cellClassName}>
           <SkeletonCell />
         </td>
       ))}
@@ -125,6 +143,8 @@ export function DataTable<T>({
   renderExpandedRow,
   renderCard,
   pageSize,
+  density = 'comfortable',
+  containerClassName,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>(null);
@@ -219,12 +239,18 @@ export function DataTable<T>({
   const visibleRows = processed.slice(startIndex, startIndex + effectivePageSize);
   const showCards = Boolean(renderCard) && !loading && error == null && processed.length > 0;
 
+  const compact = density === 'compact';
+  const headerCellClass = compact ? 'px-3 py-2' : 'px-4 py-3';
+  const filterCellClass = compact ? 'px-3 py-1.5' : 'px-4 py-2';
+  const bodyCellClass = compact ? 'px-3 py-1.5' : 'px-4 py-3';
+  const scrollContainerClass = `${showCards ? 'hidden overflow-x-auto md:block' : 'overflow-x-auto'}${containerClassName ? ` ${containerClassName}` : ''}`;
+
   return (
     <div>
-      <div className={showCards ? 'hidden overflow-x-auto md:block' : 'overflow-x-auto'}>
+      <div className={scrollContainerClass}>
         <table className="w-full text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
-          <thead className="bg-bg-muted sticky top-0">
+          <thead className="bg-bg-muted">
             <tr>
               {normalizedColumns.map((col) => {
                 const activeSort = sortKey === col.id && sortDir ? sortDir : null;
@@ -235,7 +261,7 @@ export function DataTable<T>({
                     aria-sort={
                       activeSort ? (activeSort === 'asc' ? 'ascending' : 'descending') : undefined
                     }
-                    className={`px-4 py-3 text-start font-medium text-fg ${col.headerClassName || ''}`}
+                    className={`sticky top-0 z-sticky bg-bg-muted ${headerCellClass} text-start font-medium text-fg ${col.headerClassName || ''}`}
                   >
                     <span className="inline-flex items-center gap-1">
                       {col.sortable ? (
@@ -282,7 +308,11 @@ export function DataTable<T>({
             {filtersVisible ? (
               <tr>
                 {normalizedColumns.map((col) => (
-                  <th key={col.id} scope="col" className="px-4 py-2 text-start font-normal">
+                  <th
+                    key={col.id}
+                    scope="col"
+                    className={`${filterCellClass} text-start font-normal`}
+                  >
                     {col.filterable ? (
                       <div className="relative">
                         <input
@@ -323,8 +353,12 @@ export function DataTable<T>({
               </tr>
             ) : loading ? (
               Array.from({ length: loadingRows }, (_, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: skeleton rows have no stable identity
-                <SkeletonRow key={i} columns={normalizedColumns as NormalizedColumn<unknown>[]} />
+                <SkeletonRow
+                  // biome-ignore lint/suspicious/noArrayIndexKey: skeleton rows have no stable identity
+                  key={i}
+                  columns={normalizedColumns as NormalizedColumn<unknown>[]}
+                  cellClassName={bodyCellClass}
+                />
               ))
             ) : processed.length === 0 ? (
               <tr>
@@ -348,7 +382,7 @@ export function DataTable<T>({
                         const content = col.cell(item);
                         if (colIndex === 0 && onRowClick) {
                           return (
-                            <td key={col.id} className={`px-4 py-3 ${col.className || ''}`}>
+                            <td key={col.id} className={`${bodyCellClass} ${col.className || ''}`}>
                               <button
                                 type="button"
                                 onClick={() => onRowClick(item)}
@@ -360,7 +394,7 @@ export function DataTable<T>({
                           );
                         }
                         return (
-                          <td key={col.id} className={`px-4 py-3 ${col.className || ''}`}>
+                          <td key={col.id} className={`${bodyCellClass} ${col.className || ''}`}>
                             {content}
                           </td>
                         );
@@ -368,7 +402,7 @@ export function DataTable<T>({
                     </tr>
                     {expanded && renderExpandedRow ? (
                       <tr className="bg-bg-muted/40">
-                        <td colSpan={normalizedColumns.length} className="px-4 py-3">
+                        <td colSpan={normalizedColumns.length} className={bodyCellClass}>
                           {renderExpandedRow(item)}
                         </td>
                       </tr>
