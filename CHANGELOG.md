@@ -9,7 +9,14 @@ heading below names the changelog entry; the pin is the SHA/tag.
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-13
+## [0.3.1] - 2026-12-14
+
+Release-tag correction: an earlier `v0.3.0` tag was pushed prematurely at
+`d0eeec9` (a 0.2.1-era commit whose `package.json` still said 0.2.1). That
+remote tag is left as-is; this release — the 0.3.0 contents below plus the
+final-wave fixes (`PEER_DEDUPE` now includes `sonner` and `@xyflow/react`,
+and the `FileDropZone` focus ring is decoupled from the accent) — is tagged
+`v0.3.1` instead.
 
 ### Added
 
@@ -264,7 +271,7 @@ exports/packaging, type strictness and test coverage.
   `@radix-ui/react-popover` `^1.1.0` in host apps (now declared peers).
 - Replace any `adapters` barrel imports with the specific adapter file.
 
-[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/JakePeralta7/ui-components/compare/v0.2.1...v0.3.0
+[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/JakePeralta7/ui-components/compare/v0.2.1...v0.3.1
 [0.2.1]: https://github.com/JakePeralta7/ui-components/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JakePeralta7/ui-components/compare/v0.1.0...v0.2.0
