@@ -139,7 +139,7 @@ Add this pre-paint script in `index.html` **before** stylesheets/app JS so the c
 </script>
 ```
 
-The equivalent generated script is exported as `THEME_INIT_SCRIPT`; `themeInitScript({ storageKey, defaultTheme })` produces a variant for a different key/default. Keep the inline snippet and hook options in sync.
+The equivalent generated script is exported as `THEME_INIT_SCRIPT`; `themeInitScript({ storageKey, defaultTheme })` produces a variant for a different key/default. Keep the inline snippet and hook options in sync. Hosts using the shared Vite tooling instead copy `tooling/theme-snippet.html` verbatim into `<head>` (the same meta plus a blocking external script tag that `themeInitPlugin` emits under the default `ui-components:theme` key, CSP-clean); mcp-gateway's legacy `mcp-gateway:theme` key is the one documented exception — see `tooling/README.md`.
 
 - `useTheme({ storageKey, defaultTheme })` returns `{ theme, resolvedTheme, isDark, setTheme, toggleTheme }`, keeps `.dark` on `<html>` in sync, follows `system` changes and other tabs.
 - `useIsDark(options)` is the lightweight read used by theme-aware wrappers.
@@ -302,7 +302,7 @@ Prefer the accent override contract over an allowlist.
 
 ### Shared Vite tooling (`tooling/`)
 
-Hosts compiling this source should import the shared Vite factory instead of copy-pasting config: `dedupe.mjs` (`dedupeResolveConfig`/`PEER_DEDUPE` — single-copy peer resolution and the React aliases), `shared-icons.mjs` (`sharedIconsPlugin` — serves/emits the shared icon SVGs), and `theme-init.mjs` (`themeInitPlugin` — emits and injects the CSP-clean pre-paint theme script). Import from the submodule, e.g. `import { sharedIconsPlugin } from './ui-components/tooling/shared-icons.mjs'` (also exported as `./tooling/*`). Each module documents its host usage and migration notes in its header.
+Hosts compiling this source should import the shared Vite factory instead of copy-pasting config: `dedupe.mjs` (`dedupeResolveConfig`/`PEER_DEDUPE` — single-copy peer resolution and the React aliases), `shared-icons.mjs` (`sharedIconsPlugin` — serves/emits the shared icon SVGs), and `theme-init.mjs` (`themeInitPlugin` — emits and injects the CSP-clean pre-paint theme script). On top of those, `host-vite.mjs` (`createHostViteConfig`) composes the whole host Vite config shell and `vitest.mjs` (`createHostVitestConfig`) mirrors its resolve shape for tests; `tsconfig.base.json`/`biome.base.json` are the shared compiler/lint bases hosts extend (common denominator only — stricter flags stay per-host decisions), `theme-snippet.html` is the canonical `index.html` head snippet, and `tooling.d.ts` holds the shared declarations for the `.mjs` modules. Import from the submodule, e.g. `import { sharedIconsPlugin } from './ui-components/tooling/shared-icons.mjs'` (also exported as `./tooling/*`). Each module documents its host usage and migration notes in its header; adoption contracts and special-case parameterization live in `tooling/README.md`.
 
 ### Contrast gate (`check:contrast`)
 

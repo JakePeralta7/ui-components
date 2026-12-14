@@ -1,11 +1,15 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mergeConfig } from 'vite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { themeInitScript } from '../src/theme-init.ts';
 import { dedupeResolveConfig, PEER_DEDUPE } from './dedupe.mjs';
+import { createHostViteConfig } from './host-vite.mjs';
 import { sharedIconsPlugin } from './shared-icons.mjs';
 import { themeInitPlugin } from './theme-init.mjs';
+import { createHostVitestConfig } from './vitest.mjs';
 
 function fakeDevHandler(plugin) {
   let handler;
@@ -237,5 +241,231 @@ describe('dedupeResolveConfig', () => {
   it('requires nodeModulesDir', () => {
     expect(() => dedupeResolveConfig()).toThrow(TypeError);
     expect(() => dedupeResolveConfig('')).toThrow(TypeError);
+  });
+});
+
+describe('createHostViteConfig', () => {
+  const hostPaths = {
+    iconsDir: '/host/web/icons',
+    publicDir: '/host/web/public',
+    uiSource: '/host/web/ui-components/src',
+    nodeModulesDir: '/host/web/node_modules',
+  };
+  const fakeReact = { name: 'react' };
+  const fakeTailwind = { name: 'tailwindcss' };
+
+  it('reproduces the Dispatch-shaped host config key fields', () => {
+    const config = createHostViteConfig({
+      ...hostPaths,
+      base: '/',
+      theme: { storageKey: 'ui-components:theme' },
+      proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true } },
+      server: { port: 5173, host: '127.0.0.1' },
+      aliasStyle: 'regex',
+      plugins: [fakeReact, fakeTailwind],
+    });
+
+    expect(config.base).toBe('/');
+    expect(config.plugins.map((plugin) => plugin.name)).toEqual([
+      'shared-icons',
+      'theme-init',
+      'react',
+      'tailwindcss',
+    ]);
+    // Dispatch sets publicDir 'public' explicitly; the factory leaves the
+    // top-level option unset for a string publicDir, which Vite resolves
+    // to the same default directory (effective equivalence, see header).
+    expect(config.publicDir).toBeUndefined();
+    expect(config.build).toEqual({ outDir: 'dist', sourcemap: false });
+    expect(config.server).toEqual({
+      port: 5173,
+      host: '127.0.0.1',
+      proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true } },
+    });
+    expect(config.resolve.dedupe).toEqual(PEER_DEDUPE);
+    expect(config.resolve.alias).toHaveLength(7);
+    const uiAliases = config.resolve.alias.slice(5);
+    expect(uiAliases[0].find.test('@ui')).toBe(true);
+    expect(uiAliases[0].find.test('@ui/ui/Button')).toBe(false);
+    expect(uiAliases[0].replacement).toBe('/host/web/ui-components/src/index.ts');
+    expect(uiAliases[1].find.test('@ui/ui/Button')).toBe(true);
+    expect(uiAliases[1].replacement).toBe('/host/web/ui-components/src/');
+    expect(emittedFiles(config.plugins[1])[0].source).toContain('ui-components:theme');
+  });
+
+  it('reproduces the Ampy3 theme.js plus env proxyTarget shape', () => {
+    const config = createHostViteConfig({
+      ...hostPaths,
+      theme: { storageKey: 'ui-components:theme', fileName: 'theme.js' },
+      proxyTarget: 'http://localhost:8000',
+      aliasStyle: 'regex',
+      plugins: [fakeTailwind, fakeReact],
+    });
+
+    expect(config.base).toBeUndefined();
+    expect(config.plugins.map((plugin) => plugin.name)).toEqual([
+      'shared-icons',
+      'theme-init',
+      'tailwindcss',
+      'react',
+    ]);
+    expect(emittedFiles(config.plugins[1])[0].fileName).toBe('theme.js');
+    expect(config.server).toEqual({
+      proxy: { '/api': { target: 'http://localhost:8000', changeOrigin: true } },
+    });
+  });
+
+  it('reproduces the Gateway fs.allow, publicDir false and legacy-key shape', () => {
+    const config = createHostViteConfig({
+      ...hostPaths,
+      publicDir: false,
+      theme: { storageKey: 'mcp-gateway:theme' },
+      server: { port: 5173, host: '127.0.0.1', fs: { allow: ['/host/repo'] } },
+      plugins: [fakeReact, fakeTailwind],
+    });
+
+    expect(config.publicDir).toBe(false);
+    expect(emittedFiles(config.plugins[1])[0].source).toContain('mcp-gateway:theme');
+    expect(config.server).toEqual({
+      port: 5173,
+      host: '127.0.0.1',
+      fs: { allow: ['/host/repo'] },
+    });
+    const uiAliases = config.resolve.alias.slice(5);
+    expect(uiAliases).toEqual([{ find: '@ui', replacement: '/host/web/ui-components/src' }]);
+  });
+
+  it('applies overrides through injected mergeConfig and through the manual merge', () => {
+    const shared = {
+      ...hostPaths,
+      proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true } },
+    };
+    const merged = createHostViteConfig({
+      ...shared,
+      mergeConfig,
+      overrides: { build: { sourcemap: true }, server: { port: 9999 } },
+    });
+    expect(merged.build).toEqual({ outDir: 'dist', sourcemap: true });
+    expect(merged.server.port).toBe(9999);
+    expect(merged.server.proxy).toEqual(shared.proxy);
+
+    const manual = createHostViteConfig({
+      ...shared,
+      overrides: { build: { outDir: 'other' } },
+    });
+    expect(manual.build).toEqual({ outDir: 'other', sourcemap: false });
+
+    // mergeConfig limitation, mirrored by the manual merge: an undefined
+    // override cannot clear a factory default back to unset.
+    const uncleared = createHostViteConfig({
+      ...shared,
+      overrides: { build: { sourcemap: undefined } },
+    });
+    expect(uncleared.build.sourcemap).toBe(false);
+  });
+
+  it('validates its required options', () => {
+    expect(() => createHostViteConfig({})).toThrow(TypeError);
+    expect(() => createHostViteConfig({ ...hostPaths, aliasStyle: 'bogus' })).toThrow(TypeError);
+    expect(() => createHostViteConfig({ ...hostPaths, proxyTarget: 42 })).toThrow(TypeError);
+    expect(() => createHostViteConfig({ ...hostPaths, proxy: 'x' })).toThrow(TypeError);
+  });
+});
+
+describe('createHostVitestConfig', () => {
+  const fakeReact = { name: 'react' };
+
+  it('builds the prefix fragment with peer dedupe by default', () => {
+    const fragment = createHostVitestConfig({
+      plugins: [fakeReact],
+      uiSource: '/host/web/ui-components/src',
+      nodeModulesDir: '/host/web/node_modules',
+    });
+
+    expect(fragment.plugins).toEqual([fakeReact]);
+    expect(fragment.resolve.dedupe).toEqual(PEER_DEDUPE);
+    expect(fragment.resolve.alias).toHaveLength(6);
+    expect(fragment.resolve.alias[5]).toEqual({
+      find: '@ui',
+      replacement: '/host/web/ui-components/src',
+    });
+    expect(fragment.test).toMatchObject({
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
+      include: ['src/**/*.test.{ts,tsx}'],
+      restoreMocks: true,
+      clearMocks: true,
+    });
+  });
+
+  it('builds the regex fragment without dedupe and applies test overrides', () => {
+    const fragment = createHostVitestConfig({
+      uiSource: '/host/web/ui-components/src',
+      nodeModulesDir: '/host/web/node_modules',
+      aliasStyle: 'regex',
+      peerDedupe: false,
+      test: { globals: true, coverage: { thresholds: { lines: 38 } } },
+    });
+
+    expect(fragment.resolve.dedupe).toBeUndefined();
+    expect(fragment.resolve.alias).toHaveLength(2);
+    expect(fragment.test.globals).toBe(true);
+    expect(fragment.test.coverage).toEqual({ thresholds: { lines: 38 } });
+  });
+
+  it('validates aliasStyle', () => {
+    expect(() => createHostVitestConfig({ aliasStyle: 'bogus' })).toThrow(TypeError);
+  });
+});
+
+describe('shipped bases and theme snippet', () => {
+  const toolingDir = dirname(fileURLToPath(import.meta.url));
+  const readToolingFile = (name) => readFileSync(join(toolingDir, name), 'utf8');
+
+  it('tsconfig base carries only the common-denominator compiler options', () => {
+    const base = JSON.parse(readToolingFile('tsconfig.base.json'));
+    expect(base.compilerOptions).toMatchObject({
+      target: 'ES2022',
+      module: 'ESNext',
+      moduleResolution: 'Bundler',
+      jsx: 'react-jsx',
+      strict: true,
+      noUnusedLocals: true,
+      noUnusedParameters: true,
+      noEmit: true,
+    });
+    // D15: the library's strictest flags are reference, not inheritance.
+    expect(base.compilerOptions).not.toHaveProperty('exactOptionalPropertyTypes');
+    expect(base.compilerOptions).not.toHaveProperty('noUncheckedIndexedAccess');
+    expect(base.compilerOptions).not.toHaveProperty('noFallthroughCasesInSwitch');
+    expect(base.compilerOptions).not.toHaveProperty('forceConsistentCasingInFileNames');
+    // Location-sensitive options stay host-side (they resolve relative
+    // to the config file that declares them).
+    expect(base.compilerOptions).not.toHaveProperty('paths');
+    expect(base.compilerOptions).not.toHaveProperty('types');
+    expect(base).not.toHaveProperty('include');
+  });
+
+  it('biome base encodes the common denominator with single quotes', () => {
+    const base = JSON.parse(readToolingFile('biome.base.json'));
+    expect(base.javascript.formatter.quoteStyle).toBe('single');
+    expect(base.formatter).toMatchObject({ indentStyle: 'space', indentWidth: 2, lineWidth: 100 });
+    expect(base.linter.rules.style.noNonNullAssertion).toBe('warn');
+    expect(base.linter.rules.suspicious.noExplicitAny).toBe('warn');
+    expect(base.linter.rules.a11y.noLabelWithoutControl).toBe('error');
+    expect(base.linter.rules.correctness.useExhaustiveDependencies).toBe('warn');
+    expect(base.css).toEqual({ parser: { tailwindDirectives: true }, linter: { enabled: false } });
+    expect(base).not.toHaveProperty('files');
+  });
+
+  it('theme snippet matches the plugin end-state and documents the gateway key', () => {
+    const snippet = readToolingFile('theme-snippet.html');
+    expect(snippet).toContain('<meta name="color-scheme" content="light dark" />');
+    expect(snippet).toContain('<script src="%BASE_URL%theme-init.js"></script>');
+    expect(snippet).toContain('mcp-gateway:theme');
+    expect(themeInitScript()).toContain('ui-components:theme');
+
+    const html = `<html><head>${snippet}</head><body></body></html>`;
+    expect(themeInitPlugin().transformIndexHtml(html)).toBe(html);
   });
 });

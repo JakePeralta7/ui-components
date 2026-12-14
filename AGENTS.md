@@ -16,8 +16,8 @@ Shared React UI library for the ui-components product family: primitives, app la
 - `src/test/` — Vitest setup and axe accessibility helper.
 - `src/index.ts` — main barrel; `src/router.tsx` and `src/theme-init.ts` are separate entry points. Subpath exports are declared in `package.json` (`./flow`, `./flow/model`, `./router`, `./styles/*`, `./adapters/*`, `./theme-init`).
 - `.storybook/` — Storybook config, preview styles, shared stories. The Host accent toolbar previews each host app's accent scale (values centralized in `.storybook/host-themes.ts`) stacked on the light/dark Theme toolbar.
-- `scripts/` — `check-tokens.mjs` (the design-token guardrail) and `check-contrast.mjs` (the WCAG contrast gate).
-- `tooling/` — shared Vite tooling factory for hosts (`dedupe.mjs`, `shared-icons.mjs`, `theme-init.mjs`), exported as `./tooling/*` so hosts stop copy-pasting plugin code.
+- `scripts/` — `check-tokens.mjs` (the design-token guardrail), `check-contrast.mjs` (the WCAG contrast gate), and `check-icons.mjs` (the shared-icon/public-dir guardrail; in this repo it runs against the fixture host in `scripts/fixtures/host`, from a host `web/` it takes the host root as its argument).
+- `tooling/` — shared host tooling, exported as `./tooling/*` so hosts stop copy-pasting config: `dedupe.mjs`, `shared-icons.mjs`, `theme-init.mjs`, `host-vite.mjs` (`createHostViteConfig`), `vitest.mjs` (`createHostVitestConfig`), `tsconfig.base.json` + `biome.base.json` shared bases, `theme-snippet.html` (canonical index.html head snippet), and `tooling.d.ts` (shared declarations for the `.mjs` modules). Adoption contracts, special-case parameterization, and the mcp-gateway legacy theme-key exception are documented in `tooling/README.md` — read it before changing anything here.
 
 ## Commands
 

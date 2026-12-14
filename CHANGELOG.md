@@ -9,6 +9,13 @@ heading below names the changelog entry; the pin is the SHA/tag.
 
 ## [Unreleased]
 
+### Added
+
+- Shared host tooling bases in `tooling/`: `tsconfig.base.json` and `biome.base.json` carrying only the five hosts' common-denominator compiler/lint settings (no new strict flags — `exactOptionalPropertyTypes`/`noUncheckedIndexedAccess` stay per-host decisions; single-quote formatting is encoded in the Biome base as the target style for the separate reformat wave). See `tooling/README.md` for the adoption shape and why location-sensitive options stay host-side.
+- `tooling/host-vite.mjs` (`createHostViteConfig`): the host Vite config shell (shared-icons + theme-init plugins, peer dedupe, `@ui` alias in prefix or regex form, proxy/`proxyTarget`, gateway `fs.allow` via `server`, Ampy3 `theme.js` via `theme.fileName`, dist build defaults), plus `tooling/vitest.mjs` (`createHostVitestConfig`) mirroring the resolve shape for tests, and `tooling/tooling.d.ts` shared declarations replacing the per-host copies in Dispatch and mcp-gateway.
+- `tooling/theme-snippet.html`: canonical `index.html` head snippet (color-scheme meta + blocking theme script tag, key `ui-components:theme`) for hosts to copy verbatim; documents the mcp-gateway legacy-key exception.
+- `scripts/check-icons.mjs` (`pnpm run check:icons` in this repo against `scripts/fixtures/host`; from a host `web/` dir it takes the host root as its argument): canonical home for the per-host icon guardrail — verifies registry references (const, URL-map, themed-pair, and categorized-array shapes) exist in the icons submodule and rejects local SVG assets in `public/` (favicon allowed unless `--no-favicon`).
+
 ## [0.3.1] - 2026-12-14
 
 Release-tag correction: an earlier `v0.3.0` tag was pushed prematurely at

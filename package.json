@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit",
     "check:tokens": "node scripts/check-tokens.mjs src",
     "check:contrast": "node scripts/check-contrast.mjs",
+    "check:icons": "node scripts/check-icons.mjs scripts/fixtures/host",
     "lint": "biome check .",
     "format": "biome format --write .",
     "test": "vitest run --coverage",

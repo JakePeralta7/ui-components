@@ -1,0 +1,11 @@
+<!-- ui-components theme head snippet: copy verbatim into index.html <head>,
+     before any stylesheet or module script. Requires the themeInitPlugin
+     (ui-components/tooling/theme-init.mjs), which emits theme-init.js under
+     the Vite base with the default storage key 'ui-components:theme'.
+     %BASE_URL% keeps the tag correct for base '/' and '/ui/' alike.
+     Gateway legacy exception: mcp-gateway keeps storage key
+     'mcp-gateway:theme' (its vite config passes it to themeInitPlugin);
+     renaming it would drop every stored preference, so only the meta tag
+     is new there. Ampy3 likewise keeps its fileName "theme.js" variant. -->
+<meta name="color-scheme" content="light dark" />
+<script src="%BASE_URL%theme-init.js"></script>
