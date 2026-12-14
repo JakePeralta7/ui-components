@@ -14,6 +14,15 @@
  *   const publicDir = fileURLToPath(new URL('./public', import.meta.url));
  *   plugins: [sharedIconsPlugin({ iconsDir, publicDir, base: '/ui/' })]
  *
+ * Manifest consumption: when `icons.manifest.json` exists in iconsDir
+ * (the Icons repo registry: `{ "icons": [{ "filename": "<name>.svg" }] }`),
+ * the served set is the manifest intersected with the on-disk top-level
+ * `.svg` files — an on-disk SVG with no manifest row is not served, and a
+ * manifest row with no on-disk file is ignored here (the Icons repo CI
+ * cross-validates the two). A malformed manifest fails loudly. When the
+ * manifest is absent (older pins), the previous directory-scan behaviour
+ * applies unchanged.
+ *
  * Variants this supports:
  * - base '/ui/' with a publicDir: local public files win over icons.
  * - base '/' served from the root, with or without a publicDir.
@@ -50,6 +59,40 @@ export function sharedIconsPlugin({ iconsDir, publicDir, base = '/' } = {}) {
   let activeBase = normalizeBase(base);
   const localPublicDir = publicDir ? resolve(publicDir) : null;
 
+  const manifestPath = join(iconsDir, 'icons.manifest.json');
+
+  // null when no manifest is present (old-pin directory scan); otherwise the
+  // set of filenames the manifest lists. Throws on a malformed manifest.
+  const manifestNames = () => {
+    if (!existsSync(manifestPath)) return null;
+    let parsed;
+    try {
+      parsed = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    } catch (error) {
+      throw new Error(
+        `sharedIconsPlugin: cannot parse icons manifest "${manifestPath}": ${error.message}`,
+        { cause: error },
+      );
+    }
+    const entries = Array.isArray(parsed) ? parsed : parsed?.icons;
+    if (!Array.isArray(entries)) {
+      throw new Error(
+        `sharedIconsPlugin: icons manifest "${manifestPath}" must be an object with an "icons" list.`,
+      );
+    }
+    const names = new Set();
+    for (const entry of entries) {
+      const filename = typeof entry === 'string' ? entry : entry?.filename;
+      if (typeof filename !== 'string' || !filename) {
+        throw new Error(
+          `sharedIconsPlugin: icons manifest "${manifestPath}" entries must be filenames or objects with a string "filename".`,
+        );
+      }
+      names.add(filename);
+    }
+    return names;
+  };
+
   const svgFiles = () => {
     let entries;
     try {
@@ -59,9 +102,12 @@ export function sharedIconsPlugin({ iconsDir, publicDir, base = '/' } = {}) {
         cause: error,
       });
     }
-    return entries
+    const onDisk = entries
       .filter((entry) => entry.isFile() && entry.name.endsWith('.svg'))
       .map((entry) => entry.name);
+    const manifest = manifestNames();
+    if (!manifest) return onDisk;
+    return onDisk.filter((name) => manifest.has(name));
   };
   const isLocal = (name) => localPublicDir !== null && existsSync(join(localPublicDir, name));
 
@@ -83,6 +129,13 @@ export function sharedIconsPlugin({ iconsDir, publicDir, base = '/' } = {}) {
         const name = pathname.slice(activeBase.length);
         if (!name || name !== basename(name) || name.includes('\\')) return next();
         if (isLocal(name)) return next();
+        let manifest;
+        try {
+          manifest = manifestNames();
+        } catch (error) {
+          return next(error);
+        }
+        if (manifest && !manifest.has(name)) return next();
         try {
           const svg = readFileSync(join(iconsDir, name));
           res.setHeader('Content-Type', 'image/svg+xml');

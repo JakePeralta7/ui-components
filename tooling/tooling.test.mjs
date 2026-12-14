@@ -120,6 +120,66 @@ describe('sharedIconsPlugin', () => {
     const plugin = sharedIconsPlugin({ iconsDir: join(publicDir, 'does-not-exist') });
     expect(() => emittedFiles(plugin)).toThrow(/cannot read iconsDir/);
   });
+
+  it('serves manifest ∩ on-disk when a manifest is present, ignoring rows without files', () => {
+    writeFileSync(join(iconsDir, 'beta.svg'), '<svg>beta</svg>');
+    writeFileSync(
+      join(iconsDir, 'icons.manifest.json'),
+      JSON.stringify({
+        version: 1,
+        icons: [{ filename: 'alpha.svg' }, { filename: 'ghost.svg' }],
+      }),
+    );
+
+    const files = emittedFiles(sharedIconsPlugin({ iconsDir, publicDir: false, base: '/ui/' }));
+    expect(files.map((file) => file.fileName)).toEqual(['alpha.svg']);
+
+    const run = fakeDevHandler(sharedIconsPlugin({ iconsDir, publicDir, base: '/ui/' }));
+    const alpha = run('/ui/alpha.svg');
+    expect(alpha.nextCalled).toBe(false);
+    expect(alpha.res.body.toString()).toBe('<svg>alpha</svg>');
+    // On disk but not in the manifest: not served.
+    const beta = run('/ui/beta.svg');
+    expect(beta.nextCalled).toBe(true);
+    expect(beta.res.body).toBeUndefined();
+    // In the manifest but not on disk: falls through like a missing icon.
+    expect(run('/ui/ghost.svg').nextCalled).toBe(true);
+  });
+
+  it('resolves the same set with a full manifest as with the directory scan', () => {
+    writeFileSync(
+      join(iconsDir, 'icons.manifest.json'),
+      JSON.stringify({
+        version: 1,
+        icons: [{ filename: 'alpha.svg' }, { filename: 'favicon.svg' }],
+      }),
+    );
+    const withManifest = emittedFiles(
+      sharedIconsPlugin({ iconsDir, publicDir: false, base: '/ui/' }),
+    ).map((file) => file.fileName);
+    rmSync(join(iconsDir, 'icons.manifest.json'));
+    const withoutManifest = emittedFiles(
+      sharedIconsPlugin({ iconsDir, publicDir: false, base: '/ui/' }),
+    ).map((file) => file.fileName);
+    expect(withManifest).toEqual(withoutManifest);
+  });
+
+  it('fails loudly on a malformed manifest instead of falling back to the scan', () => {
+    writeFileSync(join(iconsDir, 'icons.manifest.json'), '{not json');
+    expect(() => emittedFiles(sharedIconsPlugin({ iconsDir, publicDir, base: '/ui/' }))).toThrow(
+      /cannot parse icons manifest/,
+    );
+
+    writeFileSync(join(iconsDir, 'icons.manifest.json'), '{"icons": "nope"}');
+    expect(() => emittedFiles(sharedIconsPlugin({ iconsDir, publicDir, base: '/ui/' }))).toThrow(
+      /must be an object with an "icons" list/,
+    );
+
+    const run = fakeDevHandler(sharedIconsPlugin({ iconsDir, publicDir, base: '/ui/' }));
+    const result = run('/ui/alpha.svg');
+    expect(result.nextCalled).toBe(true);
+    expect(result.res.body).toBeUndefined();
+  });
 });
 
 describe('themeInitPlugin', () => {
