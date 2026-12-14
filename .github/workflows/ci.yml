@@ -30,5 +30,8 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run test:coverage
       - run: pnpm run check:tokens
+      - run: pnpm run check:contrast
+      - run: pnpm run check:icons
+      - run: pnpm run check:manifest
       - run: pnpm run lint
       - run: pnpm run build-storybook

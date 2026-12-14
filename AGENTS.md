@@ -42,7 +42,7 @@ There is no `lint:tokens` script; the token guardrail is `check:tokens`. The con
 
 ## Verification
 
-Before committing, run `pnpm run typecheck`, `pnpm run check:tokens`, `pnpm run check:contrast`, and `pnpm run check:manifest` at minimum; CI additionally runs `pnpm test`, `pnpm run lint`, and `pnpm run build-storybook`. A change is not verified until all seven pass. If `check:manifest` reports a stale barrel, run `pnpm run generate-barrel` and commit the regenerated `src/index.ts` with the manifest change.
+Before committing, run `pnpm run typecheck`, `pnpm run check:tokens`, `pnpm run check:contrast`, and `pnpm run check:manifest` at minimum; CI additionally runs `pnpm test`, `pnpm run lint`, `pnpm run check:icons`, and `pnpm run build-storybook`. A change is not verified until all eight pass. If `check:manifest` reports a stale barrel, run `pnpm run generate-barrel` and commit the regenerated `src/index.ts` with the manifest change.
 
 ## Conventions
 
