@@ -19,6 +19,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "check:tokens": "node scripts/check-tokens.mjs src",
+    "generate-barrel": "node scripts/generate-barrel.mjs",
+    "check:manifest": "node scripts/generate-barrel.mjs --check",
     "check:contrast": "node scripts/check-contrast.mjs",
     "check:icons": "node scripts/check-icons.mjs scripts/fixtures/host",
     "lint": "biome check .",

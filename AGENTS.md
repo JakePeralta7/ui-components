@@ -14,9 +14,9 @@ Shared React UI library for the ui-components product family: primitives, app la
 - `src/lib/` — `cn`, graph token helpers.
 - `src/styles/` — `tokens.css` (raw custom properties) and `theme.css` (`@theme inline` mapping, typography, focus ring, skip link).
 - `src/test/` — Vitest setup and axe accessibility helper.
-- `src/index.ts` — main barrel; `src/router.tsx` and `src/theme-init.ts` are separate entry points. Subpath exports are declared in `package.json` (`./flow`, `./flow/model`, `./router`, `./styles/*`, `./adapters/*`, `./theme-init`).
+- `src/index.ts` — main barrel, **generated** from `src/component-manifest.json` by `scripts/generate-barrel.mjs` (`pnpm generate-barrel`); never hand-edit it. The manifest is the single registration step: one row per barrel export block (`name`, `entry`, `exports`, optional `story`/`multiline`), plus `barrel: false` + `peer` rows for the optional-peer subpath-only entries (`flow`, `flow/model`, the `adapters/*` wrappers) — that declaration replaces the old implicit rule. `src/router.tsx` and `src/theme-init.ts` are separate entry points. Subpath exports are declared in `package.json` (`./flow`, `./flow/model`, `./router`, `./styles/*`, `./adapters/*`, `./theme-init`); `pnpm check:manifest` fails if the manifest, the barrel, or those `package.json` declarations drift apart. (`./router` is in both the barrel and the subpaths: `src/router.tsx` itself imports no `react-router-dom` — only `src/adapters/react-router` does, and that adapter is subpath-only.)
 - `.storybook/` — Storybook config, preview styles, shared stories. The Host accent toolbar previews each host app's accent scale (values centralized in `.storybook/host-themes.ts`) stacked on the light/dark Theme toolbar.
-- `scripts/` — `check-tokens.mjs` (the design-token guardrail), `check-contrast.mjs` (the WCAG contrast gate), and `check-icons.mjs` (the shared-icon/public-dir guardrail; in this repo it runs against the fixture host in `scripts/fixtures/host`, from a host `web/` it takes the host root as its argument).
+- `scripts/` — `check-tokens.mjs` (the design-token guardrail), `check-contrast.mjs` (the WCAG contrast gate), `check-icons.mjs` (the shared-icon/public-dir guardrail; in this repo it runs against the fixture host in `scripts/fixtures/host`, from a host `web/` it takes the host root as its argument), and `generate-barrel.mjs` (manifest → `src/index.ts` generator/drift checker, tested by `generate-barrel.test.mjs`).
 - `tooling/` — shared host tooling, exported as `./tooling/*` so hosts stop copy-pasting config: `dedupe.mjs`, `shared-icons.mjs`, `theme-init.mjs`, `host-vite.mjs` (`createHostViteConfig`), `vitest.mjs` (`createHostVitestConfig`), `tsconfig.base.json` + `biome.base.json` shared bases, `theme-snippet.html` (canonical index.html head snippet), and `tooling.d.ts` (shared declarations for the `.mjs` modules). Adoption contracts, special-case parameterization, and the mcp-gateway legacy theme-key exception are documented in `tooling/README.md` — read it before changing anything here.
 
 ## Commands
@@ -27,6 +27,8 @@ All commands run from the repository root (Node `^20.19.0 || >=22.12.0`; Vite 8 
 pnpm install                          # or pnpm install --frozen-lockfile in CI
 pnpm run typecheck                    # tsc --noEmit
 pnpm run check:tokens                 # token guardrail over src
+pnpm run generate-barrel              # regenerate src/index.ts from the manifest
+pnpm run check:manifest               # drift gate: manifest vs barrel vs package.json subpaths
 pnpm run check:contrast               # WCAG contrast gate over token pairs
 pnpm run lint                         # Biome check .
 pnpm run format                       # Biome format --write .
@@ -40,7 +42,7 @@ There is no `lint:tokens` script; the token guardrail is `check:tokens`. The con
 
 ## Verification
 
-Before committing, run `pnpm run typecheck`, `pnpm run check:tokens`, and `pnpm run check:contrast` at minimum; CI additionally runs `pnpm test`, `pnpm run lint`, and `pnpm run build-storybook`. A change is not verified until all six pass.
+Before committing, run `pnpm run typecheck`, `pnpm run check:tokens`, `pnpm run check:contrast`, and `pnpm run check:manifest` at minimum; CI additionally runs `pnpm test`, `pnpm run lint`, and `pnpm run build-storybook`. A change is not verified until all seven pass. If `check:manifest` reports a stale barrel, run `pnpm run generate-barrel` and commit the regenerated `src/index.ts` with the manifest change.
 
 ## Conventions
 
@@ -49,7 +51,8 @@ Before committing, run `pnpm run typecheck`, `pnpm run check:tokens`, and `pnpm 
 - `cn(...)` is a `tailwind-merge`-backed merger (since 0.2.0), extended with this library's theme utilities: for utilities it knows, the later argument wins (so a host `className` overrides conflicting component utilities), while unknown utilities (`focus-ring`, arbitrary host classes) pass through and fall back to stylesheet cascade.
 - One `PageLayout` per screen; `PageHeader` only for sections inside it. Custom controls use the `focus-ring` class instead of a ring color.
 - No raw hex/HSL/RGB colors, `!important`, Tailwind `!` prefixes, arbitrary layout values, or local look-alike tokens. The guardrail enforces this; `ui-token-allow` is a line-scoped escape hatch for intentional brand assets only.
-- Keep optional peers optional: import router/sonner/flow through their subpaths, never through the main barrel.
+- Keep optional peers optional: the manifest marks the peer-gated entries `barrel: false` (flow + the sonner/react-router adapters) — import those through their subpaths, never through the main barrel. (The `router` barrel row is the exception: `src/router.tsx` is framework-agnostic and imports no `react-router-dom`.)
+- Add a component/component export: add or amend a row in `src/component-manifest.json`, run `pnpm run generate-barrel`, and commit the manifest and the regenerated `src/index.ts` together. Never hand-edit the generated barrel; `check:manifest` exists to catch exactly that drift.
 
 ## Consumption
 
