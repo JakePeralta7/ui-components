@@ -376,23 +376,36 @@ export function DataTable<T>({
                 return (
                   <Fragment key={getRowKey(item, startIndex + index)}>
                     <tr
-                      className={`hover:bg-bg-muted transition-colors duration-fast ${rowClassName?.(item) || ''}`}
+                      className={`hover:bg-bg-muted transition-colors duration-fast ${rowClassName?.(item) || ''}${onRowClick ? ' cursor-pointer' : ''}`}
+                      tabIndex={onRowClick ? 0 : undefined}
+                      onClick={
+                        onRowClick
+                          ? (e) => {
+                              const target = e.target as HTMLElement;
+                              if (
+                                target.closest(
+                                  'button, a, input, select, textarea, label, [role="button"], [data-no-row-click]',
+                                )
+                              )
+                                return;
+                              onRowClick(item);
+                            }
+                          : undefined
+                      }
+                      onKeyDown={
+                        onRowClick
+                          ? (e) => {
+                              if (e.target !== e.currentTarget) return;
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onRowClick(item);
+                              }
+                            }
+                          : undefined
+                      }
                     >
-                      {normalizedColumns.map((col, colIndex) => {
+                      {normalizedColumns.map((col) => {
                         const content = col.cell(item);
-                        if (colIndex === 0 && onRowClick) {
-                          return (
-                            <td key={col.id} className={`${bodyCellClass} ${col.className || ''}`}>
-                              <button
-                                type="button"
-                                onClick={() => onRowClick(item)}
-                                className="w-full cursor-pointer text-start focus:outline-none focus:ring-1 focus:ring-accent-500/40" /* ui-token-allow: outline-none */
-                              >
-                                {content}
-                              </button>
-                            </td>
-                          );
-                        }
                         return (
                           <td key={col.id} className={`${bodyCellClass} ${col.className || ''}`}>
                             {content}

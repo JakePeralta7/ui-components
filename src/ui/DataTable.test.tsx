@@ -56,12 +56,46 @@ describe('DataTable', () => {
     expect(namesInDomOrder()).toEqual(['Gamma', 'Alpha', 'Beta']);
   });
 
-  it('activates a row through a button in the first cell', () => {
+  it('activates a row when a cell is clicked', () => {
     const onRowClick = vi.fn();
     renderTable({ onRowClick });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+    fireEvent.click(screen.getByText('Alpha'));
     expect(onRowClick).toHaveBeenCalledWith(rows[0]);
+  });
+
+  it('does not activate a row when an interactive cell control is clicked', () => {
+    const onRowClick = vi.fn();
+    renderTable({
+      onRowClick,
+      columns: [
+        {
+          id: 'name',
+          header: 'Name',
+          cell: (row) => (
+            <>
+              <span>{row.name}</span>
+              <button type="button">inner</button>
+            </>
+          ),
+        },
+      ],
+    });
+
+    const [firstInner] = screen.getAllByRole('button', { name: 'inner' });
+    if (!firstInner) throw new Error('inner button not found');
+    fireEvent.click(firstInner);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it('activates a row with Enter when the row itself is focused', () => {
+    const onRowClick = vi.fn();
+    renderTable({ onRowClick });
+
+    const row = screen.getByText('Beta').closest('tr');
+    if (!row) throw new Error('row not found');
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(onRowClick).toHaveBeenCalledWith(rows[1]);
   });
 
   it('announces filtered result counts in a live status region', () => {
