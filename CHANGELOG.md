@@ -9,6 +9,8 @@ heading below names the changelog entry; the pin is the SHA/tag.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Added
 
 - Shared host tooling bases in `tooling/`: `tsconfig.base.json` and `biome.base.json` carrying only the five hosts' common-denominator compiler/lint settings (no new strict flags — `exactOptionalPropertyTypes`/`noUncheckedIndexedAccess` stay per-host decisions; single-quote formatting is encoded in the Biome base as the target style for the separate reformat wave). See `tooling/README.md` for the adoption shape and why location-sensitive options stay host-side.
@@ -278,7 +280,8 @@ exports/packaging, type strictness and test coverage.
   `@radix-ui/react-popover` `^1.1.0` in host apps (now declared peers).
 - Replace any `adapters` barrel imports with the specific adapter file.
 
-[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/JakePeralta7/ui-components/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/JakePeralta7/ui-components/compare/v0.2.1...v0.3.1
 [0.2.1]: https://github.com/JakePeralta7/ui-components/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JakePeralta7/ui-components/compare/v0.1.0...v0.2.0
