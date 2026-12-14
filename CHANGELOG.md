@@ -9,6 +9,12 @@ heading below names the changelog entry; the pin is the SHA/tag.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-14
+
+### Fixed
+
+- `DataTable` row activation (`onRowClick`) now listens on the whole row instead of a button wrapping only the first column, so clicking a row's title/target cell opens details as hosts expect. Clicks on interactive elements (buttons, links, inputs, labels) are ignored, and rows are keyboard-focusable (Enter/Space) when `onRowClick` is set.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added
