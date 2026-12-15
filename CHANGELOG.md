@@ -9,6 +9,16 @@ heading below names the changelog entry; the pin is the SHA/tag.
 
 ## [Unreleased]
 
+### Added
+
+- `DataTable` fit-all improvements (D13; additive, no consumer changes required): `globalSearch` single-box search filtering across every column (via `filterValue`, else `sortValue`, else the raw row value; ANDs with the per-column filters and shares their result-count live region), with `globalSearchPlaceholder`/`globalSearchLabel`; `defaultSort` `{ columnId, direction }` for an initial sort (e.g. newest-first audit logs); `onProcessedRowsChange` reporting the filtered/sorted rows before pagination so hosts can export exactly what is visible; controlled row selection via `selectedKeys`/`onSelectionChange` with per-row `selectionLabel` accessible names and a select-all header checkbox (indeterminate when partially selected, scoped to the currently filtered rows); `expandable` chevron toggle column with `aria-expanded`/`aria-controls` wired to the expanded row (controlled mode toggles through `onRowClick`, uncontrolled mode manages expansion internally); per-column `headerDescription` subtext under the header label; and `refreshing` for a slim non-blocking refetch bar that keeps current rows instead of loading skeletons. The Gateway audit results table and the Dossier stats table — the two raw-`<table>` bypasses — can now be served by `DataTable` (their migrations ride the consumer-side tasks).
+### Changed
+
+- `DataTable` empty state: while per-column filters or the global search match nothing, the table now shows "No results match your filters" even when `emptyState` is set (previously a call-to-action `emptyState` such as "add a source" was shown for a filtered-to-zero table). `emptyState` still renders whenever the underlying data itself is empty.
+### Removed
+
+- `DataTable` deprecated gateway-compat aliases `Column.key`, `Column.render`, and the `rows`/`rowKey` props (use `id`/`cell`/`data`/`keyExtractor`). Grep-verified unused across all five consuming apps (Plogger, Dispatch, Ampy3, mcp-gateway, Dossier) before removal; this is the one breaking change in this entry and is flagged here for the 1.0.0 release notes.
+
 ## [0.4.1] - 2026-12-14
 
 ### Fixed
