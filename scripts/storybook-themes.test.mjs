@@ -60,6 +60,13 @@ describe('parseAccentCss', () => {
     expect(scales.dark['--accent-fg']).toBe('172 78% 7%');
   });
 
+  it('parses combined light selectors (:root, .light), as in the live Dossier accent.css', () => {
+    const combined = VALID_CSS.replace(':root {', ':root,\n.light {');
+    const scales = parseAccentCss(combined);
+    expect(scales.light['--accent-500']).toBe('175 77% 26%');
+    expect(scales.dark['--accent-fg']).toBe('172 78% 7%');
+  });
+
   it('rejects a missing variable in either mode', () => {
     const broken = VALID_CSS.replace('  --accent-700: 175 77% 15%;\n', '');
     expect(() => parseAccentCss(broken)).toThrow(/missing --accent-700/);

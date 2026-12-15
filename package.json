@@ -32,6 +32,7 @@
     "generate:storybook-themes": "node scripts/storybook-themes.mjs",
     "check:storybook-themes": "node scripts/storybook-themes.mjs --check",
     "check:contrast": "node scripts/check-contrast.mjs",
+    "check:deprecated-aliases": "node scripts/check-deprecated-aliases.mjs",
     "check:icons": "node scripts/check-icons.mjs scripts/fixtures/host",
     "lint": "biome check .",
     "format": "biome format --write .",
@@ -41,7 +42,8 @@
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
     "test:visual": "playwright test",
-    "test:visual:update": "playwright test --update-snapshots"
+    "test:visual:update": "playwright test --update-snapshots",
+    "test:storybook-a11y": "node scripts/check-storybook-a11y.mjs"
   },
   "peerDependencies": {
     "@hookform/resolvers": "^7.0.20",

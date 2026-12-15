@@ -108,8 +108,11 @@ export function parseAccentCss(css, sourceLabel = 'accent.css') {
       j += 1;
     }
     const body = clean.slice(open + 1, j - 1);
-    const isLight = selector === ':root' || selector === '.light';
-    const isDark = selector === '.dark' || selector === 'html.dark';
+    // Split combined selectors (e.g. Dossier's live `:root,\n.light`):
+    // any matching part classifies the block, mirroring check-contrast.mjs.
+    const selectors = selector.split(',').map((part) => part.trim());
+    const isLight = selectors.includes(':root') || selectors.includes('.light');
+    const isDark = selectors.includes('.dark') || selectors.includes('html.dark');
     const declarations = [...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)];
     if (isLight || isDark) {
       const scale = isLight ? scales.light : scales.dark;
