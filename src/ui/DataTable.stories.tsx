@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Badge } from './Badge';
+import { Button } from './Button';
 import { type Column, DataTable } from './DataTable';
 
 interface Row {
@@ -37,6 +38,20 @@ const TypedDataTable = DataTable as (props: {
   caption?: string;
   density?: 'comfortable' | 'compact';
   containerClassName?: string;
+  onRowClick?: (item: Row) => void;
+  isRowExpanded?: (item: Row) => boolean;
+  renderExpandedRow?: (item: Row) => ReactNode;
+  expandable?: boolean;
+  globalSearch?: boolean;
+  globalSearchPlaceholder?: string;
+  globalSearchLabel?: string;
+  defaultSort?: { columnId: string; direction?: 'asc' | 'desc' };
+  onProcessedRowsChange?: (rows: Row[]) => void;
+  selectedKeys?: ReadonlySet<string | number>;
+  onSelectionChange?: (keys: Set<string | number>) => void;
+  selectionLabel?: (item: Row) => string;
+  refreshing?: boolean;
+  pageSize?: number;
 }) => ReactNode;
 
 const meta = {
@@ -69,4 +84,123 @@ export const StickyHeader: Story = {
     containerClassName: 'max-h-64 overflow-y-auto',
     data: manyRows,
   },
+};
+
+export const GlobalSearch: Story = {
+  args: {
+    caption: 'Sources',
+    globalSearch: true,
+    globalSearchPlaceholder: 'Search sources…',
+    data: manyRows,
+  },
+};
+
+export const DefaultSortDescending: Story = {
+  args: {
+    caption: 'Sources (sorted by events, descending, on mount)',
+    defaultSort: { columnId: 'count', direction: 'desc' },
+    data: manyRows,
+  },
+};
+
+const describedColumns: Column<Row>[] = [
+  { id: 'name', header: 'Name', cell: (r) => r.name, sortable: true },
+  {
+    id: 'count',
+    header: 'Events',
+    headerDescription: 'lifetime events ingested',
+    cell: (r) => r.count,
+    sortable: true,
+  },
+  { id: 'status', header: 'Status', cell: (r) => r.status },
+];
+
+export const HeaderDescription: Story = {
+  args: { columns: describedColumns, data, caption: 'Sources' },
+};
+
+export const Refreshing: Story = {
+  args: { caption: 'Sources (refreshing in the background)', refreshing: true, data },
+};
+
+function SelectableTable() {
+  const [selected, setSelected] = useState<ReadonlySet<string | number>>(new Set());
+  return (
+    <div>
+      {selected.size > 0 ? (
+        <p className="mb-2 text-sm text-fg-muted">{selected.size} selected</p>
+      ) : null}
+      <DataTable
+        columns={columns}
+        data={data}
+        keyExtractor={(r) => r.id}
+        caption="Sources (selectable)"
+        selectedKeys={selected}
+        onSelectionChange={setSelected}
+        selectionLabel={(r) => `Select ${r.name}`}
+      />
+    </div>
+  );
+}
+
+export const Selectable: Story = {
+  render: () => <SelectableTable />,
+};
+
+function ExpandableTable() {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  return (
+    <DataTable
+      columns={columns}
+      data={data}
+      keyExtractor={(r) => r.id}
+      caption="Sources (expandable)"
+      expandable
+      isRowExpanded={(r) => expandedId === r.id}
+      onRowClick={(r) => setExpandedId((current) => (current === r.id ? null : r.id))}
+      renderExpandedRow={(r) => (
+        <p className="text-sm text-fg-muted">
+          {r.name} has ingested {r.count} events.
+        </p>
+      )}
+    />
+  );
+}
+
+export const Expandable: Story = {
+  render: () => <ExpandableTable />,
+};
+
+function ExportableTable() {
+  const [visibleRows, setVisibleRows] = useState<Row[]>([]);
+  const [exported, setExported] = useState<string | null>(null);
+  return (
+    <div>
+      <div className="mb-2 flex items-center gap-3">
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={visibleRows.length === 0}
+          onClick={() => setExported(visibleRows.map((r) => r.name).join(', '))}
+        >
+          Export visible rows
+        </Button>
+        <span className="text-sm text-fg-muted">{visibleRows.length} rows visible</span>
+      </div>
+      <DataTable
+        columns={columns}
+        data={manyRows}
+        keyExtractor={(r) => r.id}
+        caption="Sources (export exactly what is filtered and sorted)"
+        globalSearch
+        defaultSort={{ columnId: 'count', direction: 'desc' }}
+        onProcessedRowsChange={setVisibleRows}
+      />
+      {exported ? <p className="mt-2 text-sm text-fg-muted">Exported: {exported}</p> : null}
+    </div>
+  );
+}
+
+export const ExportProcessedRows: Story = {
+  render: () => <ExportableTable />,
 };

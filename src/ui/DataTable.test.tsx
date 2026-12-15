@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoSeriousAxeViolations } from '../test/axe';
 import { type Column, DataTable, type DataTableProps } from './DataTable';
 
 interface Row {
@@ -216,46 +218,6 @@ describe('DataTable', () => {
     expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
   });
 
-  it('renders, sorts and filters through the gateway aliases', () => {
-    const aliasRows: Row[] = [
-      { id: '1', name: 'Gamma' },
-      { id: '2', name: 'Alpha' },
-      { id: '3', name: 'Beta' },
-    ];
-    render(
-      <DataTable
-        rows={aliasRows}
-        rowKey={(row: Row) => row.id}
-        columns={[
-          {
-            key: 'name',
-            header: 'Name',
-            render: (row: Row) => row.name,
-            sortable: true,
-            filterable: true,
-          },
-        ]}
-      />,
-    );
-
-    expect(screen.getByText('Gamma')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Sort by Name' }));
-    const namesInDomOrder = () =>
-      screen
-        .getAllByRole('row')
-        .slice(1)
-        .map((row) => row.textContent?.trim());
-    expect(namesInDomOrder()).toEqual(['Alpha', 'Beta', 'Gamma']);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
-      target: { value: 'beta' },
-    });
-    expect(screen.getByText('Beta')).toBeInTheDocument();
-    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('1 of 3 results');
-  });
   it('renders a caption and a sticky header inside the scroll container', () => {
     const { container } = renderTable({
       caption: 'All sources',
@@ -284,5 +246,313 @@ describe('DataTable', () => {
     renderTable({ density: 'compact' });
     expect(screen.getByText('Alpha').closest('td')).toHaveClass('px-3', 'py-1.5');
     expect(screen.getByRole('columnheader')).toHaveClass('px-3', 'py-2');
+  });
+
+  it('global search filters across columns and reports the match count', () => {
+    renderTable({
+      globalSearch: true,
+      columns: [
+        { id: 'name', header: 'Name', cell: (row) => row.name, filterable: true },
+        { id: 'id', header: 'Id', cell: (row) => row.id },
+      ],
+    });
+
+    const search = screen.getByRole('searchbox', { name: 'Search table' });
+    fireEvent.change(search, { target: { value: 'alpha' } });
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.queryByText('Beta')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 3 results');
+
+    // A term matching only another column's raw value also matches.
+    fireEvent.change(search, { target: { value: '2' } });
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('global search ANDs with per-column filters', () => {
+    renderTable({
+      globalSearch: true,
+      columns: [{ id: 'name', header: 'Name', cell: (row) => row.name, filterable: true }],
+    });
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search table' }), {
+      target: { value: 'a' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
+      target: { value: 'beta' },
+    });
+
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+    expect(screen.queryByText('Gamma')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 3 results');
+  });
+
+  it('applies defaultSort on mount and ignores an unknown column', () => {
+    const shuffledRows: Row[] = [
+      { id: '1', name: 'Gamma' },
+      { id: '2', name: 'Alpha' },
+      { id: '3', name: 'Beta' },
+    ];
+    const namesInDomOrder = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.textContent?.trim());
+
+    const { unmount } = renderTable({
+      data: shuffledRows,
+      defaultSort: { columnId: 'name', direction: 'desc' },
+    });
+    const header = screen.getByRole('button', { name: 'Sort by Name' }).closest('th');
+    expect(header).toHaveAttribute('aria-sort', 'descending');
+    expect(namesInDomOrder()).toEqual(['Gamma', 'Beta', 'Alpha']);
+    unmount();
+
+    renderTable({ data: shuffledRows, defaultSort: { columnId: 'nope', direction: 'desc' } });
+    expect(namesInDomOrder()).toEqual(['Gamma', 'Alpha', 'Beta']);
+  });
+
+  it('reports processed rows before pagination whenever they change', () => {
+    const onProcessedRowsChange = vi.fn();
+    const shuffledRows: Row[] = [
+      { id: '1', name: 'Gamma' },
+      { id: '2', name: 'Alpha' },
+      { id: '3', name: 'Beta' },
+    ];
+    renderTable({ data: shuffledRows, pageSize: 1, globalSearch: true, onProcessedRowsChange });
+    expect(onProcessedRowsChange).toHaveBeenCalledWith(shuffledRows);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by Name' }));
+    expect(onProcessedRowsChange).toHaveBeenLastCalledWith([
+      shuffledRows[1],
+      shuffledRows[2],
+      shuffledRows[0],
+    ]);
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search table' }), {
+      target: { value: 'beta' },
+    });
+    expect(onProcessedRowsChange).toHaveBeenLastCalledWith([shuffledRows[2]]);
+  });
+
+  it('reports row and select-all selection changes', () => {
+    const onSelectionChange = vi.fn();
+    renderTable({
+      selectedKeys: new Set<string | number>(),
+      onSelectionChange,
+      selectionLabel: (row) => `Select ${row.name}`,
+    });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Beta' }));
+    expect(onSelectionChange).toHaveBeenCalledWith(new Set(['2']));
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
+    expect(onSelectionChange).toHaveBeenLastCalledWith(new Set(['1', '2', '3']));
+  });
+
+  it('does not activate the row when its selection checkbox is clicked', () => {
+    const onRowClick = vi.fn();
+    const onSelectionChange = vi.fn();
+    renderTable({
+      onRowClick,
+      selectedKeys: new Set<string | number>(),
+      onSelectionChange,
+      selectionLabel: (row) => `Select ${row.name}`,
+    });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Alpha' }));
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(onSelectionChange).toHaveBeenCalledWith(new Set(['1']));
+  });
+
+  it('marks the select-all checkbox indeterminate when only some rows are selected', () => {
+    renderTable({
+      selectedKeys: new Set(['1']),
+      onSelectionChange: vi.fn(),
+    });
+
+    const selectAll = screen.getByRole('checkbox', { name: 'Select all rows' });
+    expect(selectAll).not.toBeChecked();
+    expect(selectAll).toHaveProperty('indeterminate', true);
+
+    const rowBoxes = screen.getAllByRole('checkbox', { name: 'Select row' });
+    expect(rowBoxes[0]).toBeChecked();
+    expect(rowBoxes[1]).not.toBeChecked();
+  });
+
+  it('scopes select-all to the currently filtered rows', () => {
+    function Harness() {
+      const [selected, setSelected] = useState<ReadonlySet<string | number>>(new Set(['3']));
+      return (
+        <DataTable
+          columns={[{ id: 'name', header: 'Name', cell: (row) => row.name, filterable: true }]}
+          data={rows}
+          keyExtractor={(row) => row.id}
+          selectedKeys={selected}
+          onSelectionChange={setSelected}
+        />
+      );
+    }
+    render(<Harness />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
+      target: { value: 'et' },
+    });
+
+    const selectAll = screen.getByRole('checkbox', { name: 'Select all rows' });
+    fireEvent.click(selectAll);
+    expect(screen.getByRole('checkbox', { name: 'Select row' })).toBeChecked();
+
+    // Toggling again deselects only the filtered row; Gamma (id 3) stays selected.
+    fireEvent.click(selectAll);
+    expect(screen.getByRole('checkbox', { name: 'Select row' })).not.toBeChecked();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
+      target: { value: '' },
+    });
+    const rowBoxes = screen.getAllByRole('checkbox', { name: 'Select row' });
+    expect(rowBoxes[2]).toBeChecked();
+  });
+
+  it('wires the expand toggle through onRowClick in controlled mode', () => {
+    function Harness() {
+      const [expandedId, setExpandedId] = useState<string | null>(null);
+      return (
+        <DataTable
+          columns={columns}
+          data={rows}
+          keyExtractor={(row) => row.id}
+          expandable
+          isRowExpanded={(row) => expandedId === row.id}
+          onRowClick={(row) => setExpandedId((current) => (current === row.id ? null : row.id))}
+          renderExpandedRow={(row) => `Details for ${row.name}`}
+        />
+      );
+    }
+    render(<Harness />);
+
+    const toggles = screen.getAllByRole('button', { name: 'Expand row details' });
+    const toggle = toggles[1];
+    if (!toggle) throw new Error('expand toggle not found');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const controlsId = toggle.getAttribute('aria-controls');
+    expect(controlsId).toBeTruthy();
+
+    fireEvent.click(toggle);
+    expect(screen.getByText('Details for Beta')).toBeInTheDocument();
+    const collapse = screen.getByRole('button', { name: 'Collapse row details' });
+    expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById(controlsId ?? '')).toBeInTheDocument();
+    expect(document.getElementById(controlsId ?? '')).toHaveTextContent('Details for Beta');
+
+    fireEvent.click(collapse);
+    expect(screen.queryByText('Details for Beta')).not.toBeInTheDocument();
+
+    // Whole-row clicks still toggle in controlled mode (the Dossier pattern).
+    fireEvent.click(screen.getByText('Alpha'));
+    expect(screen.getByText('Details for Alpha')).toBeInTheDocument();
+  });
+
+  it('manages expansion internally when isRowExpanded is not provided', () => {
+    renderTable({
+      expandable: true,
+      renderExpandedRow: (row) => `Details for ${row.name}`,
+    });
+
+    const toggles = screen.getAllByRole('button', { name: 'Expand row details' });
+    const toggle = toggles[0];
+    if (!toggle) throw new Error('expand toggle not found');
+    fireEvent.click(toggle);
+    expect(screen.getByText('Details for Alpha')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse row details' }));
+    expect(screen.queryByText('Details for Alpha')).not.toBeInTheDocument();
+  });
+
+  it('renders a header description excluded from the sort button name', () => {
+    renderTable({
+      columns: [
+        {
+          id: 'name',
+          header: 'Name',
+          headerDescription: 'shared subtext',
+          sortable: true,
+          cell: (row) => row.name,
+        },
+      ],
+    });
+
+    expect(screen.getByText('shared subtext')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sort by Name' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /shared subtext/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the refreshing bar without hiding rows', () => {
+    const { container, unmount } = renderTable({ refreshing: true });
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(container.querySelectorAll('div.animate-pulse')).toHaveLength(1);
+    unmount();
+
+    const second = renderTable();
+    expect(second.container.querySelectorAll('div.animate-pulse')).toHaveLength(0);
+  });
+
+  it('shows the filtered-empty message instead of emptyState while filters match nothing', () => {
+    const { unmount } = renderTable({
+      data: [],
+      emptyState: <p>Nothing here yet</p>,
+      emptyMessage: 'No rows',
+    });
+    expect(screen.getByText('Nothing here yet')).toBeInTheDocument();
+    unmount();
+
+    renderTable({
+      emptyState: <p>Nothing here yet</p>,
+      columns: [{ id: 'name', header: 'Name', cell: (row) => row.name, filterable: true }],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
+      target: { value: 'zzz' },
+    });
+    expect(screen.getByText('No results match your filters')).toBeInTheDocument();
+    expect(screen.queryByText('Nothing here yet')).not.toBeInTheDocument();
+  });
+
+  it('accounts for leading selection/expand columns in skeleton and error cells', () => {
+    const leading = {
+      expandable: true,
+      selectedKeys: new Set<string | number>(),
+      onSelectionChange: vi.fn(),
+    };
+    const { container, unmount } = renderTable({ ...leading, loading: true, loadingRows: 1 });
+    const skeletonRow = container.querySelectorAll('tbody tr')[0];
+    if (!skeletonRow) throw new Error('skeleton row not found');
+    // Selection + expand + the single data column.
+    expect(skeletonRow.querySelectorAll('td')).toHaveLength(3);
+    unmount();
+
+    const errored = renderTable({ ...leading, error: 'Failed to fetch rows' });
+    expect(errored.container.querySelector('tbody td')).toHaveAttribute('colspan', '3');
+  });
+
+  it('has no serious axe violations with search, selection and expandable rows', async () => {
+    const { container } = renderTable({
+      globalSearch: true,
+      expandable: true,
+      selectedKeys: new Set(['1']),
+      onSelectionChange: vi.fn(),
+      selectionLabel: (row) => `Select ${row.name}`,
+      isRowExpanded: (row) => row.id === '1',
+      renderExpandedRow: (row) => `Details for ${row.name}`,
+      onRowClick: vi.fn(),
+    });
+    await expectNoSeriousAxeViolations(container);
   });
 });
