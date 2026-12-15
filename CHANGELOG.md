@@ -5,16 +5,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 This library is consumed from source via git submodule, so host apps pin it by
 commit SHA (or a git tag) rather than by a published npm version. The version
-heading below names the changelog entry; the pin is the SHA/tag.
+heading below names the changelog entry; the pin is the SHA/tag. From 1.0.0
+the library is also published publicly to GitHub Packages as
+`@jakeperalta7/ui-components`; submodule pinning remains in effect until
+each host migrates to the registry.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-15
 
 ### Added
 
 - `DataTable` fit-all improvements (D13; additive, no consumer changes required): `globalSearch` single-box search filtering across every column (via `filterValue`, else `sortValue`, else the raw row value; ANDs with the per-column filters and shares their result-count live region), with `globalSearchPlaceholder`/`globalSearchLabel`; `defaultSort` `{ columnId, direction }` for an initial sort (e.g. newest-first audit logs); `onProcessedRowsChange` reporting the filtered/sorted rows before pagination so hosts can export exactly what is visible; controlled row selection via `selectedKeys`/`onSelectionChange` with per-row `selectionLabel` accessible names and a select-all header checkbox (indeterminate when partially selected, scoped to the currently filtered rows); `expandable` chevron toggle column with `aria-expanded`/`aria-controls` wired to the expanded row (controlled mode toggles through `onRowClick`, uncontrolled mode manages expansion internally); per-column `headerDescription` subtext under the header label; and `refreshing` for a slim non-blocking refetch bar that keeps current rows instead of loading skeletons. The Gateway audit results table and the Dossier stats table — the two raw-`<table>` bypasses — can now be served by `DataTable` (their migrations ride the consumer-side tasks).
+- Component manifest drift gate: `src/component-manifest.json` is now the single registration point for barrel exports — `scripts/generate-barrel.mjs` regenerates `src/index.ts` from it (`pnpm generate-barrel`), and `pnpm run check:manifest` fails when the barrel or the manifest-declared optional-peer subpaths (`./flow`, the adapters) drift from `package.json` `exports`. The generated barrel is export-identical to the hand-maintained one it replaced (50 entries, 7 derived subpaths).
+- CI guardrail set: `.github/workflows/ci.yml` now also runs `check:contrast`, `check:icons`, and `check:manifest` alongside typecheck, coverage tests, `check:tokens`, lint, and the Storybook build, so a red gate blocks merge on every push/PR.
+- First registry-published release: `@jakeperalta7/ui-components@1.0.0` is published publicly on GitHub Packages (`npm.pkg.github.com`) by the new tag-triggered `.github/workflows/publish.yml` — a `v*` tag must match `package.json` `version` exactly, and typecheck, coverage tests, and the token/contrast/icon/manifest gates run before `npm publish`. Hosts still consuming via git submodule are unaffected; each migrates submodule→registry in its own follow-up task (see "Consuming from another project" in the README).
 ### Changed
 
 - `DataTable` empty state: while per-column filters or the global search match nothing, the table now shows "No results match your filters" even when `emptyState` is set (previously a call-to-action `emptyState` such as "add a source" was shown for a filtered-to-zero table). `emptyState` still renders whenever the underlying data itself is empty.
+- Host build tooling: `sharedIconsPlugin` (`tooling/shared-icons.mjs`) now consumes `icons.manifest.json` when one is present in its `iconsDir` — it serves the manifest ∩ on-disk SVG set (manifest rows without files are ignored, and a malformed manifest fails the build instead of falling back to the directory scan). With a complete manifest the served set is identical to the previous directory scan, so hosts that ship an icons manifest get manifest-driven serving with no config change.
 ### Removed
 
 - `DataTable` deprecated gateway-compat aliases `Column.key`, `Column.render`, and the `rows`/`rowKey` props (use `id`/`cell`/`data`/`keyExtractor`). Grep-verified unused across all five consuming apps (Plogger, Dispatch, Ampy3, mcp-gateway, Dossier) before removal; this is the one breaking change in this entry and is flagged here for the 1.0.0 release notes.
@@ -296,7 +305,8 @@ exports/packaging, type strictness and test coverage.
   `@radix-ui/react-popover` `^1.1.0` in host apps (now declared peers).
 - Replace any `adapters` barrel imports with the specific adapter file.
 
-[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/JakePeralta7/ui-components/compare/v0.4.1...v1.0.0
 [0.4.0]: https://github.com/JakePeralta7/ui-components/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/JakePeralta7/ui-components/compare/v0.2.1...v0.3.1
 [0.2.1]: https://github.com/JakePeralta7/ui-components/compare/v0.2.0...v0.2.1
