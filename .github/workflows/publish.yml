@@ -51,6 +51,8 @@ jobs:
       - run: pnpm run check:contrast
       - run: pnpm run check:icons
       - run: pnpm run check:manifest
+      - run: pnpm run check:tokens-dtcg
+      - run: pnpm run check:storybook-themes
       # Live-step prerequisite: the repo lint baseline is currently red
       # (18 pre-existing format errors outside src/ui). The format wave
       # fixing that baseline must land green BEFORE tagging 1.0.0,
