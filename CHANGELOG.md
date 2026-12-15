@@ -12,6 +12,10 @@ each host migrates to the registry.
 
 ## [Unreleased]
 
+### Added
+
+- DTCG token pipeline: `src/styles/tokens.tokens.json` is now the source of truth for the shared design tokens, and `scripts/generate-tokens.mjs` generates `src/styles/tokens.css` from it (`pnpm generate:tokens`); `pnpm run check:tokens-dtcg` (wired into the CI verify job) fails when the committed CSS drifts from the JSON. The generated CSS is declaration-identical to the previous hand-authored file (same 151 custom-property declarations in the same order with the same values; HSL channel triples stay verbatim and are never converted to hex, so `hsl(var(--name) / alpha)` composition is unchanged) — no token, API, or consumer `accent.css` changes. Only the file header comment, one blank line in the dark block, and one rewrapped comment differ.
+
 ## [1.0.0] - 2026-12-15
 
 ### Added

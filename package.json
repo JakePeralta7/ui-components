@@ -27,6 +27,8 @@
     "check:tokens": "node scripts/check-tokens.mjs src",
     "generate-barrel": "node scripts/generate-barrel.mjs",
     "check:manifest": "node scripts/generate-barrel.mjs --check",
+    "generate:tokens": "node scripts/generate-tokens.mjs",
+    "check:tokens-dtcg": "node scripts/generate-tokens.mjs --check",
     "generate:storybook-themes": "node scripts/storybook-themes.mjs",
     "check:storybook-themes": "node scripts/storybook-themes.mjs --check",
     "check:contrast": "node scripts/check-contrast.mjs",

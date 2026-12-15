@@ -1,0 +1,1276 @@
+{
+  "$description": "Source of truth for the shared design tokens. scripts/generate-tokens.mjs renders this file to src/styles/tokens.css (pnpm generate:tokens); never edit tokens.css by hand. Each leaf is a DTCG token whose $value is the token CSS value verbatim and whose key is the custom property name without the leading --. Mode blocks mirror the CSS blocks in tokens.css: light (:root, .light), dark (.dark overrides layered over light), reducedMotion (@media (prefers-reduced-motion: reduce)). The color-scheme declarations and block selectors are generator scaffolding, not tokens, so they live in the generator rather than here.",
+  "$extensions": {
+    "ui-components": {
+      "generated": "src/styles/tokens.css",
+      "generator": "scripts/generate-tokens.mjs",
+      "representation": "verbatim-css-values",
+      "kinds": "Every token carries $extensions.ui-components.representation classifying its $value: hsl-channels, css-var-reference, dimension, duration, font-family, font-weight, number, shadow, or cubic-bezier. The generator validates $value against the declared kind and rejects mismatches, so representation is a checked contract, not decoration.",
+      "hslChannels": "hsl-channels tokens store a bare HSL channel triple (hue saturation lightness, e.g. '210 20% 98%'), not a color. Consumers compose alpha as hsl(var(--name) / alpha) (see src/styles/theme.css and scripts/check-contrast.mjs), so the triple must stay verbatim: converting to hex or an hsl() function would round the channels and break alpha composition. For the same reason these tokens deliberately carry no DTCG $type, because $type: color asserts a standalone color value, which a channel triple is not; the representation extension states the actual contract. More broadly no token carries a structured DTCG $type (color, dimension, duration, cubic-bezier, or shadow objects/arrays) because reshaping $value into those forms would stop it being the exact CSS string tokens.css declares; $value stays a verbatim string for every token and representation carries the classification instead.",
+      "comments": "A $description on a group or token is rendered by the generator as a CSS comment directly above that group or token, wrapped at 78 columns. The top-level and mode-level $description and $extensions document the file and are not rendered; the generated file header carries the do-not-edit notice instead."
+    }
+  },
+  "light": {
+    "background": {
+      "$description": "Surfaces and foregrounds",
+      "bg-app": {
+        "$value": "210 20% 98%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "bg-surface": {
+        "$value": "0 0% 100%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "bg-muted": {
+        "$value": "210 17% 95%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "bg-inset": {
+        "$value": "210 20% 92%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      }
+    },
+    "foreground": {
+      "fg-default": {
+        "$value": "222 25% 12%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "fg-muted": {
+        "$value": "215 16% 40%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "fg-subtle": {
+        "$value": "215 14% 55%",
+        "$description": "Decorative text only (masked values, separators). Informational hint/meta copy uses --fg-faint so 0.75rem caption text keeps AA contrast.",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "fg-faint": {
+        "$value": "215 18% 42%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "fg-on-accent": {
+        "$value": "var(--accent-fg)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "fg": {
+        "$value": "var(--fg-default)",
+        "$description": "Compatibility alias for legacy raw CSS foreground variables.",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      }
+    },
+    "border": {
+      "border-default": {
+        "$value": "215 16% 88%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "border-strong": {
+        "$value": "215 14% 53%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "border-focus": {
+        "$value": "224 67% 51%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      }
+    },
+    "accent": {
+      "$description": "The only tokens an app may override (see README accent contract).",
+      "accent-50": {
+        "$value": "220 50% 97%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "accent-100": {
+        "$value": "220 55% 92%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "accent-500": {
+        "$value": "224 67% 51%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "accent-600": {
+        "$value": "226 70% 45%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "accent-700": {
+        "$value": "228 70% 38%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "accent-fg": {
+        "$value": "0 0% 100%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      }
+    },
+    "status": {
+      "danger-50": {
+        "$value": "0 86% 97%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "danger-100": {
+        "$value": "0 86% 94%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "danger-500": {
+        "$value": "0 72% 51%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "danger-600": {
+        "$value": "0 72% 45%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "danger-700": {
+        "$value": "0 72% 42%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "danger-fg": {
+        "$value": "0 0% 100%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "success-50": {
+        "$value": "142 40% 95%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "success-100": {
+        "$value": "142 60% 90%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "success-500": {
+        "$value": "142 70% 40%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "success-600": {
+        "$value": "142 70% 31%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "success-700": {
+        "$value": "142 70% 28%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-50": {
+        "$value": "38 92% 95%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-300": {
+        "$value": "38 92% 70%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-500": {
+        "$value": "38 92% 50%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-600": {
+        "$value": "32 90% 42%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-700": {
+        "$value": "30 80% 35%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-800": {
+        "$value": "26 75% 28%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-900": {
+        "$value": "22 70% 20%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      }
+    },
+    "typography": {
+      "$description": "Typography: one shared system stack and a roomy 1rem base. Lengths are rem so they track the user's root font-size preference (see theme.css html { font-size: 100% }); at the default they equal the old px values.",
+      "font-sans-stack": {
+        "$value": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Sans\"",
+        "$extensions": {
+          "ui-components": {
+            "representation": "font-family"
+          }
+        }
+      },
+      "font-sans": {
+        "$value": "var(--font-sans-stack)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "font-size-page-title": {
+        "$value": "1.5rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "line-height-page-title": {
+        "$value": "2rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "font-weight-page-title": {
+        "$value": "600",
+        "$extensions": {
+          "ui-components": {
+            "representation": "font-weight"
+          }
+        }
+      },
+      "font-size-section-title": {
+        "$value": "1.125rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "line-height-section-title": {
+        "$value": "1.75rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "font-weight-section-title": {
+        "$value": "600",
+        "$extensions": {
+          "ui-components": {
+            "representation": "font-weight"
+          }
+        }
+      },
+      "font-size-body": {
+        "$value": "1rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "line-height-body": {
+        "$value": "1.5rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "font-weight-body": {
+        "$value": "400",
+        "$extensions": {
+          "ui-components": {
+            "representation": "font-weight"
+          }
+        }
+      },
+      "font-size-small": {
+        "$value": "0.875rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "line-height-small": {
+        "$value": "1.25rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "font-size-caption": {
+        "$value": "0.75rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "line-height-caption": {
+        "$value": "1rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      }
+    },
+    "spacingAndSize": {
+      "$description": "Spacing and size scale (rem: identical to the old px values at the default root size, and they scale with the user's font-size preference).",
+      "space-0": {
+        "$value": "0rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "space-1": {
+        "$value": "0.25rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "space-2": {
+        "$value": "0.5rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "space-3": {
+        "$value": "0.75rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "space-4": {
+        "$value": "1rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "space-5": {
+        "$value": "1.25rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "space-6": {
+        "$value": "1.5rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "space-8": {
+        "$value": "2rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "space-10": {
+        "$value": "2.5rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "space-12": {
+        "$value": "3rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "space-16": {
+        "$value": "4rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-icon-sm": {
+        "$value": "1rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-icon-md": {
+        "$value": "1.25rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-control": {
+        "$value": "2.25rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-control-touch": {
+        "$value": "2.75rem",
+        "$description": "Minimum coarse-pointer target (44px at the default root size); hosts apply the touch-target utility from theme.css where they need it.",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-header": {
+        "$value": "4rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-sidebar": {
+        "$value": "15rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-sidebar-collapsed": {
+        "$value": "4rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-content-max": {
+        "$value": "80rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-content-wide-max": {
+        "$value": "96rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      }
+    },
+    "stacking": {
+      "$description": "Stacking order: semantic alternatives to arbitrary stacking utilities.",
+      "z-base": {
+        "$value": "0",
+        "$extensions": {
+          "ui-components": {
+            "representation": "number"
+          }
+        }
+      },
+      "z-sticky": {
+        "$value": "30",
+        "$extensions": {
+          "ui-components": {
+            "representation": "number"
+          }
+        }
+      },
+      "z-dropdown": {
+        "$value": "40",
+        "$extensions": {
+          "ui-components": {
+            "representation": "number"
+          }
+        }
+      },
+      "z-overlay": {
+        "$value": "50",
+        "$extensions": {
+          "ui-components": {
+            "representation": "number"
+          }
+        }
+      },
+      "z-modal": {
+        "$value": "60",
+        "$extensions": {
+          "ui-components": {
+            "representation": "number"
+          }
+        }
+      },
+      "z-toast": {
+        "$value": "70",
+        "$extensions": {
+          "ui-components": {
+            "representation": "number"
+          }
+        }
+      },
+      "z-tooltip": {
+        "$value": "80",
+        "$extensions": {
+          "ui-components": {
+            "representation": "number"
+          }
+        }
+      }
+    },
+    "interaction": {
+      "$description": "Interaction tokens (dark equivalents below).",
+      "focus-ring-width": {
+        "$value": "0.125rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "focus-ring-offset": {
+        "$value": "0.125rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "focus-ring-color": {
+        "$value": "var(--border-focus)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "scrollbar-width": {
+        "$value": "0.625rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "scrollbar-track": {
+        "$value": "var(--bg-muted)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "scrollbar-thumb": {
+        "$value": "var(--border-strong)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "scrollbar-thumb-hover": {
+        "$value": "var(--fg-faint)",
+        "$description": "Hover resolves through --fg-faint: darker than the thumb in light (42% vs --border-strong 53%) and lighter in dark (62% vs 48%), so the hover affordance is more prominent than the resting thumb in both.",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "selection-bg": {
+        "$value": "var(--accent-100)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "selection-fg": {
+        "$value": "var(--fg-default)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "overlay-scrim": {
+        "$value": "0 0% 0%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "overlay-fg": {
+        "$value": "210 20% 98%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      }
+    },
+    "graph": {
+      "$description": "Graph/diagram surfaces exposed to ReactFlow, Cytoscape and Monaco.",
+      "graph-node-bg": {
+        "$value": "var(--bg-surface)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "graph-node-border": {
+        "$value": "var(--border-default)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "graph-node-fg": {
+        "$value": "var(--fg-default)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "graph-edge": {
+        "$value": "var(--fg-subtle)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "graph-port": {
+        "$value": "var(--border-strong)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "graph-brand-port": {
+        "$value": "var(--accent-500)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "graph-grid": {
+        "$value": "var(--border-default)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "graph-selection": {
+        "$value": "var(--accent-500)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      }
+    },
+    "effectsAndMotion": {
+      "token-radius-sm": {
+        "$value": "0.25rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "token-radius-md": {
+        "$value": "0.375rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "token-radius-lg": {
+        "$value": "0.625rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "token-shadow-sm": {
+        "$value": "0 0.0625rem 0.125rem rgb(0 0 0 / 0.06)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "shadow"
+          }
+        }
+      },
+      "token-shadow-md": {
+        "$value": "0 0.25rem 0.75rem rgb(0 0 0 / 0.08)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "shadow"
+          }
+        }
+      },
+      "token-shadow-lg": {
+        "$value": "0 0.75rem 2rem rgb(0 0 0 / 0.12)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "shadow"
+          }
+        }
+      },
+      "motion-fast": {
+        "$value": "120ms",
+        "$extensions": {
+          "ui-components": {
+            "representation": "duration"
+          }
+        }
+      },
+      "motion-base": {
+        "$value": "180ms",
+        "$extensions": {
+          "ui-components": {
+            "representation": "duration"
+          }
+        }
+      },
+      "motion-slow": {
+        "$value": "240ms",
+        "$extensions": {
+          "ui-components": {
+            "representation": "duration"
+          }
+        }
+      },
+      "motion-reduced": {
+        "$value": "0.01ms",
+        "$extensions": {
+          "ui-components": {
+            "representation": "duration"
+          }
+        }
+      },
+      "ease-standard": {
+        "$value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "$description": "Semantic easing curves (identical in both modes); mapped into the Tailwind --ease-* namespace in theme.css.",
+        "$extensions": {
+          "ui-components": {
+            "representation": "cubic-bezier"
+          }
+        }
+      },
+      "ease-emphasized": {
+        "$value": "cubic-bezier(0.2, 0, 0, 1)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "cubic-bezier"
+          }
+        }
+      }
+    }
+  },
+  "dark": {
+    "background": {
+      "bg-app": {
+        "$value": "222 25% 7%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "bg-surface": {
+        "$value": "222 22% 10%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "bg-muted": {
+        "$value": "222 18% 14%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "bg-inset": {
+        "$value": "222 18% 18%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      }
+    },
+    "foreground": {
+      "fg-default": {
+        "$value": "210 20% 96%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "fg-muted": {
+        "$value": "215 14% 70%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "fg-subtle": {
+        "$value": "215 12% 55%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "fg-faint": {
+        "$value": "215 13% 62%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      }
+    },
+    "border": {
+      "border-default": {
+        "$value": "222 16% 22%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "border-strong": {
+        "$value": "222 14% 48%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "border-focus": {
+        "$value": "220 90% 65%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      }
+    },
+    "accent": {
+      "accent-50": {
+        "$value": "224 55% 14%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "accent-100": {
+        "$value": "224 60% 20%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "accent-500": {
+        "$value": "220 90% 60%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "accent-600": {
+        "$value": "220 90% 65%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "accent-700": {
+        "$value": "220 90% 72%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "accent-fg": {
+        "$value": "222 25% 8%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "fg-on-accent": {
+        "$value": "var(--accent-fg)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      }
+    },
+    "status": {
+      "danger-50": {
+        "$value": "0 50% 14%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "danger-100": {
+        "$value": "0 55% 20%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "danger-500": {
+        "$value": "0 70% 50%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "danger-600": {
+        "$value": "0 75% 44%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "danger-700": {
+        "$value": "0 75% 72%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "danger-fg": {
+        "$value": "0 0% 100%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "success-50": {
+        "$value": "142 30% 14%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "success-100": {
+        "$value": "142 35% 20%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "success-500": {
+        "$value": "142 60% 50%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "success-600": {
+        "$value": "142 65% 58%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "success-700": {
+        "$value": "142 65% 70%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-50": {
+        "$value": "38 60% 12%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-300": {
+        "$value": "38 80% 40%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-500": {
+        "$value": "38 85% 45%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-600": {
+        "$value": "38 85% 52%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-700": {
+        "$value": "38 90% 55%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-800": {
+        "$value": "38 92% 65%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "warning-900": {
+        "$value": "40 95% 80%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      }
+    },
+    "overlay": {
+      "$description": "Only tokens whose value differs from the light theme are overridden.",
+      "overlay-scrim": {
+        "$value": "222 40% 3%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "overlay-fg": {
+        "$value": "210 20% 96%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      }
+    }
+  },
+  "reducedMotion": {
+    "motion": {
+      "motion-fast": {
+        "$value": "var(--motion-reduced)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "motion-base": {
+        "$value": "var(--motion-reduced)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "motion-slow": {
+        "$value": "var(--motion-reduced)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      }
+    }
+  }
+}

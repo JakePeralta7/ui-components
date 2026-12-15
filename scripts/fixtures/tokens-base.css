@@ -1,0 +1,208 @@
+/* Shared raw tokens. Values are HSL channels unless the name says otherwise so
+   Tailwind can wrap them in hsl() and apps can override only --accent-*.
+   Declare a token once in :root/.light; .dark only overrides values that differ. */
+:root,
+.light {
+  color-scheme: light;
+
+  /* Surfaces and foregrounds */
+  --bg-app: 210 20% 98%;
+  --bg-surface: 0 0% 100%;
+  --bg-muted: 210 17% 95%;
+  --bg-inset: 210 20% 92%;
+
+  --fg-default: 222 25% 12%;
+  --fg-muted: 215 16% 40%;
+  /* Decorative text only (masked values, separators). Informational hint/meta
+     copy uses --fg-faint so 0.75rem caption text keeps AA contrast. */
+  --fg-subtle: 215 14% 55%;
+  --fg-faint: 215 18% 42%;
+  --fg-on-accent: var(--accent-fg);
+  /* Compatibility alias for legacy raw CSS foreground variables. */
+  --fg: var(--fg-default);
+
+  --border-default: 215 16% 88%;
+  --border-strong: 215 14% 53%;
+  --border-focus: 224 67% 51%;
+
+  /* The only tokens an app may override (see README accent contract). */
+  --accent-50: 220 50% 97%;
+  --accent-100: 220 55% 92%;
+  --accent-500: 224 67% 51%;
+  --accent-600: 226 70% 45%;
+  --accent-700: 228 70% 38%;
+  --accent-fg: 0 0% 100%;
+
+  --danger-50: 0 86% 97%;
+  --danger-100: 0 86% 94%;
+  --danger-500: 0 72% 51%;
+  --danger-600: 0 72% 45%;
+  --danger-700: 0 72% 42%;
+  --danger-fg: 0 0% 100%;
+  --success-50: 142 40% 95%;
+  --success-100: 142 60% 90%;
+  --success-500: 142 70% 40%;
+  --success-600: 142 70% 31%;
+  --success-700: 142 70% 28%;
+  --warning-50: 38 92% 95%;
+  --warning-300: 38 92% 70%;
+  --warning-500: 38 92% 50%;
+  --warning-600: 32 90% 42%;
+  --warning-700: 30 80% 35%;
+  --warning-800: 26 75% 28%;
+  --warning-900: 22 70% 20%;
+
+  /* Typography: one shared system stack and a roomy 1rem base. Lengths are
+     rem so they track the user's root font-size preference (see theme.css
+     html { font-size: 100% }); at the default they equal the old px values. */
+  --font-sans-stack:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Sans";
+  --font-sans: var(--font-sans-stack);
+  --font-size-page-title: 1.5rem;
+  --line-height-page-title: 2rem;
+  --font-weight-page-title: 600;
+  --font-size-section-title: 1.125rem;
+  --line-height-section-title: 1.75rem;
+  --font-weight-section-title: 600;
+  --font-size-body: 1rem;
+  --line-height-body: 1.5rem;
+  --font-weight-body: 400;
+  --font-size-small: 0.875rem;
+  --line-height-small: 1.25rem;
+  --font-size-caption: 0.75rem;
+  --line-height-caption: 1rem;
+
+  /* Spacing and size scale (rem: identical to the old px values at the
+     default root size, and they scale with the user's font-size preference). */
+  --space-0: 0rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --size-icon-sm: 1rem;
+  --size-icon-md: 1.25rem;
+  --size-control: 2.25rem;
+  /* Minimum coarse-pointer target (44px at the default root size); hosts
+     apply the touch-target utility from theme.css where they need it. */
+  --size-control-touch: 2.75rem;
+  --size-header: 4rem;
+  --size-sidebar: 15rem;
+  --size-sidebar-collapsed: 4rem;
+  --size-content-max: 80rem;
+  --size-content-wide-max: 96rem;
+
+  /* Stacking order: semantic alternatives to arbitrary stacking utilities. */
+  --z-base: 0;
+  --z-sticky: 30;
+  --z-dropdown: 40;
+  --z-overlay: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+  --z-tooltip: 80;
+
+  /* Interaction tokens (dark equivalents below). */
+  --focus-ring-width: 0.125rem;
+  --focus-ring-offset: 0.125rem;
+  --focus-ring-color: var(--border-focus);
+  --scrollbar-width: 0.625rem;
+  --scrollbar-track: var(--bg-muted);
+  --scrollbar-thumb: var(--border-strong);
+  /* Hover resolves through --fg-faint: darker than the thumb in light
+     (42% vs --border-strong 53%) and lighter in dark (62% vs 48%), so the
+     hover affordance is more prominent than the resting thumb in both. */
+  --scrollbar-thumb-hover: var(--fg-faint);
+  --selection-bg: var(--accent-100);
+  --selection-fg: var(--fg-default);
+  --overlay-scrim: 0 0% 0%;
+  --overlay-fg: 210 20% 98%;
+
+  /* Graph/diagram surfaces exposed to ReactFlow, Cytoscape and Monaco. */
+  --graph-node-bg: var(--bg-surface);
+  --graph-node-border: var(--border-default);
+  --graph-node-fg: var(--fg-default);
+  --graph-edge: var(--fg-subtle);
+  --graph-port: var(--border-strong);
+  --graph-brand-port: var(--accent-500);
+  --graph-grid: var(--border-default);
+  --graph-selection: var(--accent-500);
+
+  --token-radius-sm: 0.25rem;
+  --token-radius-md: 0.375rem;
+  --token-radius-lg: 0.625rem;
+  --token-shadow-sm: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.06);
+  --token-shadow-md: 0 0.25rem 0.75rem rgb(0 0 0 / 0.08);
+  --token-shadow-lg: 0 0.75rem 2rem rgb(0 0 0 / 0.12);
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  --motion-reduced: 0.01ms;
+  /* Semantic easing curves (identical in both modes); mapped into the
+     Tailwind --ease-* namespace in theme.css. */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg-app: 222 25% 7%;
+  --bg-surface: 222 22% 10%;
+  --bg-muted: 222 18% 14%;
+  --bg-inset: 222 18% 18%;
+
+  --fg-default: 210 20% 96%;
+  --fg-muted: 215 14% 70%;
+  --fg-subtle: 215 12% 55%;
+  --fg-faint: 215 13% 62%;
+
+  --border-default: 222 16% 22%;
+  --border-strong: 222 14% 48%;
+  --border-focus: 220 90% 65%;
+
+  --accent-50: 224 55% 14%;
+  --accent-100: 224 60% 20%;
+  --accent-500: 220 90% 60%;
+  --accent-600: 220 90% 65%;
+  --accent-700: 220 90% 72%;
+  --accent-fg: 222 25% 8%;
+  --fg-on-accent: var(--accent-fg);
+
+  --danger-50: 0 50% 14%;
+  --danger-100: 0 55% 20%;
+  --danger-500: 0 70% 50%;
+  --danger-600: 0 75% 44%;
+  --danger-700: 0 75% 72%;
+  --danger-fg: 0 0% 100%;
+  --success-50: 142 30% 14%;
+  --success-100: 142 35% 20%;
+  --success-500: 142 60% 50%;
+  --success-600: 142 65% 58%;
+  --success-700: 142 65% 70%;
+  --warning-50: 38 60% 12%;
+  --warning-300: 38 80% 40%;
+  --warning-500: 38 85% 45%;
+  --warning-600: 38 85% 52%;
+  --warning-700: 38 90% 55%;
+  --warning-800: 38 92% 65%;
+  --warning-900: 40 95% 80%;
+
+  /* Only tokens whose value differs from the light theme are overridden. */
+  --overlay-scrim: 222 40% 3%;
+  --overlay-fg: 210 20% 96%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  .light,
+  .dark {
+    --motion-fast: var(--motion-reduced);
+    --motion-base: var(--motion-reduced);
+    --motion-slow: var(--motion-reduced);
+  }
+}

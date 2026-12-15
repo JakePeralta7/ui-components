@@ -59,7 +59,7 @@ Import the shared styles in the app's global stylesheet. These **four imports ar
 @source "../ui-components/src";
 ```
 
-`tokens.css` defines raw custom properties (HSL channels plus explicit rem length scales); `theme.css` maps them with `@theme inline`, defines `text-page-title`/`text-section-title`/`text-body`/`text-small`/`text-caption`, `ease-standard`/`ease-emphasized`, `focus-ring`, `touch-target`, `scrollbar-thin`, `skip-link`, semantic z-index helpers, selection and reduced-motion rules. The `html` font size is 100% (the user's browser preference is preserved, WCAG 1.4.4), so rem lengths track it and equal their previous px values at the default size, and `body` uses the shared `--font-sans` system stack.
+`tokens.css` is generated from `src/styles/tokens.tokens.json` (see "Editing tokens" below) and defines raw custom properties (HSL channels plus explicit rem length scales); `theme.css` maps them with `@theme inline`, defines `text-page-title`/`text-section-title`/`text-body`/`text-small`/`text-caption`, `ease-standard`/`ease-emphasized`, `focus-ring`, `touch-target`, `scrollbar-thin`, `skip-link`, semantic z-index helpers, selection and reduced-motion rules. The `html` font size is 100% (the user's browser preference is preserved, WCAG 1.4.4), so rem lengths track it and equal their previous px values at the default size, and `body` uses the shared `--font-sans` system stack.
 
 `touch-target` is opt-in per control: gate it behind Tailwind's `pointer-coarse:` variant (`pointer-coarse:touch-target`) or an equivalent `@media (pointer: coarse)` rule, so dense pointer layouts keep the smaller `--size-control` height while coarse pointers get the 44px (`--size-control-touch`) minimum.
 
@@ -294,12 +294,18 @@ pnpm run typecheck
 pnpm test                 # Vitest + Testing Library
 pnpm run check:tokens     # raw colors, escapes, arbitrary layout, undefined tokens
 pnpm run check:contrast   # WCAG contrast gate over token pairs (see below)
+pnpm run generate:tokens  # regenerate src/styles/tokens.css from the DTCG JSON
+pnpm run check:tokens-dtcg # freshness gate: generated tokens.css vs JSON (also in CI)
 pnpm run lint             # Biome check (lint + format)
 pnpm run format           # Biome format --write .
 pnpm run storybook        # http://localhost:6006
 pnpm run build-storybook
 pnpm run test:visual      # Playwright visual pilot (needs build-storybook first; see below)
 ```
+
+### Editing tokens
+
+`src/styles/tokens.css` is generated — never edit it by hand. To change a shared token, edit its `$value` in `src/styles/tokens.tokens.json` (the DTCG source of truth; same names and order as the CSS), run `pnpm generate:tokens`, and commit both files. `pnpm run check:tokens-dtcg` fails when the committed CSS drifts from the JSON. Color tokens stay bare HSL channel triples in the JSON — not hex — because consumers compose alpha as `hsl(var(--name) / alpha)`; converting would round the values and break that composition. The JSON's top-level `$extensions` notes document this representation contract (each token declares its value kind there, and the generator validates `$value` against it).
 
 `pnpm run check:tokens` also runs against consuming repos:
 
@@ -340,7 +346,7 @@ Excluded, by design (also printed by the script): `--fg-subtle` is decorative-on
 
 Layering the gate onto the library defaults required small token corrections so the defaults themselves pass AA (see CHANGELOG `[0.3.0]`): dark `--danger-500`/`--danger-600` set to `0 70% 50%` / `0 75% 44%` so white `--danger-fg` passes while 500 stays lighter than 600 (hover darkens); light `--success-600` set to `142 70% 31%` (a 3-point lightness gap above `--success-700` at 28%, 4.62:1 on `--bg-surface`); and `--border-strong` strengthened to `215 14% 53%` (light) / `222 14% 48%` (dark) so it meets the 3:1 non-text threshold. `--fg-on-accent` now aliases `--accent-fg` in both modes (its dark value changes from white to the dark accent foreground). Derive each host accent step so these pairs pass in both modes; the gate is the authority.
 
-CI runs typecheck, tests, token check, lint, the Storybook-theme freshness check and the Storybook build, plus a separate Playwright visual job (see below). Stories are colocated (`*.stories.tsx`, CSF3); the toolbar theme switcher previews light and dark tokens, and a second Host accent toolbar stacks each host app's real accent scale (Library default, Plogger, Dossier, Ampy3, mcp-gateway, Dispatch — generated into `.storybook/host-themes.ts` by `scripts/storybook-themes.mjs` from the committed snapshots in `scripts/fixtures/host-accents/`, which are verbatim copies of each app's `web/src/accent.css`) on either mode; see the "Host accent matrix" story.
+CI runs typecheck, tests, token check, the DTCG token freshness check (`check:tokens-dtcg`), lint, the Storybook-theme freshness check and the Storybook build, plus a separate Playwright visual job (see below). Stories are colocated (`*.stories.tsx`, CSF3); the toolbar theme switcher previews light and dark tokens, and a second Host accent toolbar stacks each host app's real accent scale (Library default, Plogger, Dossier, Ampy3, mcp-gateway, Dispatch — generated into `.storybook/host-themes.ts` by `scripts/storybook-themes.mjs` from the committed snapshots in `scripts/fixtures/host-accents/`, which are verbatim copies of each app's `web/src/accent.css`) on either mode; see the "Host accent matrix" story.
 
 ### Visual regression pilot (`test:visual`)
 
