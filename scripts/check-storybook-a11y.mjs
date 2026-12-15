@@ -50,46 +50,10 @@ export function selectStories(index, filter) {
 // functional copy mistakenly uses it.
 export const A11Y_WAIVERS = [
   {
-    storyId: 'flow-flowcanvas--empty',
-    rule: 'color-contrast',
-    reason:
-      'FlowCanvas place-a-node hint in --fg-subtle (src/flow/FlowCanvas.tsx:811); follow-up F1: informational copy belongs in --fg-faint',
-  },
-  {
-    storyId: 'flow-flowcanvas--with-routes',
-    rule: 'color-contrast',
-    reason:
-      'FlowCanvas place-a-node hint in --fg-subtle (src/flow/FlowCanvas.tsx:811); follow-up F1: informational copy belongs in --fg-faint',
-  },
-  {
-    storyId: 'ui-copybutton--custom-label',
-    rule: 'color-contrast',
-    reason:
-      'CopyButton label in --fg-subtle (src/ui/CopyButton.tsx:83); follow-up F2: functional label belongs in --fg-faint',
-  },
-  {
-    storyId: 'ui-copybutton--with-label',
-    rule: 'color-contrast',
-    reason:
-      'CopyButton label in --fg-subtle (src/ui/CopyButton.tsx:83); follow-up F2: functional label belongs in --fg-faint',
-  },
-  {
     storyId: 'ui-form-fields--password-with-saved-secret',
     rule: 'color-contrast',
     reason:
       'masked secret value in --fg-subtle is the tokens.css contract for masked values (src/ui/FormField.tsx:250)',
-  },
-  {
-    storyId: 'ui-primitives--copy',
-    rule: 'color-contrast',
-    reason:
-      'CopyButton label in --fg-subtle (src/ui/CopyButton.tsx:83); follow-up F2: functional label belongs in --fg-faint',
-  },
-  {
-    storyId: 'ui-shared-states--section-chrome',
-    rule: 'color-contrast',
-    reason:
-      'CopyButton label in --fg-subtle (src/ui/CopyButton.tsx:83); follow-up F2: functional label belongs in --fg-faint',
   },
   {
     storyId: 'ui-shared-states--typography',

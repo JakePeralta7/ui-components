@@ -808,7 +808,7 @@ function FlowCanvasInner(props: FlowCanvasProps) {
           <div className="flow-palette-header">
             <div>
               <h3 className="text-sm font-semibold text-fg">Components</h3>
-              <p className="text-xs text-fg-subtle">Drag onto the canvas to place a node.</p>
+              <p className="text-xs text-fg-faint">Drag onto the canvas to place a node.</p>
             </div>
             <Search size={15} className="shrink-0 text-fg-subtle" aria-hidden />
           </div>

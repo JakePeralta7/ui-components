@@ -80,7 +80,7 @@ export function CopyButton({
       aria-label={`${label}: ${message}`}
       data-status={status}
       className={`focus-ring inline-flex shrink-0 items-center gap-1 rounded-sm text-small transition-colors duration-fast ${
-        status === 'error' ? 'text-danger-500' : 'text-fg-subtle hover:text-fg'
+        status === 'error' ? 'text-danger-500' : 'text-fg-faint hover:text-fg'
       } ${showLabel || status !== 'idle' ? '' : 'opacity-75 group-hover:opacity-100'} ${className}`}
     >
       {status === 'copied' ? (
