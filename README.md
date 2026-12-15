@@ -298,6 +298,7 @@ pnpm run lint             # Biome check (lint + format)
 pnpm run format           # Biome format --write .
 pnpm run storybook        # http://localhost:6006
 pnpm run build-storybook
+pnpm run test:visual      # Playwright visual pilot (needs build-storybook first; see below)
 ```
 
 `pnpm run check:tokens` also runs against consuming repos:
@@ -339,4 +340,26 @@ Excluded, by design (also printed by the script): `--fg-subtle` is decorative-on
 
 Layering the gate onto the library defaults required small token corrections so the defaults themselves pass AA (see CHANGELOG `[0.3.0]`): dark `--danger-500`/`--danger-600` set to `0 70% 50%` / `0 75% 44%` so white `--danger-fg` passes while 500 stays lighter than 600 (hover darkens); light `--success-600` set to `142 70% 31%` (a 3-point lightness gap above `--success-700` at 28%, 4.62:1 on `--bg-surface`); and `--border-strong` strengthened to `215 14% 53%` (light) / `222 14% 48%` (dark) so it meets the 3:1 non-text threshold. `--fg-on-accent` now aliases `--accent-fg` in both modes (its dark value changes from white to the dark accent foreground). Derive each host accent step so these pairs pass in both modes; the gate is the authority.
 
-CI runs typecheck, tests, token check, lint and the Storybook build. Stories are colocated (`*.stories.tsx`, CSF3); the toolbar theme switcher previews light and dark tokens, and a second Host accent toolbar stacks each host app's preview accent scale (Library default, Plogger, Dossier, Ampy3, mcp-gateway, Dispatch — values centralized in `.storybook/host-themes.ts`) on either mode; see the "Host accent matrix" story. Full visual-regression snapshots are a documented follow-up, not a dependency in this release.
+CI runs typecheck, tests, token check, lint, the Storybook-theme freshness check and the Storybook build, plus a separate Playwright visual job (see below). Stories are colocated (`*.stories.tsx`, CSF3); the toolbar theme switcher previews light and dark tokens, and a second Host accent toolbar stacks each host app's real accent scale (Library default, Plogger, Dossier, Ampy3, mcp-gateway, Dispatch — generated into `.storybook/host-themes.ts` by `scripts/storybook-themes.mjs` from the committed snapshots in `scripts/fixtures/host-accents/`, which are verbatim copies of each app's `web/src/accent.css`) on either mode; see the "Host accent matrix" story.
+
+### Visual regression pilot (`test:visual`)
+
+A bounded self-hosted Playwright pilot (chromium only, no vendor service) screenshots core stories from the **built** Storybook (`storybook-static/`, served statically — no dev server, no network at test time) in every generated consumer accent theme at two viewports (1280 desktop and 320 mobile, `deviceScaleFactor` 1). Coverage: Button (primary + brand), Badge, ConfirmDialog (the Dialog), Menu (resting trigger state), FormField text input and select, and DataTable — the default state in all five accents × light/dark, plus the rich states (loading, empty, selectable, expandable, global search) in all five accents × light. That is 210 committed baselines in `tests/visual/visual.spec.ts-snapshots/` (about 1.7 MB). Determinism: animations/transitions disabled (config `animations: 'disabled'` plus injected CSS), caret hidden, scrollbars suppressed, mouse parked offscreen, `document.fonts.ready` awaited, reduced-motion + fixed locale/timezone, and a readiness poll that waits until the applied accent custom properties and dark class match the requested theme before shooting. Comparison budget: per-pixel threshold 0.2 with at most 0.2% differing pixels (`maxDiffPixelRatio: 0.002`).
+
+```sh
+pnpm exec playwright install chromium   # once per machine (browser download)
+pnpm run build-storybook
+pnpm run test:visual                    # compare against committed baselines
+pnpm run test:visual:update             # regenerate baselines after an intended visual change
+```
+
+Re-baseline (and commit the PNG changes) only for intentional component, token, or story changes, or a `@playwright/test` version bump; review every changed snapshot — a baseline update is never a way to silence an unexplained diff. On failure CI uploads `test-results/` (expected/actual/diff images and traces, 7-day retention) from the `visual` job. Caveats: baselines were generated on Windows; the first Linux CI run is the cross-platform proof (system-font rendering is the known variance source — if it exceeds the budget, regenerate the baselines in the Linux environment and commit those instead). Menu open-state, dark-mode DataTable rich states, Firefox/WebKit, and visual tests inside consumer apps are deliberate follow-ups, not pilot scope.
+
+When a host app changes its accent scale, refresh its snapshot and regenerate the matrix:
+
+```sh
+cp <app>/web/src/accent.css scripts/fixtures/host-accents/<id>.css
+pnpm run generate:storybook-themes
+pnpm run check:storybook-themes   # freshness gate (also runs in CI)
+pnpm run test:visual:update       # then re-baseline the accent-tinted snapshots
+```
