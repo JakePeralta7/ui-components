@@ -53,12 +53,12 @@ jobs:
       - run: pnpm run check:manifest
       - run: pnpm run check:tokens-dtcg
       - run: pnpm run check:storybook-themes
-      # Live-step prerequisite: the repo lint baseline is currently red
-      # (18 pre-existing format errors outside src/ui). The format wave
-      # fixing that baseline must land green BEFORE tagging 1.0.0,
-      # otherwise this workflow will (correctly) fail at the lint gate.
+      - run: pnpm run check:deprecated-aliases
+      # Fail-closed publish gates (all must pass): typecheck, coverage tests, token/contrast/icon/manifest/alias checks, lint, Storybook build + a11y test-mode.
       - run: pnpm run lint
       - run: pnpm run build-storybook
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test:storybook-a11y
       - name: Publish to GitHub Packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
