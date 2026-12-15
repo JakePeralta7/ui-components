@@ -210,6 +210,8 @@ describe('publish workflow', () => {
       'pnpm run check:contrast',
       'pnpm run check:icons',
       'pnpm run check:manifest',
+      'pnpm run lint',
+      'pnpm run build-storybook',
     ];
     const publishIndex = publishYml.indexOf('npm publish');
     expect(publishIndex).toBeGreaterThan(-1);
