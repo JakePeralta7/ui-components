@@ -221,7 +221,8 @@
     {
       "name": "Dialog",
       "entry": "./ui/Dialog",
-      "exports": ["Dialog", "type DialogProps"]
+      "exports": ["Dialog", "type DialogProps"],
+      "story": "ui/GatewayPrimitives.stories.tsx"
     },
     {
       "name": "EmptyState",
@@ -246,7 +247,8 @@
         "type ErrorStateProps",
         "type FormattedApiError",
         "formatApiError"
-      ]
+      ],
+      "story": "ui/States.stories.tsx"
     },
     {
       "name": "FileDropZone",
@@ -339,7 +341,8 @@
     {
       "name": "Overlay",
       "entry": "./ui/Overlay",
-      "exports": ["Overlay", "type OverlayProps"]
+      "exports": ["Overlay", "type OverlayProps"],
+      "story": "ui/Overlays.stories.tsx"
     },
     {
       "name": "PageHeader",
@@ -359,7 +362,8 @@
         "PopoverDescription",
         "PopoverTitle",
         "PopoverTrigger"
-      ]
+      ],
+      "story": "ui/Primitives.stories.tsx"
     },
     {
       "name": "ScrollRow",
@@ -382,7 +386,8 @@
     {
       "name": "Slideover",
       "entry": "./ui/Slideover",
-      "exports": ["Slideover", "type SlideoverProps"]
+      "exports": ["Slideover", "type SlideoverProps"],
+      "story": "ui/Overlays.stories.tsx"
     },
     {
       "name": "Stamp",
@@ -406,7 +411,8 @@
         "StatusBadge",
         "type StatusBadgeProps",
         "statusTone"
-      ]
+      ],
+      "story": "ui/GatewayPrimitives.stories.tsx"
     },
     {
       "name": "Switch",
@@ -436,7 +442,8 @@
     {
       "name": "Tooltip",
       "entry": "./ui/Tooltip",
-      "exports": ["Tooltip"]
+      "exports": ["Tooltip"],
+      "story": "ui/Primitives.stories.tsx"
     },
     {
       "name": "toneStyles",

@@ -52,7 +52,7 @@ export const Badges: Story = {
 export const Toggle: Story = {
   render: () => (
     <Field label="Enabled" hint="Show this item in the sidebar." className="w-64">
-      <Switch defaultChecked />
+      <Switch aria-label="Enabled" defaultChecked />
     </Field>
   ),
 };

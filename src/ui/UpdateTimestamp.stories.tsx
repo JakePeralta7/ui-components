@@ -33,5 +33,5 @@ export const DaysAgo: Story = {
 };
 
 export const Styled: Story = {
-  render: () => <UpdateTimestamp lastUpdated={ago(5)} className="text-caption text-fg-subtle" />,
+  render: () => <UpdateTimestamp lastUpdated={ago(5)} className="text-caption text-fg-faint" />,
 };

@@ -3,6 +3,13 @@ import { Database } from 'lucide-react';
 import { CopyButton } from './CopyButton';
 import { ErrorBoundary } from './ErrorBoundary';
 import { LoadingSpinner } from './LoadingSpinner';
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from './Popover';
 import { SectionCard } from './SectionCard';
 import { Skeleton } from './Skeleton';
 import { StatCard } from './StatCard';
@@ -47,6 +54,22 @@ export const TooltipStory: Story = {
         Hover me
       </button>
     </Tooltip>
+  ),
+};
+
+export const PopoverStory: Story = {
+  name: 'Popover',
+  args: {},
+  render: () => (
+    <Popover defaultOpen>
+      <PopoverTrigger className="rounded bg-bg-muted px-3 py-2 text-sm text-fg">
+        Event details
+      </PopoverTrigger>
+      <PopoverContent>
+        <PopoverTitle>Payload</PopoverTitle>
+        <PopoverDescription>The full event payload is copied to the clipboard.</PopoverDescription>
+      </PopoverContent>
+    </Popover>
   ),
 };
 

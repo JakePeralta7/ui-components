@@ -101,7 +101,7 @@ export const AccentOverride: Story = {
   render: () => (
     <div
       className="w-160 space-y-3 rounded-md border border-border p-6"
-      style={{ '--accent-500': '35 92% 50%', '--accent-600': '32 90% 42%' } as CSSProperties}
+      style={{ '--accent-500': '35 92% 34%', '--accent-600': '32 90% 28%' } as CSSProperties}
     >
       <Button variant="brand">Branded action</Button>
       <Badge variant="info">Accent badge</Badge>
