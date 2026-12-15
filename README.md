@@ -10,6 +10,7 @@ The shared system is identical across apps: **16px roomy typography**, the same 
 - `@xyflow/react` is an **optional** peer: only needed for `@ui/flow`.
 - `react-router-dom` is an **optional** peer: only needed if you use the react-router adapter.
 - `sonner` is an **optional** peer: only needed for `@ui/adapters/sonner`.
+- `react-hook-form`, `zod`, and `@hookform/resolvers` are **optional** peers: only needed for `@ui/forms` (the React Hook Form bridge).
 - Tailwind CSS v4 with `@tailwindcss/vite` and `tw-animate-css`.
 - Node `^20.19.0 || >=22.12.0` for Storybook and the guardrail scripts (Vite 8 engine floor).
 
@@ -134,6 +135,71 @@ export function UiRouterBridge({ children }: { children: React.ReactNode }) {
 
 Import `ReactRouterUiProvider` from `@ui/adapters/react-router` and the optional Toaster from `@ui/adapters/sonner` to avoid pulling optional peers into apps that do not use them. There is intentionally no `@ui/adapters` barrel: importing one would pull both optional peers into every app.
 
+## Forms: React Hook Form bridge (`@ui/forms`)
+
+`@ui/forms` bridges React Hook Form + Zod onto the existing `Field`/`Input`/`Select`/`Textarea` primitives and the existing `ErrorSummary`, so complex dialogs do not grow per-app glue. It is an **additive subpath**: the main barrel never imports it, and apps that do not use it do not need the three peers (`react-hook-form >=7.55.0 <8.0.0`, `zod ^3.25.0 || ^4.0.0`, `@hookform/resolvers ^7.0.20` — the resolver's own peer contract; the library's dev line is React Hook Form 7.93 + Zod 4.6, and React Hook Form 8 is still in beta upstream). Install them in the consuming app:
+
+```sh
+pnpm add react-hook-form zod @hookform/resolvers
+```
+
+```tsx
+import {
+  RhfSelectField,
+  RhfTextField,
+  RhfTextareaField,
+  applyServerFieldErrors,
+  zodResolver,
+} from '@ui/forms';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+
+const schema = z.object({
+  name: z.string().min(1, 'Name is required.'),
+  transport: z.string(),
+  notes: z.string(),
+});
+type Values = z.infer<typeof schema>;
+
+export function SourceDialog() {
+  const methods = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: '', transport: 'webhook', notes: '' },
+  });
+  const submit = async (values: Values) => {
+    try {
+      await save(values);
+    } catch (error) {
+      // Estate 422 shape: `fields: Record<string, string[]>` (e.g. Dispatch `ApiError.fields`).
+      if (error instanceof ApiError && error.fields) {
+        applyServerFieldErrors(methods, error.fields, { order: ['name', 'transport', 'notes'] });
+      }
+    }
+  };
+  return (
+    <form onSubmit={methods.handleSubmit(submit)} noValidate>
+      <RhfTextField name="name" control={methods.control} label="Name" required />
+      <RhfSelectField
+        name="transport"
+        control={methods.control}
+        label="Transport"
+        options={[{ value: 'webhook', label: 'Webhook' }]}
+      />
+      <RhfTextareaField name="notes" control={methods.control} label="Notes" rows={3} />
+      <button type="submit">Save</button>
+    </form>
+  );
+}
+```
+
+Supported patterns (no universal form framework): the string-valued text-like (`RhfTextField` over `Input`), select (`RhfSelectField` over `Select`, options pattern like `SelectField`), and textarea (`RhfTextareaField` over `Textarea`) convenience components, plus the low-level `RhfField` render prop for a native `input`/`select`/`textarea` or a shared primitive with custom props. `RhfField` renders the existing `Field` and hands the render prop the controller props plus `id`/`invalid`/`error`/`describedBy`/`errorId`/`descriptionId`; wire `aria-invalid`/`aria-describedby` explicitly on native elements (the shared primitives also derive them from `Field` context). The controller `ref` is forwarded to the control, so React Hook Form validation focus, `setFocus`, and manual focus all land on it. Omit `control` when a `FormProvider` supplies the form. Field names and value types are inferred from the `useForm` generics — no casts. Custom non-DOM controls (comboboxes, editors) are out of scope for the convenience components; adapt them to a supported element first.
+
+Contract details:
+
+- **Ids:** a field's control id defaults to `rhfFieldId(name)` (`title`, `address.city` -> `address-city`). Pass an explicit `id` (and `fieldIdByName` to the summary helper) when two mounted forms reuse a field name. `Field` derives the hint/error ids as `<id>-description`/`<id>-error`, and the control's `aria-describedby` points at them when present.
+- **`zodResolver`** is re-exported from `@ui/forms` as the one import home; importing `@hookform/resolvers/zod` directly keeps working.
+- **Server errors:** `applyServerFieldErrors(methods, fields, { order, focusFirst })` applies each non-empty `fields` entry via `setError` with type `server` (array messages joined with a single space), focuses the first errored field, and returns its name (`null` when nothing non-empty was applied). Focus order is deterministic: `order` (typically schema declaration order) restricted to errored fields, then any remaining fields in `fields` object order; without `order`, `fields` order alone. Clearing is plain React Hook Form semantics — a successful resubmit re-runs validation and replaces manual server errors, with no custom clear step.
+- **`ErrorSummary`:** the shared summary already exists, so the bridge adds only the adapter `formErrorsToSummaryItems(errors, { order, fieldIdByName })` (one linked item per errored field, nested paths flattened). Focus precedence: `ErrorSummary` focuses itself on the empty-to-non-empty transition, so when both are mounted the summary (not the mapper's field focus) ends up focused — use field-level focus in dialogs or the summary on pages, with `focusFirst: false` on the mapper if only one is wanted. Metadata-driven schema generation from server field metadata is deliberately deferred to per-app pilots; it is not part of bridge v1.
 ## Theme and toasts
 
 Add this pre-paint script in `index.html` **before** stylesheets/app JS so the correct theme is applied without a flash. The `color-scheme` meta (also before any CSS) stops the browser chrome/scrollbars flashing the wrong scheme:

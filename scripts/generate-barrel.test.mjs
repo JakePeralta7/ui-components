@@ -106,6 +106,34 @@ describe('validateManifest', () => {
     ]);
   });
 
+  it('accepts a peers array and flags non-optional array peers', () => {
+    const pkg = {
+      peerDependenciesMeta: {
+        'react-hook-form': { optional: true },
+        zod: { optional: true },
+        '@hookform/resolvers': { optional: true },
+      },
+      exports: {
+        '.': './src/index.ts',
+        './forms': './src/forms/index.ts',
+      },
+    };
+    const entry = {
+      name: 'forms',
+      entry: './forms/index',
+      peers: ['react-hook-form', 'zod', '@hookform/resolvers'],
+      subpath: './forms',
+      target: './src/forms/index.ts',
+      barrel: false,
+    };
+    expect(validateManifest({ version: 1, entries: [entry] }, pkg)).toEqual([]);
+    const problems = validateManifest(
+      { version: 1, entries: [{ ...entry, peers: ['react-hook-form', 'react'] }] },
+      pkg,
+    );
+    expect(problems.join('\n')).toContain("peer 'react' is not an optional peer");
+  });
+
   it('flags export name collisions, non-optional peers, and undeclared subpaths', () => {
     const problems = validateManifest(
       {

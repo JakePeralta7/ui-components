@@ -488,6 +488,15 @@
       "subpath": "./adapters/themed-sonner",
       "target": "./src/adapters/themed-sonner",
       "barrel": false
+    },
+    {
+      "name": "forms",
+      "entry": "./forms/index",
+      "peers": ["react-hook-form", "zod", "@hookform/resolvers"],
+      "subpath": "./forms",
+      "target": "./src/forms/index.ts",
+      "barrel": false,
+      "story": "forms/RhfField.stories.tsx"
     }
   ]
 }

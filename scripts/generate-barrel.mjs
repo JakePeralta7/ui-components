@@ -12,8 +12,9 @@
  * The manifest is the single registration step for a component: add a row
  * there, run `pnpm generate-barrel`, and commit both files. Hand-editing
  * src/index.ts is forbidden — it is a generated file. The manifest also
- * declares the optional-peer subpath-only entries (flow, adapters) via
- * `barrel: false` + `peer`, replacing the old implicit rule; the generator
+ * declares the optional-peer subpath-only entries (flow, adapters, forms) via
+ * `barrel: false` + `peer` (or a `peers` array for multi-peer subpaths),
+ * replacing the old implicit rule; the generator
  * validates those declarations against package.json `exports` and
  * `peerDependenciesMeta` instead of rewriting package.json.
  */
@@ -142,6 +143,19 @@ export function validateManifest(manifest, pkg) {
         problems.push(
           `${where}: peer '${String(entry.peer)}' is not an optional peer in package.json peerDependenciesMeta`,
         );
+      }
+    }
+    if (entry?.peers !== undefined) {
+      if (!Array.isArray(entry.peers) || entry.peers.length === 0) {
+        problems.push(`${where}: peers must be a non-empty array when present`);
+      } else {
+        for (const peer of entry.peers) {
+          if (typeof peer !== 'string' || !optionalPeers.has(peer)) {
+            problems.push(
+              `${where}: peer '${String(peer)}' is not an optional peer in package.json peerDependenciesMeta`,
+            );
+          }
+        }
       }
     }
     if (entry?.subpath !== undefined) {
