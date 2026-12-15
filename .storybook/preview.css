@@ -6,3 +6,17 @@
 /* Components and stories live in src/; register them explicitly because the
    Storybook config directory is the CSS entry point. */
 @source "../src";
+
+/* Storybook-only (not shipped): pin the first font family to Liberation Sans
+   so visual baselines render identically in the Linux Docker used to
+   regenerate them and on ubuntu-latest CI. Playwright's
+   `install --with-deps` installs fonts-liberation on Ubuntu 24.04 in both
+   environments, whereas the generic sans-serif fallback differs (Noto Sans
+   when fonts-noto-core is present, DejaVu Sans otherwise) with the host
+   image. Hosts without Liberation Sans keep the shipped system stack. */
+:root {
+  --font-sans-stack:
+    "Liberation Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, ui-sans-serif,
+    system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Sans";
+  --font-sans: var(--font-sans-stack);
+}
