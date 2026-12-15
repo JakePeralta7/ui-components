@@ -2,7 +2,15 @@
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "files": {
-    "includes": ["**", "!**/dist", "!**/node_modules", "!**/storybook-static", "!**/coverage"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/node_modules",
+      "!**/storybook-static",
+      "!**/coverage",
+      "!**/test-results",
+      "!**/playwright-report"
+    ]
   },
   "linter": {
     "enabled": true,

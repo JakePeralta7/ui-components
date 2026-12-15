@@ -1,10 +1,13 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // Playwright specs (tests/visual/*.spec.ts) run under `pnpm test:visual`,
+    // never under Vitest; without this exclude Vitest would try to load them.
+    exclude: [...configDefaults.exclude, '**/tests/visual/**'],
     coverage: {
       // CLI tooling under scripts/ (check-tokens, check-contrast) and the
       // host Vite config helpers under tooling/ are not shipped library
