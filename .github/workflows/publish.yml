@@ -1,0 +1,57 @@
+name: Publish to GitHub Packages
+
+# Dormant until the user-approved live publish step: create tag v1.0.0
+# (matching package.json "version") and push it to publish this package.
+# There is no --provenance flag: npm provenance attestation is only
+# supported by the public npm registry, not GitHub Packages, so the
+# publish authenticates with the workflow GITHUB_TOKEN (packages: write).
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+          registry-url: "https://npm.pkg.github.com"
+      - name: Verify tag matches package.json version
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          package_version="$(node -p "require('./package.json').version")"
+          if [ "$tag_version" != "$package_version" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${package_version}"
+            exit 1
+          fi
+          echo "Tag ${GITHUB_REF_NAME} matches package.json version ${package_version}"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm run test:coverage
+      - run: pnpm run check:tokens
+      - run: pnpm run check:contrast
+      - run: pnpm run check:icons
+      - run: pnpm run check:manifest
+      - name: Publish to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm publish

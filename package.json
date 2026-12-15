@@ -1,7 +1,10 @@
 {
   "name": "@jakeperalta7/ui-components",
-  "version": "0.4.1",
-  "private": true,
+  "version": "1.0.0",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://npm.pkg.github.com"
+  },
   "packageManager": "pnpm@12.21.0",
   "repository": {
     "type": "git",
@@ -14,7 +17,10 @@
   "description": "Shared React UI primitives, layouts, and design tokens for the ui-components product family.",
   "files": [
     "src",
-    "tooling"
+    "tooling",
+    "scripts/check-contrast.mjs",
+    "scripts/check-icons.mjs",
+    "scripts/check-tokens.mjs"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -98,6 +104,7 @@
     "./adapters/*": "./src/adapters/*",
     "./flow": "./src/flow/index.ts",
     "./flow/model": "./src/flow/model.ts",
+    "./flow/*": "./src/flow/*",
     "./router": "./src/router.tsx",
     "./styles/*": "./src/styles/*",
     "./theme-init": "./src/theme-init.ts",
