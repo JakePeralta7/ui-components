@@ -133,7 +133,7 @@ function stripAtBlocks(css) {
     }
     const inner = css.slice(open + 1, j - 1);
     for (const match of inner.matchAll(/(--accent-[\w-]+)\s*:/g)) {
-      unsupportedAccent.push(match[1] + ' in ' + context);
+      unsupportedAccent.push(`${match[1]} in ${context}`);
     }
     i = j;
   }
@@ -180,7 +180,7 @@ function parseStylesheet(css) {
     } else {
       const label = selector.replace(/\s+/g, ' ').slice(0, 60);
       for (const match of body.matchAll(/(--accent-[\w-]+)\s*:/g)) {
-        unsupportedAccent.push(match[1] + " in selector '" + label + "'");
+        unsupportedAccent.push(`${match[1]} in selector '${label}'`);
       }
     }
     i = j;
