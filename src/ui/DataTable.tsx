@@ -101,9 +101,12 @@ export interface DataTableProps<T> {
   defaultSort?: { columnId: string; direction?: 'asc' | 'desc' };
   /**
    * Called with the rows after global/per-column filtering and sorting
-   * (before pagination) whenever they change — e.g. to export exactly the
-   * rows the user sees. Store the array as-is; it is memo-stable between
-   * renders that do not change the processed rows.
+   * (before pagination) whenever their contents change — e.g. to export
+   * exactly the rows the user sees. Store the array as-is. The call is
+   * contents-guarded: recreating `data` / `columns` inline per render (new
+   * container identities, same row objects) does not re-fire while the rows
+   * are unchanged, so storing the result in state cannot loop. Prefer stable
+   * `data` / `columns` props (state/query/`useMemo` shapes) where practical.
    */
   onProcessedRowsChange?: (rows: T[]) => void;
   /**
@@ -339,8 +342,20 @@ export function DataTable<T>({
   }, [sourceRows, filters, globalSearchTerm, sortKey, sortDir, normalizedColumns]);
 
   // Report the processed (filtered/sorted, pre-pagination) rows so callers can
-  // act on exactly what is visible — export being the motivating case.
+  // act on exactly what is visible — export being the motivating case. The
+  // contents guard breaks the render -> effect -> setState cycle for callers
+  // that store the reported rows while passing inline `data`/`columns` (new
+  // container identities each render, same row objects): without it, every
+  // recreation re-fires the effect into the storing parent.
+  const lastReportedRowsRef = useRef<T[] | null>(null);
   useEffect(() => {
+    const prev = lastReportedRowsRef.current;
+    const unchanged =
+      prev !== null &&
+      prev.length === processed.length &&
+      prev.every((row, index) => Object.is(row, processed[index]));
+    if (unchanged) return;
+    lastReportedRowsRef.current = processed;
     onProcessedRowsChange?.(processed);
   }, [processed, onProcessedRowsChange]);
 

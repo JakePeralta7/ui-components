@@ -341,6 +341,38 @@ describe('DataTable', () => {
     expect(onProcessedRowsChange).toHaveBeenLastCalledWith([shuffledRows[2]]);
   });
 
+  it('settles without a render loop when inline props recreate containers per render', () => {
+    const onProcessedRowsChange = vi.fn();
+    // Stable row objects (as from state/a query); the containers below are
+    // recreated inline on every render, the common consumer pattern.
+    const stableRows: Row[] = [
+      { id: '2', name: 'Beta' },
+      { id: '1', name: 'Alpha' },
+    ];
+    function Harness() {
+      const [, setVisibleRows] = useState<Row[]>([]);
+      return (
+        <DataTable
+          columns={[{ id: 'name', header: 'Name', cell: (row) => row.name, sortable: true }]}
+          data={[...stableRows]}
+          keyExtractor={(row) => row.id}
+          onProcessedRowsChange={(rows) => {
+            onProcessedRowsChange(rows);
+            setVisibleRows(rows);
+          }}
+        />
+      );
+    }
+    render(<Harness />);
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    // Initial report only — inline container recreations must not re-fire.
+    expect(onProcessedRowsChange.mock.calls.length).toBeLessThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by Name' }));
+    expect(onProcessedRowsChange).toHaveBeenLastCalledWith([stableRows[1], stableRows[0]]);
+    expect(onProcessedRowsChange.mock.calls.length).toBeLessThanOrEqual(4);
+  });
+
   it('reports row and select-all selection changes', () => {
     const onSelectionChange = vi.fn();
     renderTable({
