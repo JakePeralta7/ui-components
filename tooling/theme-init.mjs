@@ -9,10 +9,15 @@
  * the script is an external same-origin file, no inline script is
  * needed and a strict CSP script-src 'self' stays possible.
  *
- * Host usage (from web/vite.config.ts, consuming this repo as a submodule):
- *   import { themeInitPlugin } from './ui-components/tooling/theme-init.mjs';
+ * Host usage (from web/vite.config.ts, with @jakeperalta7/ui-components installed):
+ *   import { themeInitPlugin } from '@jakeperalta7/ui-components/tooling/theme-init.mjs';
  *
  *   plugins: [themeInitPlugin({ storageKey: 'my-app:theme' })]
+ *
+ * This module is intentionally dependency-free plain JavaScript: it runs in
+ * the host's Node process (Vite config) from inside node_modules, where Node
+ * refuses to strip TypeScript types. The implementation mirrors
+ * src/theme-init.ts, and tooling.test.mjs asserts byte-for-byte parity.
  *
  * Migration notes for hosts adopting this plugin:
  * - Delete any existing public/<fileName> copy (for example
@@ -25,7 +30,19 @@
  * - The injected src honours the resolved Vite base (configResolved),
  *   so base '/ui/' yields /ui/theme-init.js with no extra option.
  */
-import { themeInitScript } from '../src/theme-init.ts';
+const DEFAULT_THEME_STORAGE_KEY = 'ui-components:theme';
+
+function inlineString(value) {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+
+// Mirrors src/theme-init.ts (kept in parity by tooling.test.mjs).
+function themeInitScript(options = {}) {
+  const storageKey = inlineString(options.storageKey ?? DEFAULT_THEME_STORAGE_KEY);
+  const fallback =
+    options.defaultTheme === 'dark' ? 'dark' : options.defaultTheme === 'light' ? 'light' : 'system';
+  return `(function(){try{var k=${storageKey};var s=localStorage.getItem(k);var m=(s==='light'||s==='dark'||s==='system')?s:'${fallback}';var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d)}catch(e){document.documentElement.classList.toggle('dark',${fallback === 'dark'})}})();`;
+}
 
 const PLACEHOLDER = '<!-- theme-init -->';
 

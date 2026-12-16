@@ -18,10 +18,10 @@ The shared system is identical across apps: **16px roomy typography**, the same 
 
 ### From the registry (1.0.1+, preferred)
 
-`1.0.1` is published publicly on the npm registry as `@jakeperalta7/ui-components`. Public packages install without authentication:
+`1.0.2` is published publicly on the npm registry as `@jakeperalta7/ui-components`. Public packages install without authentication:
 
 ```sh
-pnpm add @jakeperalta7/ui-components@1.0.1
+pnpm add @jakeperalta7/ui-components@1.0.2
 ```
 
 - Repoint the host's existing `@ui` Vite alias and tsconfig `paths` at the installed package source (`node_modules/@jakeperalta7/ui-components/src`) so existing `@ui/...` imports stay unchanged, point Tailwind's `@source` and the stylesheet `@import`s at the same place (or use the package specifiers directly — `@jakeperalta7/ui-components`, `@jakeperalta7/ui-components/ui/Button`, `@jakeperalta7/ui-components/forms`, `@jakeperalta7/ui-components/styles/tokens.css`, `@jakeperalta7/ui-components/tooling/host-vite.mjs` — noting that under `tsc` deep package specifiers need explicit file extensions, which the repointed `@ui` alias avoids), and run the host gate scripts from the installed package (`node node_modules/@jakeperalta7/ui-components/scripts/check-tokens.mjs src`, likewise `check-contrast`/`check-icons`) — they ship in the tarball.

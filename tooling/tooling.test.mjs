@@ -263,6 +263,20 @@ describe('themeInitPlugin', () => {
   it('rejects an empty fileName', () => {
     expect(() => themeInitPlugin({ fileName: '' })).toThrow(TypeError);
   });
+
+  it('keeps the dependency-free tooling copy in parity with src/theme-init.ts', () => {
+    const matrix = [
+      {},
+      { storageKey: 'fixture:theme' },
+      { defaultTheme: 'dark' },
+      { defaultTheme: 'light' },
+      { storageKey: 'mcp-gateway:theme', defaultTheme: 'dark' },
+      { storageKey: 'host:theme', defaultTheme: 'system' },
+    ];
+    for (const options of matrix) {
+      expect(emittedFiles(themeInitPlugin(options))[0].source).toBe(themeInitScript(options));
+    }
+  });
 });
 
 describe('dedupeResolveConfig', () => {

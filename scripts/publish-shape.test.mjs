@@ -40,9 +40,9 @@ function targetExists(target) {
 }
 
 describe('package.json publish shape', () => {
-  it('is version 1.0.1, not private, and publishes publicly to npm', () => {
+  it('is version 1.0.2, not private, and publishes publicly to npm', () => {
     expect(pkg.name).toBe('@jakeperalta7/ui-components');
-    expect(pkg.version).toBe('1.0.1');
+    expect(pkg.version).toBe('1.0.2');
     expect(pkg.private).not.toBe(true);
     expect(pkg.publishConfig).toEqual({
       access: 'public',
@@ -161,7 +161,7 @@ describe('publish workflow', () => {
   });
 
   it('grants only contents: read and id-token: write for trusted publishing', () => {
-    const lines = publishYml.split('\n');
+    const lines = publishYml.split(/\r?\n/);
     const start = lines.indexOf('permissions:');
     expect(start).toBeGreaterThan(-1);
     const blockLines = [];
