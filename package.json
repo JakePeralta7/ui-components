@@ -2,8 +2,7 @@
   "name": "@jakeperalta7/ui-components",
   "version": "1.0.1",
   "publishConfig": {
-    "access": "public",
-    "registry": "https://npm.pkg.github.com"
+    "access": "public"
   },
   "packageManager": "pnpm@12.21.0",
   "repository": {

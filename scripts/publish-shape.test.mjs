@@ -40,13 +40,12 @@ function targetExists(target) {
 }
 
 describe('package.json publish shape', () => {
-  it('is version 1.0.1, not private, and publishes publicly to GitHub Packages', () => {
+  it('is version 1.0.1, not private, and publishes publicly to npm', () => {
     expect(pkg.name).toBe('@jakeperalta7/ui-components');
     expect(pkg.version).toBe('1.0.1');
     expect(pkg.private).not.toBe(true);
     expect(pkg.publishConfig).toEqual({
       access: 'public',
-      registry: 'https://npm.pkg.github.com',
     });
   });
 
@@ -140,15 +139,10 @@ describe('package.json publish shape', () => {
 });
 
 describe('.npmrc registry config', () => {
-  it('maps the scope to GitHub Packages with env-expansion auth only', () => {
-    expect(npmrc).toContain('@jakeperalta7:registry=https://npm.pkg.github.com/');
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: literal env-expansion text from .npmrc
-    expect(npmrc).toContain('//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}');
-    expect(npmrc).not.toMatch(/ghp_[A-Za-z0-9]+|github_pat_[A-Za-z0-9_]+/);
-    const authLines = npmrc.split('\n').filter((line) => line.includes('_authToken='));
-    expect(authLines.length).toBeGreaterThan(0);
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: literal env-expansion text from .npmrc
-    for (const line of authLines) expect(line.trim()).toContain('_authToken=${NODE_AUTH_TOKEN}');
+  it('targets the public npm registry with no committed auth', () => {
+    expect(npmrc).not.toContain('npm.pkg.github.com');
+    expect(npmrc).not.toContain('_authToken');
+    expect(npmrc).not.toMatch(/ghp_[A-Za-z0-9]+|github_pat_[A-Za-z0-9_]+|npm_[A-Za-z0-9]+/);
   });
 });
 
@@ -166,7 +160,7 @@ describe('publish workflow', () => {
     expect(publishYml).toMatch(/timeout-minutes:\s*\d+/);
   });
 
-  it('grants only contents: read and packages: write', () => {
+  it('grants only contents: read', () => {
     const lines = publishYml.split('\n');
     const start = lines.indexOf('permissions:');
     expect(start).toBeGreaterThan(-1);
@@ -176,9 +170,8 @@ describe('publish workflow', () => {
       blockLines.push(line);
     }
     const granted = blockLines.map((line) => line.trim().split(':')[0]);
-    expect(granted).toEqual(['contents', 'packages']);
+    expect(granted).toEqual(['contents']);
     expect(blockLines.join('\n')).toContain('contents: read');
-    expect(blockLines.join('\n')).toContain('packages: write');
   });
 
   it('reuses ci.yml exact action pins (40-hex SHAs)', () => {
@@ -191,9 +184,9 @@ describe('publish workflow', () => {
     expect(publishYml).not.toMatch(/uses:\s*[^\s@]+@(?!\b[0-9a-f]{40}\b)\S+/);
   });
 
-  it('checks out without persisted credentials and registers GitHub Packages', () => {
+  it('checks out without persisted credentials and registers the npm registry', () => {
     expect(publishYml).toContain('persist-credentials: false');
-    expect(publishYml).toMatch(/registry-url:\s*['"]https:\/\/npm\.pkg\.github\.com['"]/);
+    expect(publishYml).toMatch(/registry-url:\s*['"]https:\/\/registry\.npmjs\.org['"]/);
     expect(publishYml).toContain('pnpm install --frozen-lockfile');
   });
 
@@ -222,7 +215,8 @@ describe('publish workflow', () => {
       expect(gateIndex, gate).toBeLessThan(publishIndex);
     }
     // biome-ignore lint/suspicious/noTemplateCurlyInString: literal GitHub Actions expression
-    expect(publishYml).toContain('NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
+    expect(publishYml).toContain('NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}');
+    expect(publishYml).toContain('npm publish --access public');
     expect(publishYml).not.toContain('npm publish --provenance');
   });
 });

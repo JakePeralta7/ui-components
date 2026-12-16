@@ -5,10 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 This library is consumed from source via git submodule, so host apps pin it by
 commit SHA (or a git tag) rather than by a published npm version. The version
-heading below names the changelog entry; the pin is the SHA/tag. From 1.0.0
-the library is also published publicly to GitHub Packages as
-`@jakeperalta7/ui-components`; submodule pinning remains in effect until
-each host migrates to the registry.
+heading below names the changelog entry; the pin is the SHA/tag. From 1.0.1
+the library is also published publicly on the npm registry as
+`@jakeperalta7/ui-components` (no authentication needed to install);
+submodule pinning remains in effect until each host migrates to the registry.
 
 ## [1.0.1] - 2026-12-16
 
@@ -20,6 +20,10 @@ each host migrates to the registry.
 ### Fixed
 
 - Visual test tooling (no shipped code changes): pinned the Storybook-only font stack in `.storybook/preview.css` to Liberation Sans first and regenerated 82 Linux visual baselines, so Playwright screenshots on ubuntu-latest render deterministically instead of resolving to a host-dependent sans (Noto Sans when present, otherwise DejaVu Sans). Test/tooling only — `src/` is unchanged, the package version is bumped to 1.0.1 for this release, and tag `v1.0.0` is untouched.
+
+### Changed
+
+- Package distribution moved to the public npm registry (`registry.npmjs.org`): `publishConfig` no longer overrides the registry, `.npmrc` carries no scoped-registry or auth entries, and the publish workflow authenticates with an `NPM_TOKEN` automation token and runs `npm publish --access public`. Consumers install `@jakeperalta7/ui-components` without authentication.
 
 ## [1.0.0] - 2026-12-15
 

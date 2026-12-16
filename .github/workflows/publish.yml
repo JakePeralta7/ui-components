@@ -1,10 +1,10 @@
-name: Publish to GitHub Packages
+name: Publish to npm
 
 # Dormant until the user-approved live publish step: create tag v1.0.1
 # (matching package.json "version") and push it to publish this package.
-# There is no --provenance flag: npm provenance attestation is only
-# supported by the public npm registry, not GitHub Packages, so the
-# publish authenticates with the workflow GITHUB_TOKEN (packages: write).
+# Publishes to the public npm registry (registry.npmjs.org), which needs no
+# authentication for consumers. The publish step authenticates with an npm
+# automation token stored as the NPM_TOKEN repository secret.
 on:
   push:
     tags:
@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -34,7 +33,7 @@ jobs:
           node-version: 24
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-          registry-url: "https://npm.pkg.github.com"
+          registry-url: "https://registry.npmjs.org"
       - name: Verify tag matches package.json version
         run: |
           tag_version="${GITHUB_REF_NAME#v}"
@@ -59,7 +58,7 @@ jobs:
       - run: pnpm run build-storybook
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run test:storybook-a11y
-      - name: Publish to GitHub Packages
+      - name: Publish to npm
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm publish
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
