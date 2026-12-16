@@ -10,7 +10,7 @@ the library is also published publicly to GitHub Packages as
 `@jakeperalta7/ui-components`; submodule pinning remains in effect until
 each host migrates to the registry.
 
-## [Unreleased]
+## [1.0.1] - 2026-12-16
 
 ### Added
 
@@ -19,7 +19,7 @@ each host migrates to the registry.
 
 ### Fixed
 
-- Visual test tooling (unreleased; no shipped code changes): pinned the Storybook-only font stack in `.storybook/preview.css` to Liberation Sans first and regenerated 82 Linux visual baselines, so Playwright screenshots on ubuntu-latest render deterministically instead of resolving to a host-dependent sans (Noto Sans when present, otherwise DejaVu Sans). Test/tooling only — `src/` is unchanged, the package version stays 1.0.0, and tag `v1.0.0` is untouched.
+- Visual test tooling (no shipped code changes): pinned the Storybook-only font stack in `.storybook/preview.css` to Liberation Sans first and regenerated 82 Linux visual baselines, so Playwright screenshots on ubuntu-latest render deterministically instead of resolving to a host-dependent sans (Noto Sans when present, otherwise DejaVu Sans). Test/tooling only — `src/` is unchanged, the package version is bumped to 1.0.1 for this release, and tag `v1.0.0` is untouched.
 
 ## [1.0.0] - 2026-12-15
 
@@ -314,7 +314,7 @@ exports/packaging, type strictness and test coverage.
   `@radix-ui/react-popover` `^1.1.0` in host apps (now declared peers).
 - Replace any `adapters` barrel imports with the specific adapter file.
 
-[Unreleased]: https://github.com/JakePeralta7/ui-components/compare/v1.0.0...HEAD
+[1.0.1]: https://github.com/JakePeralta7/ui-components/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/JakePeralta7/ui-components/compare/v0.4.1...v1.0.0
 [0.4.0]: https://github.com/JakePeralta7/ui-components/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/JakePeralta7/ui-components/compare/v0.2.1...v0.3.1

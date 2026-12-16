@@ -1,6 +1,6 @@
 name: Publish to GitHub Packages
 
-# Dormant until the user-approved live publish step: create tag v1.0.0
+# Dormant until the user-approved live publish step: create tag v1.0.1
 # (matching package.json "version") and push it to publish this package.
 # There is no --provenance flag: npm provenance attestation is only
 # supported by the public npm registry, not GitHub Packages, so the

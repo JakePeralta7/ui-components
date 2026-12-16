@@ -40,9 +40,9 @@ function targetExists(target) {
 }
 
 describe('package.json publish shape', () => {
-  it('is version 1.0.0, not private, and publishes publicly to GitHub Packages', () => {
+  it('is version 1.0.1, not private, and publishes publicly to GitHub Packages', () => {
     expect(pkg.name).toBe('@jakeperalta7/ui-components');
-    expect(pkg.version).toBe('1.0.0');
+    expect(pkg.version).toBe('1.0.1');
     expect(pkg.private).not.toBe(true);
     expect(pkg.publishConfig).toEqual({
       access: 'public',
@@ -77,6 +77,7 @@ describe('package.json publish shape', () => {
       'flow',
       'flow/model',
       'flow/flow.css',
+      'forms',
       'router',
       'theme-init',
       'hooks/useTheme',

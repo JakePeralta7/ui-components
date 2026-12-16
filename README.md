@@ -16,9 +16,9 @@ The shared system is identical across apps: **16px roomy typography**, the same 
 
 ## Consuming from another project
 
-### From the registry (1.0.0+, preferred)
+### From the registry (1.0.1+, preferred)
 
-`1.0.0` is published publicly on GitHub Packages as `@jakeperalta7/ui-components`. Point the `@jakeperalta7` scope at the registry in the consuming app's `.npmrc` and supply the token through the `NODE_AUTH_TOKEN` environment variable — never commit a literal token:
+`1.0.1` is published publicly on GitHub Packages as `@jakeperalta7/ui-components`. Point the `@jakeperalta7` scope at the registry in the consuming app's `.npmrc` and supply the token through the `NODE_AUTH_TOKEN` environment variable — never commit a literal token:
 
 ```ini
 # .npmrc (consuming app root)
@@ -27,8 +27,8 @@ The shared system is identical across apps: **16px roomy typography**, the same 
 ```
 
 - Locally, export `NODE_AUTH_TOKEN` holding a GitHub token with `read:packages`. npm expands `${NODE_AUTH_TOKEN}` from the file above; pnpm ignores auth settings in repository-controlled `.npmrc` files (supply-chain policy), so for pnpm installs put the `_authToken` line in your user-level `~/.npmrc` instead — the scoped registry line is honored by both. In GitHub Actions, provide `NODE_AUTH_TOKEN` from a secret (or the workflow `GITHUB_TOKEN` where it has packages access).
-- Install the version named in the CHANGELOG, e.g. `pnpm add @jakeperalta7/ui-components@1.0.0`.
-- Repoint the host's existing `@ui` Vite alias and tsconfig `paths` at the installed package source (`node_modules/@jakeperalta7/ui-components/src`) so existing `@ui/...` imports stay unchanged, point Tailwind's `@source` and the stylesheet `@import`s at the same place (or use the package specifiers directly — `@jakeperalta7/ui-components`, `@jakeperalta7/ui-components/ui/Button`, `@jakeperalta7/ui-components/styles/tokens.css`, `@jakeperalta7/ui-components/tooling/host-vite.mjs` — noting that under `tsc` deep package specifiers need explicit file extensions, which the repointed `@ui` alias avoids), and run the host gate scripts from the installed package (`node node_modules/@jakeperalta7/ui-components/scripts/check-tokens.mjs src`, likewise `check-contrast`/`check-icons`) — they ship in the tarball.
+- Install the version named in the CHANGELOG, e.g. `pnpm add @jakeperalta7/ui-components@1.0.1`.
+- Repoint the host's existing `@ui` Vite alias and tsconfig `paths` at the installed package source (`node_modules/@jakeperalta7/ui-components/src`) so existing `@ui/...` imports stay unchanged, point Tailwind's `@source` and the stylesheet `@import`s at the same place (or use the package specifiers directly — `@jakeperalta7/ui-components`, `@jakeperalta7/ui-components/ui/Button`, `@jakeperalta7/ui-components/forms`, `@jakeperalta7/ui-components/styles/tokens.css`, `@jakeperalta7/ui-components/tooling/host-vite.mjs` — noting that under `tsc` deep package specifiers need explicit file extensions, which the repointed `@ui` alias avoids), and run the host gate scripts from the installed package (`node node_modules/@jakeperalta7/ui-components/scripts/check-tokens.mjs src`, likewise `check-contrast`/`check-icons`) — they ship in the tarball.
 
 ### Via git submodule (legacy — until each host migrates)
 
