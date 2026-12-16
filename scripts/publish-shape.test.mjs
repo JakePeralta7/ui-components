@@ -160,7 +160,7 @@ describe('publish workflow', () => {
     expect(publishYml).toMatch(/timeout-minutes:\s*\d+/);
   });
 
-  it('grants only contents: read', () => {
+  it('grants only contents: read and id-token: write for trusted publishing', () => {
     const lines = publishYml.split('\n');
     const start = lines.indexOf('permissions:');
     expect(start).toBeGreaterThan(-1);
@@ -170,8 +170,9 @@ describe('publish workflow', () => {
       blockLines.push(line);
     }
     const granted = blockLines.map((line) => line.trim().split(':')[0]);
-    expect(granted).toEqual(['contents']);
+    expect(granted).toEqual(['contents', 'id-token']);
     expect(blockLines.join('\n')).toContain('contents: read');
+    expect(blockLines.join('\n')).toContain('id-token: write');
   });
 
   it('reuses ci.yml exact action pins (40-hex SHAs)', () => {
@@ -214,8 +215,10 @@ describe('publish workflow', () => {
       expect(gateIndex, gate).toBeGreaterThan(-1);
       expect(gateIndex, gate).toBeLessThan(publishIndex);
     }
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: literal GitHub Actions expression
-    expect(publishYml).toContain('NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}');
+    // Trusted publishing: OIDC identity from the runner, no stored token.
+    expect(publishYml).toContain('id-token: write');
+    expect(publishYml).not.toContain('NODE_AUTH_TOKEN');
+    expect(publishYml).not.toContain('secrets.NPM_TOKEN');
     expect(publishYml).toContain('npm publish --access public');
     expect(publishYml).not.toContain('npm publish --provenance');
   });

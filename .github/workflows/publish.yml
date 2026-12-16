@@ -3,8 +3,9 @@ name: Publish to npm
 # Dormant until the user-approved live publish step: create tag v1.0.1
 # (matching package.json "version") and push it to publish this package.
 # Publishes to the public npm registry (registry.npmjs.org), which needs no
-# authentication for consumers. The publish step authenticates with an npm
-# automation token stored as the NPM_TOKEN repository secret.
+# authentication for consumers. The publish step uses npm trusted
+# publishing (OIDC): the npmjs.com package settings name this repository and
+# workflow as a trusted publisher, so no long-lived token is stored here.
 on:
   push:
     tags:
@@ -12,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -58,7 +60,14 @@ jobs:
       - run: pnpm run build-storybook
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run test:storybook-a11y
+      - name: Ensure npm supports trusted publishing
+        run: |
+          npm_version="$(npm --version)"
+          required="11.5.1"
+          if [ "$(printf '%s\n%s\n' "$required" "$npm_version" | sort -V | head -n1)" != "$required" ]; then
+            echo "::error::npm $npm_version does not support trusted publishing (need >= $required)"
+            exit 1
+          fi
+          echo "npm $npm_version supports trusted publishing"
       - name: Publish to npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --access public

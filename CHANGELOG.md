@@ -23,7 +23,7 @@ submodule pinning remains in effect until each host migrates to the registry.
 
 ### Changed
 
-- Package distribution moved to the public npm registry (`registry.npmjs.org`): `publishConfig` no longer overrides the registry, `.npmrc` carries no scoped-registry or auth entries, and the publish workflow authenticates with an `NPM_TOKEN` automation token and runs `npm publish --access public`. Consumers install `@jakeperalta7/ui-components` without authentication.
+- Package distribution moved to the public npm registry (`registry.npmjs.org`): `publishConfig` no longer overrides the registry, `.npmrc` carries no scoped-registry or auth entries, and the publish workflow uses npm trusted publishing (OIDC, no stored token) and runs `npm publish --access public`. Consumers install `@jakeperalta7/ui-components` without authentication.
 
 ## [1.0.0] - 2026-12-15
 
