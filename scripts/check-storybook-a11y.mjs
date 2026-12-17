@@ -14,11 +14,9 @@
  * Why not @storybook/test-runner? Census (2026-12-15): test-runner 0.26.1
  * peers Storybook ^10 only, announces end-of-support, and crashes on
  * Storybook 11 (`previewConfig.getFieldValue is not a function`). This is
- * the repo-incumbent equivalent instead: Playwright (already used by the
- * visual pilot in tests/visual/) + axe-core (already a devDependency),
- * driving the same built Storybook the visual pilot screenshots. The
- * static server is the visual pilot's tests/visual/serve-storybook.mjs,
- * spawned here and torn down on exit.
+ * the repo-incumbent equivalent instead: Playwright + axe-core (already a
+ * devDependency), driving the built Storybook. The static server is
+ * scripts/serve-storybook.mjs, spawned here and torn down on exit.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -184,7 +182,7 @@ export async function main(argv = process.argv.slice(2)) {
     return;
   }
 
-  const server = spawn('node', [path.join(repoRoot, 'tests', 'visual', 'serve-storybook.mjs')], {
+  const server = spawn('node', [path.join(repoRoot, 'scripts', 'serve-storybook.mjs')], {
     cwd: repoRoot,
     stdio: 'ignore',
   });
