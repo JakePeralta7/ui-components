@@ -142,7 +142,7 @@ export function AppLayout({
       <main
         ref={mainRef}
         id="main-content"
-        className="scrollbar-thin flex min-w-0 flex-1 flex-col overflow-y-auto"
+        className={`scrollbar-thin flex min-w-0 flex-1 flex-col overflow-y-auto ${hideNav ? '' : 'pt-12 sm:pt-0'}`}
       >
         {showCommandPaletteTrigger ? (
           <div className="flex justify-end px-4 pt-3">
