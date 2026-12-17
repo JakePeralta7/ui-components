@@ -39,7 +39,7 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run build-storybook
 
-  visual:
+  storybook-a11y:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -66,7 +66,6 @@ jobs:
       # the browser builds missing from the cache (~150 MB on a cold cache).
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run build-storybook
-      - run: pnpm run test:visual
       - run: pnpm run test:storybook-a11y
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()

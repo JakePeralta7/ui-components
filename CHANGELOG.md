@@ -10,6 +10,12 @@ the library is also published publicly on the npm registry as
 `@jakeperalta7/ui-components` (no authentication needed to install);
 submodule pinning remains in effect until each host migrates to the registry.
 
+## [Unreleased]
+
+### Removed
+
+- The Playwright visual-regression pilot (`tests/visual/`, its 210 committed baselines and `playwright.config.ts`): screenshot baselines are environment-dependent (Windows dev vs Linux CI rendered differently) and the gate could only be trusted from a pinned Linux container. The axe a11y sweep over every built Storybook story (`test:storybook-a11y`) remains the broad rendering gate, alongside unit, token and contrast checks.
+
 ## [1.0.3] - 2026-12-17
 
 ### Changed

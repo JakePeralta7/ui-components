@@ -40,8 +40,6 @@
     "test:fast": "vitest run",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
-    "test:visual": "playwright test",
-    "test:visual:update": "playwright test --update-snapshots",
     "test:storybook-a11y": "node scripts/check-storybook-a11y.mjs"
   },
   "peerDependencies": {
