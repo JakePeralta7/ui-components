@@ -65,8 +65,10 @@ import { ReactRouterUiProvider } from '@ui/adapters/react-router';
 import { BrowserRouter } from 'react-router-dom';
 
 <BrowserRouter>
-  <ReactRouterUiProvider><App /></ReactRouterUiProvider>
-</BrowserRouter>
+  <ReactRouterUiProvider>
+    <App />
+  </ReactRouterUiProvider>
+</BrowserRouter>;
 ```
 
 The framework-agnostic layouts also work without an adapter, using regular links and browser navigation.
