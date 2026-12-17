@@ -10,11 +10,12 @@ the library is also published publicly on the npm registry as
 `@jakeperalta7/ui-components` (no authentication needed to install);
 submodule pinning remains in effect until each host migrates to the registry.
 
-## [1.0.2] - 2026-12-16
+## [1.0.2] - 2026-12-17
 
 ### Fixed
 
 - `tooling/theme-init.mjs` no longer imports `src/theme-init.ts`. Node refuses to strip TypeScript types for files under `node_modules`, so a host importing the tooling by package specifier crashed before Vite loaded. The tooling now carries a dependency-free plain-JavaScript copy of the script builder, kept in byte-for-byte parity with the TypeScript source by `tooling.test.mjs`.
+- `AppLayout` now applies `pt-12 sm:pt-0` top padding to the main content area when the navigation bar is visible, preventing content from being clipped under the mobile top bar.
 
 ## [1.0.1] - 2026-12-16
 
