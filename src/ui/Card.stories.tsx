@@ -17,7 +17,7 @@ const meta = {
     variant: { control: 'inline-radio', options: ['default', 'bordered'] },
     padding: { control: 'inline-radio', options: ['none', 'sm', 'md', 'lg'] },
   },
-  decorators: [(Story) => <div className="w-105">{Story()}</div>],
+  decorators: [(Story) => <div className="w-full max-w-105">{Story()}</div>],
 } satisfies Meta<typeof Card>;
 
 export default meta;

@@ -14,6 +14,7 @@ import {
   OVERLAY_DESCRIPTION_CLASS,
   OVERLAY_FOOTER_CLASS,
   OVERLAY_HEADER_CLASS,
+  OVERLAY_SLIDE_BACKDROP_CLASS,
   OVERLAY_TITLE_CLASS,
   type OverlaySize,
   overlayPanelClass,
@@ -51,6 +52,10 @@ export function Overlay({
   zIndex = 50,
 }: OverlayProps) {
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const backdropClassName =
+    placement === 'right'
+      ? `${OVERLAY_BACKDROP_CLASS} ${OVERLAY_SLIDE_BACKDROP_CLASS}`
+      : OVERLAY_BACKDROP_CLASS;
 
   return (
     <DialogPrimitive.Root
@@ -60,7 +65,7 @@ export function Overlay({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className={OVERLAY_BACKDROP_CLASS} style={{ zIndex }} />
+        <DialogPrimitive.Overlay className={backdropClassName} style={{ zIndex }} />
         <DialogPrimitive.Content
           onOpenAutoFocus={() => {
             restoreFocusRef.current = document.activeElement as HTMLElement | null;

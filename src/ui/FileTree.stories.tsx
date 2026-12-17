@@ -13,7 +13,7 @@ const meta = {
     ],
     selectedPath: 'SKILL.md',
   },
-  decorators: [(Story) => <div className="w-100">{Story()}</div>],
+  decorators: [(Story) => <div className="w-full max-w-100">{Story()}</div>],
 } satisfies Meta<typeof FileTree>;
 
 export default meta;

@@ -20,7 +20,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Typography: Story = {
   render: () => (
-    <div className="w-160 space-y-2">
+    <div className="w-full max-w-160 space-y-2">
       <h1 className="text-page-title text-fg">Page title (24/32 semibold)</h1>
       <h2 className="text-section-title text-fg">Section title (18/28 semibold)</h2>
       <p className="text-body text-fg">Body (16/24)</p>
@@ -32,7 +32,7 @@ export const Typography: Story = {
 
 export const ErrorFormats: Story = {
   render: () => (
-    <div className="w-160 space-y-4">
+    <div className="w-full max-w-160 space-y-4">
       <ErrorState error={{ status: 500, detail: 'upstream timeout' }} onRetry={() => {}} />
       <ErrorState
         error={{ code: 'CUSTOM' }}
@@ -64,7 +64,7 @@ export const SegmentedTabs: Story = {
 
 export const ToneMatrix: Story = {
   render: () => (
-    <div className="w-160 space-y-3">
+    <div className="w-full max-w-160 space-y-3">
       <div className="flex flex-wrap gap-2">
         <Badge variant="neutral">Neutral</Badge>
         <Badge variant="info">Info</Badge>
@@ -81,7 +81,7 @@ export const ToneMatrix: Story = {
 
 export const SectionChrome: Story = {
   render: () => (
-    <Card padding="md" className="w-160">
+    <Card padding="md" className="w-full max-w-160">
       <PageHeader
         title="Section"
         description="Uses the section title scale"
@@ -100,7 +100,7 @@ export const SectionChrome: Story = {
 export const AccentOverride: Story = {
   render: () => (
     <div
-      className="w-160 space-y-3 rounded-md border border-border p-6"
+      className="w-full max-w-160 space-y-3 rounded-md border border-border p-6"
       style={{ '--accent-500': '35 92% 34%', '--accent-600': '32 90% 28%' } as CSSProperties}
     >
       <Button variant="brand">Branded action</Button>

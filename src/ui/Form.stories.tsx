@@ -6,7 +6,7 @@ import { Field, Input } from './FormField';
 const meta = {
   title: 'UI/Form building blocks',
   component: FormSection,
-  decorators: [(Story) => <div className="w-105">{Story()}</div>],
+  decorators: [(Story) => <div className="w-full max-w-105">{Story()}</div>],
   args: {
     title: 'Connection',
     children: (

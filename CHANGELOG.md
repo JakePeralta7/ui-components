@@ -10,6 +10,13 @@ the library is also published publicly on the npm registry as
 `@jakeperalta7/ui-components` (no authentication needed to install);
 submodule pinning remains in effect until each host migrates to the registry.
 
+## [1.0.3] - 2026-12-17
+
+### Changed
+
+- Refined the Slideover with responsive panel sizes, right-side transitions, and a playlist-sync example modeled on Ampy3's playlist details view.
+- Made Storybook examples use fluid mobile widths while retaining their desktop max widths, preventing narrow-screen overflow in component previews.
+
 ## [1.0.2] - 2026-12-17
 
 ### Fixed

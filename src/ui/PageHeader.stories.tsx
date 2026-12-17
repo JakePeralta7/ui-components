@@ -5,7 +5,7 @@ import { PageHeader } from './PageHeader';
 const meta = {
   title: 'UI/PageHeader',
   component: PageHeader,
-  decorators: [(Story) => <div className="w-160">{Story()}</div>],
+  decorators: [(Story) => <div className="w-full max-w-160">{Story()}</div>],
   args: {
     title: 'Agents',
     description: 'Keys and policies for machine clients.',

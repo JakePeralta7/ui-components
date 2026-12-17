@@ -1,7 +1,6 @@
 name: Publish to npm
 
-# Dormant until the user-approved live publish step: create tag v1.0.1
-# (matching package.json "version") and push it to publish this package.
+# Publishes when a version tag matching package.json "version" is pushed.
 # Publishes to the public npm registry (registry.npmjs.org), which needs no
 # authentication for consumers. The publish step uses npm trusted
 # publishing (OIDC): the npmjs.com package settings name this repository and

@@ -20,7 +20,7 @@ const meta = {
   argTypes: {
     gap: { control: 'inline-radio', options: ['sm', 'md'] },
   },
-  decorators: [(Story) => <div className="w-105">{Story()}</div>],
+  decorators: [(Story) => <div className="w-full min-w-0 max-w-105">{Story()}</div>],
 } satisfies Meta<typeof ScrollRow>;
 
 export default meta;

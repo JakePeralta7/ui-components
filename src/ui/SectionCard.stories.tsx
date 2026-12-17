@@ -5,7 +5,7 @@ import { SectionCard } from './SectionCard';
 const meta = {
   title: 'UI/SectionCard',
   component: SectionCard,
-  decorators: [(Story) => <div className="w-160">{Story()}</div>],
+  decorators: [(Story) => <div className="w-full max-w-160">{Story()}</div>],
   args: {
     icon: <Database size={18} />,
     title: 'Delivery',

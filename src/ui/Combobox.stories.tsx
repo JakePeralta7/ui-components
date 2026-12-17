@@ -20,7 +20,7 @@ type Story = StoryObj<typeof meta>;
 function MultiSelectDemo() {
   const [value, setValue] = useState<string[]>([]);
   return (
-    <div className="w-105">
+    <div className="w-full max-w-105">
       <Combobox
         multiple
         label="Targets"
@@ -36,7 +36,7 @@ function MultiSelectDemo() {
 function SingleSelectDemo() {
   const [value, setValue] = useState('all');
   return (
-    <div className="w-105">
+    <div className="w-full max-w-105">
       <Combobox options={options} value={value} onChange={setValue} label="Default target" />
     </div>
   );

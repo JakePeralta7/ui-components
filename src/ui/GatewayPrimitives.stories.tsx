@@ -85,7 +85,7 @@ export const Header: Story = {
 
 export const FormBits: Story = {
   render: () => (
-    <div className="w-105 space-y-4">
+    <div className="w-full max-w-105 space-y-4">
       <FormSection title="General" action={<RemoveButton onClick={() => {}} />}>
         <Field label="Name" hint="Shown in the admin UI.">
           <Input placeholder="my-agent" />

@@ -9,7 +9,7 @@ const meta = {
     title: 'Drop a skill ZIP here or click to browse',
     hint: 'ZIP only, up to 16 MiB',
   },
-  decorators: [(Story) => <div className="w-120">{Story()}</div>],
+  decorators: [(Story) => <div className="w-full max-w-120">{Story()}</div>],
 } satisfies Meta<typeof FileDropZone>;
 
 export default meta;

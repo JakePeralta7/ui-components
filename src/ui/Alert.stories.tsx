@@ -9,7 +9,7 @@ const meta = {
     variant: { control: 'inline-radio', options: ['error', 'success', 'warning'] },
     flush: { control: 'boolean' },
   },
-  decorators: [(Story) => <div className="w-105">{Story()}</div>],
+  decorators: [(Story) => <div className="w-full max-w-105">{Story()}</div>],
 } satisfies Meta<typeof Alert>;
 
 export default meta;
