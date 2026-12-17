@@ -40,9 +40,15 @@ function targetExists(target) {
 }
 
 describe('package.json publish shape', () => {
-  it('is version 1.0.2, not private, and publishes publicly to npm', () => {
+  it('is the documented release version, not private, and publishes publicly to npm', () => {
     expect(pkg.name).toBe('@jakeperalta7/ui-components');
-    expect(pkg.version).toBe('1.0.2');
+    // The version is a release fact owned by the CHANGELOG heading, not a
+    // literal to re-edit here: the top `## [x.y.z] - date` entry must match
+    // package.json so a bump cannot ship undocumented (or a tag publish an
+    // undocumented version).
+    const documented = /^## \[(\d+\.\d+\.\d+)\] - /m.exec(readRepo('CHANGELOG.md'))?.[1];
+    expect(documented, 'CHANGELOG has a release heading').toBeTruthy();
+    expect(pkg.version).toBe(documented);
     expect(pkg.private).not.toBe(true);
     expect(pkg.publishConfig).toEqual({
       access: 'public',
