@@ -12,6 +12,10 @@ submodule pinning remains in effect until each host migrates to the registry.
 
 ## [Unreleased]
 
+### Added
+
+- Framework-agnostic HTTP/error layer at the existing `./lib/*` subpath (`src/lib/http.ts`, importable as `@jakeperalta7/ui-components/lib/http`): `fetchJson` composes the caller's abort signal with a per-attempt timeout (`timeoutMs`, default 30s), preserves the caller's method/headers/body/credentials, resolves `204`/`205`/empty bodies to `undefined`, returns non-JSON success bodies as raw text, and rejects non-ok responses and network failures with one `ApiError`; optional `fetch`, `parseError`, and one-shot `retry` hooks keep app policy (e.g. CSRF refresh-and-retry) local. `ApiError` carries `status`, `code`, a readable `message`, `title`, `detail`, normalized `errors`/`fields`, `requestId`, `body`, and `url` without copying request headers. `parseApiErrorBody` parses the canonical RFC 9457 `application/problem+json` envelope (`ProblemDetails` with `code`, `request_id`, and `errors`) plus the legacy `message`, `fields` map, and bare `detail` shapes during migration.
+
 ### Removed
 
 - The Playwright visual-regression pilot (`tests/visual/`, its 210 committed baselines and `playwright.config.ts`): screenshot baselines are environment-dependent (Windows dev vs Linux CI rendered differently) and the gate could only be trusted from a pinned Linux container. The axe a11y sweep over every built Storybook story (`test:storybook-a11y`) remains the broad rendering gate, alongside unit, token and contrast checks.
