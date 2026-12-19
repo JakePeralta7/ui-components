@@ -115,3 +115,135 @@ declare module '*/tooling/vitest.mjs' {
 
   export function createHostVitestConfig(options?: HostVitestConfigOptions): HostVitestConfig;
 }
+
+declare module '*/tooling/playwright.mjs' {
+  /**
+   * Structural stand-ins for the Playwright objects the helpers touch, so
+   * this declaration never imports '@playwright/test' (it stays a host
+   * devDependency, not a dependency of ui-components).
+   */
+  export interface PageLike {
+    evaluate(callback: (arg: never) => unknown, arg: never): Promise<unknown>;
+    addScriptTag(options: { content?: string; path?: string }): Promise<unknown>;
+    screenshot(options: { path: string; fullPage?: boolean }): Promise<unknown>;
+  }
+
+  export interface BoundingBoxLocator {
+    boundingBox(): Promise<{ x: number; y: number; width: number; height: number } | null>;
+  }
+
+  export interface PlaywrightProject {
+    name: string;
+    use: Record<string, unknown>;
+  }
+
+  export interface HostWebServerOptions {
+    command: string;
+    url?: string;
+    reuseExistingServer?: boolean;
+    timeout?: number;
+  }
+
+  export interface HostPlaywrightConfigOptions {
+    baseURL?: string;
+    port?: number;
+    host?: string;
+    basePath?: string;
+    webServer?: HostWebServerOptions;
+    projects?: Array<'desktop' | 'tablet' | 'mobile' | PlaywrightProject>;
+    testDir?: string;
+    outputDir?: string;
+    reporter?: string | unknown[];
+    retries?: number;
+    timeout?: number;
+    expectTimeout?: number;
+    fullyParallel?: boolean;
+    forbidOnly?: boolean;
+    use?: Record<string, unknown>;
+    overrides?: Record<string, unknown>;
+  }
+
+  export interface HostPlaywrightConfig {
+    [key: string]: unknown;
+    use: Record<string, unknown>;
+    projects: PlaywrightProject[];
+    webServer?: HostWebServerOptions;
+  }
+
+  export interface ScrollMetrics {
+    scrollWidth: number;
+    clientWidth: number;
+  }
+
+  export interface AxeViolationSummary {
+    id: string;
+    impact: string | null;
+    help: string;
+    nodes: string[];
+  }
+
+  export const VIEWPORT_PRESETS: Record<'desktop' | 'tablet' | 'mobile', PlaywrightProject>;
+
+  export function createHostPlaywrightConfig(
+    options?: HostPlaywrightConfigOptions,
+  ): HostPlaywrightConfig;
+
+  export function expectNoHorizontalScroll(
+    page: PageLike,
+    options?: { label?: string; tolerance?: number; selector?: string; maxWidth?: number },
+  ): Promise<ScrollMetrics>;
+
+  export function expectMinTouchTarget(
+    locator: BoundingBoxLocator,
+    options?: { label?: string; minHeight?: number },
+  ): Promise<{ x: number; y: number; width: number; height: number }>;
+
+  export function resolveAxePath(options?: { cwd?: string }): string;
+
+  export function expectNoSeriousAxe(
+    page: PageLike,
+    options?: { axePath?: string; axeSource?: string; exclude?: string[]; context?: string },
+  ): Promise<AxeViolationSummary[]>;
+
+  export function screenshot(
+    page: PageLike,
+    name: string,
+    options?: { dir?: string; fullPage?: boolean; cwd?: string },
+  ): Promise<string>;
+}
+
+declare module '*/tooling/check-query-keys.mjs' {
+  export type QueryKeyStyle = 'auto' | 'named' | 'object';
+
+  export interface QueryKeyCheckOptions {
+    root?: string;
+    owner?: string;
+    srcDir?: string;
+    style?: QueryKeyStyle;
+    objectName?: string;
+    keySuffix?: string;
+  }
+
+  export interface QueryKeyCheckResult {
+    style: 'named' | 'object';
+    ownerPath: string;
+    declaredKeys: string[];
+    scanned: number;
+    errors: string[];
+  }
+
+  export function parseQueryKeyArgs(argv: string[]): Required<
+    Pick<QueryKeyCheckOptions, 'root' | 'srcDir' | 'style' | 'objectName' | 'keySuffix'>
+  > & {
+    owner: string | undefined;
+    help: boolean;
+  };
+
+  export function ownerKeys(
+    ownerSource: string,
+    style: 'named' | 'object',
+    options: { objectName: string; keySuffix: string },
+  ): Set<string>;
+
+  export function runQueryKeyCheck(options: QueryKeyCheckOptions): QueryKeyCheckResult;
+}
