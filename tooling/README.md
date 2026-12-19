@@ -9,21 +9,21 @@ Vitest factories import no build dependencies themselves and receive
 host-only plugins (react, tailwindcss) and, optionally, Vite's
 `mergeConfig` by injection.
 
-| Artifact                     | Purpose                                                                                                                                              |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tsconfig.base.json`         | Shared compiler options for hosts extending it (below).                                                                                              |
-| `biome.base.json`            | Shared Biome linter/formatter settings for hosts extending it (below).                                                                               |
-| `host-vite.mjs`              | `createHostViteConfig(...)` — the host Vite config shell (shared-icons + theme-init plugins, peer dedupe, `@ui` alias, proxy server, dist defaults). |
-| `vitest.mjs`                 | `createHostVitestConfig(...)` — Vitest fragment mirroring the same resolve shape for tests.                                                          |
-| `playwright.mjs`             | `createHostPlaywrightConfig(...)` plus the repeated responsive/a11y spec helpers (no `@playwright/test` import).                                      |
-| `check-query-keys.mjs`       | Query-key ownership guard for the named-`*QueryKey` and `QUERY_KEYS` object styles (CLI, host root argument).                                            |
-| `theme-snippet.html`         | The canonical `index.html` head snippet (color-scheme meta + theme script tag) to copy verbatim.                                                     |
-| `tooling.d.ts`               | Shared type declarations for `tooling/*.mjs` imports; replaces per-host copies.                                                                      |
-| `dedupe.mjs`                 | `PEER_DEDUPE` / `dedupeResolveConfig(...)` peer dedupe (pre-existing).                                                                               |
-| `shared-icons.mjs`           | `sharedIconsPlugin(...)` (pre-existing).                                                                                                             |
-| `theme-init.mjs`             | `themeInitPlugin(...)` CSP-clean theme script (pre-existing).                                                                                        |
-| `../scripts/check-icons.mjs` | Icon registry + public-dir guardrail, runnable from a host `web/` against any host-shaped tree.                                                      |
-| `../scripts/check-bundle.mjs` | Entry-chunk budget check with `--base`, `--budget` and `--list-chunks`; the host keeps its budget.                                                  |
+| Artifact                      | Purpose                                                                                                                                              |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tsconfig.base.json`          | Shared compiler options for hosts extending it (below).                                                                                              |
+| `biome.base.json`             | Shared Biome linter/formatter settings for hosts extending it (below).                                                                               |
+| `host-vite.mjs`               | `createHostViteConfig(...)` — the host Vite config shell (shared-icons + theme-init plugins, peer dedupe, `@ui` alias, proxy server, dist defaults). |
+| `vitest.mjs`                  | `createHostVitestConfig(...)` — Vitest fragment mirroring the same resolve shape for tests.                                                          |
+| `playwright.mjs`              | `createHostPlaywrightConfig(...)` plus the repeated responsive/a11y spec helpers (no `@playwright/test` import).                                     |
+| `check-query-keys.mjs`        | Query-key ownership guard for the named-`*QueryKey` and `QUERY_KEYS` object styles (CLI, host root argument).                                        |
+| `theme-snippet.html`          | The canonical `index.html` head snippet (color-scheme meta + theme script tag) to copy verbatim.                                                     |
+| `tooling.d.ts`                | Shared type declarations for `tooling/*.mjs` imports; replaces per-host copies.                                                                      |
+| `dedupe.mjs`                  | `PEER_DEDUPE` / `dedupeResolveConfig(...)` peer dedupe (pre-existing).                                                                               |
+| `shared-icons.mjs`            | `sharedIconsPlugin(...)` (pre-existing).                                                                                                             |
+| `theme-init.mjs`              | `themeInitPlugin(...)` CSP-clean theme script (pre-existing).                                                                                        |
+| `../scripts/check-icons.mjs`  | Icon registry + public-dir guardrail, runnable from a host `web/` against any host-shaped tree.                                                      |
+| `../scripts/check-bundle.mjs` | Entry-chunk budget check with `--base`, `--budget` and `--list-chunks`; the host keeps its budget.                                                   |
 
 ## tsconfig base
 
