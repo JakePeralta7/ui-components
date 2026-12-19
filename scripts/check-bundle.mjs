@@ -64,6 +64,14 @@ function parseBundleArgs(argv) {
     throw new Error(`expected at most one host root argument, got: ${positional.join(', ')}`);
   }
   if (positional.length === 1) options.root = positional[0];
+  if (options.budgetKb !== undefined) {
+    const value = Number(options.budgetKb);
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new Error(
+        `--budget must be a positive number, got ${JSON.stringify(options.budgetKb)}`,
+      );
+    }
+  }
   return options;
 }
 

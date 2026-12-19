@@ -33,6 +33,7 @@
  *     expectNoSeriousAxe, screenshot } from '../ui-components/tooling/playwright.mjs';
  */
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 const VIEWPORT_PRESETS = {
@@ -165,11 +166,16 @@ export function createHostPlaywrightConfig({
         'createHostPlaywrightConfig: webServer.command is required when webServer is given.',
       );
     }
+    // Keep every host webServer field (cwd, env, stdout, gracefulShutdown,
+    // ...) and only fill the shared defaults the host omitted.
+    const defined = Object.fromEntries(
+      Object.entries(webServer).filter(([, value]) => value !== undefined),
+    );
     config.webServer = {
-      command: webServer.command,
-      url: webServer.url ?? baseURL,
-      reuseExistingServer: webServer.reuseExistingServer ?? !process.env.CI,
-      timeout: webServer.timeout ?? 60_000,
+      url: baseURL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+      ...defined,
     };
   }
   return mergeConfig(config, overrides);
@@ -185,6 +191,11 @@ export function createHostPlaywrightConfig({
  * @param {string} [options.selector] Element to measure instead of documentElement.
  * @param {number} [options.maxWidth] Optional hard cap for scrollWidth.
  * @returns {Promise<{ scrollWidth: number, clientWidth: number }>}
+ *
+ * Measures documentElement.clientWidth (which excludes the vertical
+ * scrollbar) instead of window.innerWidth, the host copies' choice: it is
+ * stricter and closer to the usable viewport. Pass tolerance to allow the
+ * old innerWidth slack.
  */
 export async function expectNoHorizontalScroll(
   page,
@@ -240,12 +251,16 @@ export async function expectMinTouchTarget(locator, { label = 'locator', minHeig
  */
 export function resolveAxePath({ cwd = process.cwd() } = {}) {
   const candidate = join(cwd, 'node_modules', 'axe-core', 'axe.min.js');
-  if (!existsSync(candidate)) {
+  if (existsSync(candidate)) return candidate;
+  // pnpm workspace: axe-core may be hoisted to an ancestor node_modules.
+  // Node resolution is a builtin capability, so this adds no dependency.
+  try {
+    return createRequire(join(cwd, 'package.json')).resolve('axe-core/axe.min.js');
+  } catch {
     throw new Error(
-      `axe-core not found at ${candidate}; install it in the host or pass axePath/axeSource.`,
+      `axe-core not found from ${cwd}; install it in the host or pass axePath/axeSource.`,
     );
   }
-  return candidate;
 }
 
 /**

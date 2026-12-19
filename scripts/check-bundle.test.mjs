@@ -79,6 +79,14 @@ describe('parseBundleArgs', () => {
     expect(() => parseBundleArgs(['--budget'])).toThrow('--budget requires a value');
     expect(() => parseBundleArgs(['a', 'b'])).toThrow('expected at most one host root');
   });
+
+  it('rejects malformed budget values as usage errors', () => {
+    for (const value of ['abc', '-5', '', '0', 'NaN']) {
+      expect(() => parseBundleArgs([`--budget=${value}`])).toThrow(
+        '--budget must be a positive number',
+      );
+    }
+  });
 });
 
 describe('findEntrySrc and stripBase', () => {
@@ -211,6 +219,15 @@ describe('check-bundle CLI', () => {
     const root = makeHost({ files: { 'assets/index-abc.js': 1000 } });
     const run = runCli([root], { MAIN_CHUNK_BUDGET_KB: '0.5' });
     expect(run.status).toBe(1);
+  });
+
+  it('exits 2 for a malformed budget instead of reporting a check failure', () => {
+    const root = makeHost();
+    for (const value of ['abc', '-5', '']) {
+      const run = runCli([root, `--budget=${value}`]);
+      expect(run.status, `--budget=${value}`).toBe(2);
+      expect(run.stderr).toContain('--budget must be a positive number');
+    }
   });
 
   it('prints usage for --help and exits 2 for a bad option', () => {

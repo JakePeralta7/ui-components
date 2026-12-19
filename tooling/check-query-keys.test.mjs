@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { parseQueryKeyArgs, runQueryKeyCheck } from './check-query-keys.mjs';
+import { extractQueryKeyValue, parseQueryKeyArgs, runQueryKeyCheck } from './check-query-keys.mjs';
 
 const toolingDir = path.dirname(fileURLToPath(import.meta.url));
 const scriptPath = path.join(toolingDir, 'check-query-keys.mjs');
@@ -63,6 +63,32 @@ describe('parseQueryKeyArgs', () => {
   });
 });
 
+function valueAfter(source) {
+  const marker = 'queryKey: ';
+  return extractQueryKeyValue(source, source.indexOf(marker) + marker.length);
+}
+
+describe('extractQueryKeyValue', () => {
+  it('has no length cap and keeps nested brackets balanced', () => {
+    const nested = `[\n  '${'a'.repeat(300)}',\n  { deep: [factory(id, { x: [1, 2] })] },\n]`;
+    expect(valueAfter(`useQuery({ queryKey: ${nested}, staleTime: 1000 });`)).toBe(nested);
+  });
+
+  it('ignores delimiters inside strings, templates and escapes', () => {
+    expect(valueAfter("useQuery({ queryKey: fn('a,b}', [1]), next: 1 })")).toBe("fn('a,b}', [1])");
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the fixture is host template-literal source
+    const templateSource = 'useQuery({ queryKey: `item/${id({ a: 1 })}/detail`, next: 1 })';
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the expected extracted value
+    const templateValue = '`item/${id({ a: 1 })}/detail`';
+    expect(valueAfter(templateSource)).toBe(templateValue);
+    expect(valueAfter('useQuery({ queryKey: fn("a\\",b"), next: 1 })')).toBe('fn("a\\",b")');
+  });
+
+  it('returns the rest of the text for an unterminated value', () => {
+    expect(valueAfter('useQuery({ queryKey: [1, 2')).toBe('[1, 2');
+  });
+});
+
 describe('runQueryKeyCheck named style', () => {
   it('passes when every queryKey references an owner export', () => {
     const root = makeHost({
@@ -95,6 +121,16 @@ describe('runQueryKeyCheck named style', () => {
       'src/a.ts:2 declares an ad-hoc queryKey outside src/api/queryKeys.ts',
       'src/a.ts:3 references unknown missingQueryKey; query keys are owned by src/api/queryKeys.ts',
     ]);
+  });
+
+  it('does not truncate a long nested value before the owner reference', () => {
+    const root = makeHost({
+      ownerSource: namedOwner,
+      files: {
+        'src/a.ts': `useQuery({ queryKey: factory(\n  { a: '${'x'.repeat(300)}' },\n  taskQueryKey,\n), queryFn });\n`,
+      },
+    });
+    expect(runQueryKeyCheck({ root, owner: 'src/api/queryKeys.ts' }).errors).toEqual([]);
   });
 
   it('rejects spreading an owner key outside the owner', () => {

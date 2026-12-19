@@ -108,26 +108,54 @@ function walkSourceFiles(dir) {
 }
 
 /**
- * Value of a `queryKey:` property: up to the first depth-0 ',', '}' or
- * unmatched ')' (so a trailing `queryKey: x });` cannot swallow later text).
+ * Value of a `queryKey:` property, scanned to the first depth-0 ',', ')' or
+ * '}'. Unlike the former fixed 260-char window it walks the whole text with a
+ * state stack, so long values, nested brackets and strings/templates that
+ * contain delimiters are not truncated. Comments and regex literals are not
+ * parsed; an unterminated value returns the rest of the text.
  */
 function extractQueryKeyValue(text, start) {
-  const rest = text.slice(start, start + 260);
   let depth = 0;
-  for (let index = 0; index < rest.length; index += 1) {
-    const char = rest[index];
-    if (char === '(' || char === '{' || char === '[') {
+  const stack = [{ kind: 'code' }];
+  for (let index = start; index < text.length; index += 1) {
+    const frame = stack[stack.length - 1];
+    const char = text[index];
+    const next = text[index + 1];
+    if (frame.kind === 'string') {
+      if (char === '\\') index += 1;
+      else if (char === frame.quote) stack.pop();
+    } else if (frame.kind === 'template') {
+      if (char === '\\') index += 1;
+      else if (char === '`') stack.pop();
+      else if (char === '$' && next === '{') {
+        stack.push({ kind: 'templateExpr', braces: 1 });
+        index += 1;
+      }
+    } else if (frame.kind === 'templateExpr') {
+      if (char === "'" || char === '"') stack.push({ kind: 'string', quote: char });
+      else if (char === '`') stack.push({ kind: 'template' });
+      else if (char === '{') frame.braces += 1;
+      else if (char === '}') {
+        frame.braces -= 1;
+        if (frame.braces === 0) stack.pop();
+      }
+    } else if (char === '(' || char === '{' || char === '[') {
       depth += 1;
     } else if (char === ')' || char === '}') {
-      if (depth === 0) return rest.slice(0, index);
+      if (depth === 0) return text.slice(start, index);
       depth -= 1;
-    } else if (char === ']' && depth === 0) {
-      return rest.slice(0, index);
+    } else if (char === ']') {
+      if (depth === 0) return text.slice(start, index);
+      depth -= 1;
     } else if (char === ',' && depth === 0) {
-      return rest.slice(0, index);
+      return text.slice(start, index);
+    } else if (char === "'" || char === '"') {
+      stack.push({ kind: 'string', quote: char });
+    } else if (char === '`') {
+      stack.push({ kind: 'template' });
     }
   }
-  return rest;
+  return text.slice(start);
 }
 
 function ownerKeys(ownerSource, style, { objectName, keySuffix }) {
@@ -291,4 +319,4 @@ if (isEntryPoint()) {
   process.exit(main());
 }
 
-export { ownerKeys, parseQueryKeyArgs, runQueryKeyCheck };
+export { extractQueryKeyValue, ownerKeys, parseQueryKeyArgs, runQueryKeyCheck };

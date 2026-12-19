@@ -123,7 +123,7 @@ declare module '*/tooling/playwright.mjs' {
    * devDependency, not a dependency of ui-components).
    */
   export interface PageLike {
-    evaluate(callback: (arg: never) => unknown, arg: never): Promise<unknown>;
+    evaluate(callback: (arg: unknown) => unknown, arg?: unknown): Promise<unknown>;
     addScriptTag(options: { content?: string; path?: string }): Promise<unknown>;
     screenshot(options: { path: string; fullPage?: boolean }): Promise<unknown>;
   }
@@ -142,6 +142,8 @@ declare module '*/tooling/playwright.mjs' {
     url?: string;
     reuseExistingServer?: boolean;
     timeout?: number;
+    /** Any other Playwright webServer field (cwd, env, stdout, gracefulShutdown, ...) is preserved. */
+    [key: string]: unknown;
   }
 
   export interface HostPlaywrightConfigOptions {
@@ -246,4 +248,6 @@ declare module '*/tooling/check-query-keys.mjs' {
   ): Set<string>;
 
   export function runQueryKeyCheck(options: QueryKeyCheckOptions): QueryKeyCheckResult;
+
+  export function extractQueryKeyValue(text: string, start: number): string;
 }

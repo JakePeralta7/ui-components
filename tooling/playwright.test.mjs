@@ -119,6 +119,10 @@ describe('createHostPlaywrightConfig', () => {
         url: 'http://127.0.0.1:5317/ui/',
         reuseExistingServer: false,
         timeout: 180_000,
+        cwd: 'web',
+        env: { NODE_ENV: 'test' },
+        stdout: 'pipe',
+        gracefulShutdown: { signal: 'SIGTERM', timeout: 500 },
       },
     });
     expect(explicit.webServer).toMatchObject({
@@ -126,6 +130,11 @@ describe('createHostPlaywrightConfig', () => {
       url: 'http://127.0.0.1:5317/ui/',
       reuseExistingServer: false,
       timeout: 180_000,
+      // Extra Playwright webServer fields are preserved, not dropped.
+      cwd: 'web',
+      env: { NODE_ENV: 'test' },
+      stdout: 'pipe',
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 500 },
     });
 
     expect(() => createHostPlaywrightConfig({ port: 1, webServer: { command: '' } })).toThrow(
@@ -267,6 +276,15 @@ describe('expectNoSeriousAxe', () => {
     const page = fakePage({ violations: [] });
     await expectNoSeriousAxe(page, { axePath: resolveAxePath({ cwd: host }) });
     expect(page.calls.scriptTags).toEqual([{ content: '/* axe-core */' }]);
+
+    // pnpm hoisting: axe-core lives in an ancestor node_modules.
+    const workspace = makeTempDir();
+    const hoisted = path.join(workspace, 'node_modules', 'axe-core');
+    mkdirSync(hoisted, { recursive: true });
+    writeFileSync(path.join(hoisted, 'axe.min.js'), '/* hoisted */');
+    const app = path.join(workspace, 'apps', 'web');
+    mkdirSync(app, { recursive: true });
+    expect(resolveAxePath({ cwd: app })).toBe(path.join(hoisted, 'axe.min.js'));
   });
 });
 
