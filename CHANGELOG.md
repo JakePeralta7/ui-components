@@ -12,6 +12,8 @@ submodule pinning remains in effect until each host migrates to the registry.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
 ### Added
 
 - Framework-agnostic HTTP/error layer at the existing `./lib/*` subpath (`src/lib/http.ts`, importable as `@jakeperalta7/ui-components/lib/http`): `fetchJson` composes the caller's abort signal with a per-attempt timeout (`timeoutMs`, default 30s), preserves the caller's method/headers/body/credentials, resolves `204`/`205`/empty bodies to `undefined`, returns non-JSON success bodies as raw text, and rejects non-ok responses and network failures with one `ApiError`; optional `fetch`, `parseError`, and one-shot `retry` hooks keep app policy (e.g. CSRF refresh-and-retry) local. `ApiError` carries `status`, `code`, a readable `message`, `title`, `detail`, normalized `errors`/`fields`, `requestId`, `body`, and `url` without copying request headers. `parseApiErrorBody` parses the canonical RFC 9457 `application/problem+json` envelope (`ProblemDetails` with `code`, `request_id`, and `errors`) plus the legacy `message`, `fields` map, and bare `detail` shapes during migration.
