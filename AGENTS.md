@@ -72,3 +72,20 @@ The five apps — **ampy3, dispatch, dossier, mcp-gateway, plogger** — consume
 - Submodules pin a commit, not a branch. Update deliberately: `cd web/ui-components && git fetch origin && git checkout origin/main`, then stage `web/ui-components` in the parent and commit. Clones need `--recurse-submodules`; CI needs `submodules: true`; Docker builds must start from a populated submodule.
 
 The library compiles with TypeScript `^7.0.2`, React `^19.3.1`, and Vite `^8.4.2`, aligned with the consumer apps' ecosystem matrix. Lint/format is Biome (`biome check .` / `biome format --write .`); there is no ESLint config.
+
+## Toolchain baseline and exceptions
+
+The ecosystem baseline is recorded in the hub's `docs/toolchain-baseline.md`
+(XAPP-09/EAB-8). Dependency updates use Dependabot
+(`.github/dependabot.yml`) with only the `npm` and `github-actions` groups;
+there is no Renovate config and no local `docs/toolchain.md`.
+
+Exceptions from the ecosystem baseline:
+
+- `Node runtime`: CI and the publish workflow run Node `24`, not the
+  baseline `26`; `package.json` keeps the library's engine floor
+  `^20.19.0 || >=22.12.0` for consumers.
+- No Python, PostgreSQL, uv or Docker toolchain exists in this repo, so those
+  baseline rows do not apply.
+
+`pnpm` is `12.21.0` and matches the baseline.
