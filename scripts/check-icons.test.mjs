@@ -135,4 +135,46 @@ describe('check-icons CLI', () => {
     });
     expect(runCli([root]).status).toBe(0);
   });
+
+  it('reads both registry files when both exist and dedupes their references', () => {
+    const root = makeHost({
+      registry: "export const A = 'example.svg';\n",
+      registryPath: 'src/icons.ts',
+    });
+    mkdirSync(path.join(root, 'src', 'lib'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'src', 'lib', 'icons.ts'),
+      'export const ICONS = { example: "/example.svg" } as const;\n',
+    );
+    const run = runCli([root]);
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('Icon check passed (1 referenced icons, 1 on disk).');
+  });
+
+  it('honors --icons-dir and --public-dir overrides', () => {
+    const root = makeHost({
+      publicFiles: ['favicon.svg'],
+      registry: "export const A = 'example.svg';\n",
+    });
+    const run = runCli([
+      root,
+      '--icons-dir',
+      path.join(root, 'icons'),
+      '--public-dir',
+      path.join(root, 'public'),
+    ]);
+    expect(run.status).toBe(0);
+  });
+
+  it('prints usage for --help and exits 2 for a bad option or missing value', () => {
+    const help = runCli(['--help']);
+    expect(help.status).toBe(0);
+    expect(help.stdout).toContain('Usage: node scripts/check-icons.mjs');
+    const bad = runCli(['--bogus']);
+    expect(bad.status).toBe(2);
+    expect(bad.stderr).toContain('unknown option: --bogus');
+    const missing = runCli(['--icons-dir']);
+    expect(missing.status).toBe(2);
+    expect(missing.stderr).toContain('icons-dir requires a path value');
+  });
 });

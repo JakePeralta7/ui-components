@@ -15,12 +15,15 @@ host-only plugins (react, tailwindcss) and, optionally, Vite's
 | `biome.base.json`            | Shared Biome linter/formatter settings for hosts extending it (below).                                                                               |
 | `host-vite.mjs`              | `createHostViteConfig(...)` — the host Vite config shell (shared-icons + theme-init plugins, peer dedupe, `@ui` alias, proxy server, dist defaults). |
 | `vitest.mjs`                 | `createHostVitestConfig(...)` — Vitest fragment mirroring the same resolve shape for tests.                                                          |
+| `playwright.mjs`             | `createHostPlaywrightConfig(...)` plus the repeated responsive/a11y spec helpers (no `@playwright/test` import).                                      |
+| `check-query-keys.mjs`       | Query-key ownership guard for the named-`*QueryKey` and `QUERY_KEYS` object styles (CLI, host root argument).                                            |
 | `theme-snippet.html`         | The canonical `index.html` head snippet (color-scheme meta + theme script tag) to copy verbatim.                                                     |
 | `tooling.d.ts`               | Shared type declarations for `tooling/*.mjs` imports; replaces per-host copies.                                                                      |
 | `dedupe.mjs`                 | `PEER_DEDUPE` / `dedupeResolveConfig(...)` peer dedupe (pre-existing).                                                                               |
 | `shared-icons.mjs`           | `sharedIconsPlugin(...)` (pre-existing).                                                                                                             |
 | `theme-init.mjs`             | `themeInitPlugin(...)` CSP-clean theme script (pre-existing).                                                                                        |
 | `../scripts/check-icons.mjs` | Icon registry + public-dir guardrail, runnable from a host `web/` against any host-shaped tree.                                                      |
+| `../scripts/check-bundle.mjs` | Entry-chunk budget check with `--base`, `--budget` and `--list-chunks`; the host keeps its budget.                                                  |
 
 ## tsconfig base
 
@@ -147,6 +150,55 @@ returns `{ plugins, resolve, test }` for `defineConfig` from
 options such as `globals: true` or coverage thresholds go in `test`.
 Pass `peerDedupe: false` for hosts whose vitest config defines only
 the `@ui` alias.
+
+## Playwright factory and helpers
+
+`createHostPlaywrightConfig({ port, basePath, projects, webServer, ... })`
+returns the shared config shell the four host `playwright.config.ts`
+copies repeated: `./e2e` test dir, list reporter, `test-results` output,
+the locale/timezone/reduced-motion/trace/screenshot `use` block, desktop +
+mobile 320 viewport presets (`tablet` is opt-in), and a `webServer` block
+whose URL defaults to the generated `baseURL`. The host still calls
+`defineConfig(...)` from `@playwright/test`; this module imports nothing
+from it, so Playwright stays a host devDependency.
+
+The spec helpers accept page/locator objects structurally:
+`expectNoHorizontalScroll(page, { tolerance, selector, maxWidth })`,
+`expectMinTouchTarget(locator, { minHeight = 44 })`,
+`expectNoSeriousAxe(page, { axePath, axeSource, exclude, context })` and
+`screenshot(page, name, { dir })`. `resolveAxePath()` finds axe-core in
+the host `node_modules`; pass `axeSource` to inline it instead.
+
+## Query-key guard
+
+`check-query-keys.mjs` is the shared rule behind Dispatch's
+`check-query-keys.mjs` and the query-key section of mcp-gateway's
+`check-api.mjs`:
+
+```sh
+node ui-components/tooling/check-query-keys.mjs --owner src/api/queryKeys.ts
+node ui-components/tooling/check-query-keys.mjs --owner src/api/query-keys.ts --style object
+```
+
+Every `queryKey:` value must reference the owner and contain no array
+literal; unknown owner references fail; spreading an owner key outside
+the owner fails. `--style auto` (default) picks `object` when the owner
+declares `export const QUERY_KEYS = {`, `named` otherwise; override with
+`--style`, `--object-name` and `--key-suffix`. The owner and `--src` dir
+stay host-owned.
+
+## Bundle budget
+
+`check-bundle.mjs` reads `dist/index.html`, finds the module entry,
+strips the Vite `--base` prefix, measures the file in decimal kB and
+fails over `--budget` (or `MAIN_CHUNK_BUDGET_KB`; the flag wins).
+`--list-chunks` prints every emitted JS chunk largest first, marking the
+entry. Budgets are app-specific and stay in the host script:
+
+```sh
+node ui-components/scripts/check-bundle.mjs --budget 555
+node ui-components/scripts/check-bundle.mjs . --base /ui/ --budget 530 --list-chunks
+```
 
 ## Theme snippet
 

@@ -17,6 +17,7 @@
   "files": [
     "src",
     "tooling",
+    "scripts/check-bundle.mjs",
     "scripts/check-contrast.mjs",
     "scripts/check-icons.mjs",
     "scripts/check-tokens.mjs"

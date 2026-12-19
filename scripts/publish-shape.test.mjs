@@ -58,9 +58,10 @@ describe('package.json publish shape', () => {
   it('ships src, tooling, and the host-run check scripts (no build output)', () => {
     expect(pkg.files).toContain('src');
     expect(pkg.files).toContain('tooling');
-    // Hosts run these three gates by path from their web/ dir
+    // Hosts run these gates by path from their web/ dir
     // (node node_modules/@jakeperalta7/ui-components/scripts/... after the
     // registry migration), so they must be in the tarball.
+    expect(pkg.files).toContain('scripts/check-bundle.mjs');
     expect(pkg.files).toContain('scripts/check-tokens.mjs');
     expect(pkg.files).toContain('scripts/check-contrast.mjs');
     expect(pkg.files).toContain('scripts/check-icons.mjs');
@@ -89,6 +90,7 @@ describe('package.json publish shape', () => {
       'lib/cn',
       'lib/graphTokens',
       'lib/http',
+      'lib/openapi',
       'lib/preloadError',
       'lib/query-client',
       'layout/AppLayout',
@@ -125,7 +127,9 @@ describe('package.json publish shape', () => {
       'test/axe',
       'tooling/biome.base.json',
       'tooling/dedupe.mjs',
+      'tooling/check-query-keys.mjs',
       'tooling/host-vite.mjs',
+      'tooling/playwright.mjs',
       'tooling/shared-icons.mjs',
       'tooling/theme-init.mjs',
       'tooling/theme-snippet.html',
@@ -139,6 +143,17 @@ describe('package.json publish shape', () => {
       expect(target, `exports resolution for '${subpath}'`).not.toBeNull();
       expect(targetExists(target), `'${subpath}' -> '${target}'`).toBe(true);
     }
+  });
+
+  it('ships the Playwright helpers without a Playwright runtime dependency', () => {
+    // Playwright stays a host devDependency: the factory returns a plain
+    // object and the helpers are structurally typed, so ui-components must
+    // never declare or import it as a runtime/peer dependency.
+    expect(pkg.dependencies ?? {}).not.toHaveProperty('@playwright/test');
+    expect(pkg.peerDependencies ?? {}).not.toHaveProperty('@playwright/test');
+    expect(readRepo('tooling/playwright.mjs')).not.toMatch(
+      /^\s*import\b[^\n]*['"]@playwright\/test['"]/m,
+    );
   });
 
   it('keeps exact entries exact (flow/model is not swallowed by flow/*)', () => {
