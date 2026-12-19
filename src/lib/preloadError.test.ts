@@ -61,6 +61,24 @@ describe('handleVitePreloadError', () => {
     expect(reload).toHaveBeenCalledTimes(2);
   });
 
+  it('still reloads when accessing sessionStorage throws', () => {
+    const reload = vi.fn();
+    const descriptor = Object.getOwnPropertyDescriptor(window, 'sessionStorage');
+    Object.defineProperty(window, 'sessionStorage', {
+      configurable: true,
+      get() {
+        throw new Error('denied');
+      },
+    });
+    try {
+      handleVitePreloadError(undefined, { storageKey: `${STORAGE_KEY}:throwing`, reload });
+      expect(reload).toHaveBeenCalledTimes(1);
+    } finally {
+      if (descriptor) Object.defineProperty(window, 'sessionStorage', descriptor);
+      else Reflect.deleteProperty(window, 'sessionStorage');
+    }
+  });
+
   it('still reloads when storage is unavailable', () => {
     const reload = vi.fn();
     const storage = {

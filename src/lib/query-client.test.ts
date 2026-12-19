@@ -26,6 +26,11 @@ describe('shouldRetryQuery', () => {
     expect(shouldRetryQuery(QUERY_RETRY_LIMIT, networkError)).toBe(false);
   });
 
+  it('tolerates a null or undefined error', () => {
+    expect(shouldRetryQuery(0, null as unknown as Error)).toBe(true);
+    expect(shouldRetryQuery(2, undefined as unknown as Error)).toBe(false);
+  });
+
   it('reads a host ApiError status structurally', () => {
     // Hosts own their ApiError classes; a plain status-bearing error counts.
     const hostError = Object.assign(new Error('missing'), { name: 'ApiError', status: 401 });

@@ -38,7 +38,7 @@ export const QUERY_RETRY_LIMIT = 2;
  * `lib/http` ApiError and every host one expose a numeric `status`).
  */
 export function shouldRetryQuery(failureCount: number, error: Error): boolean {
-  const status = (error as { status?: unknown }).status;
+  const status = (error as { status?: unknown } | null | undefined)?.status;
   if (typeof status === 'number' && status >= 400 && status < 500) return false;
   return failureCount < QUERY_RETRY_LIMIT;
 }

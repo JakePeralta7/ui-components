@@ -41,6 +41,35 @@ export interface PreloadRecoveryOptions {
 
 type GuardStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
+/** In-memory guard when sessionStorage cannot even be accessed. */
+let fallbackStorage: GuardStorage | undefined;
+
+function memoryStorage(): GuardStorage {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+  };
+}
+
+/**
+ * Resolve the guard storage. Both reading `window.sessionStorage` and its
+ * methods can throw (sandboxed iframe, privacy mode), so the accessor is
+ * guarded too: a failure falls back to module-level memory storage instead
+ * of blocking the reload.
+ */
+function resolveStorage(storage: PreloadRecoveryOptions['storage']): GuardStorage {
+  if (storage) return storage;
+  try {
+    return window.sessionStorage;
+  } catch {
+    fallbackStorage ??= memoryStorage();
+    return fallbackStorage;
+  }
+}
+
 function readLastReloadAt(storage: GuardStorage, storageKey: string): number {
   try {
     return Number(storage.getItem(storageKey)) || 0;
@@ -67,7 +96,7 @@ export function handleVitePreloadError(
   options: PreloadRecoveryOptions,
 ): void {
   const now = (options.now ?? Date.now)();
-  const storage = options.storage ?? window.sessionStorage;
+  const storage = resolveStorage(options.storage);
   const lastReloadAt = readLastReloadAt(storage, options.storageKey);
   const guardWindowMs = options.guardWindowMs ?? PRELOAD_RELOAD_GUARD_WINDOW_MS;
   if (lastReloadAt > 0 && now - lastReloadAt < guardWindowMs) {
