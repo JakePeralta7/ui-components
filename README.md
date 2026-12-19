@@ -73,6 +73,14 @@ import { BrowserRouter } from 'react-router-dom';
 
 The framework-agnostic layouts also work without an adapter, using regular links and browser navigation.
 
+## Shared web utilities
+
+Subpath-only helpers keep host web code in sync without pulling optional peers into the main barrel:
+
+- `@ui/lib/query-client` - `createQueryClient` (the fleet TanStack Query defaults) and `shouldRetryQuery` (the single retry predicate). Apps override only `gcTime` or a genuinely special query at its call site.
+- `@ui/lib/preloadError` - `installVitePreloadErrorHandler({ storageKey })`, the stale-chunk reload recovery with an anti-loop guard. Each app passes its own sessionStorage key.
+- `@ui/test/axe` - `expectNoSeriousAxeViolations`, the shared axe helper for Vitest tests (requires `vitest` and `axe-core`).
+
 ## Tokens and tooling
 
 `src/styles/tokens.tokens.json` is the token source of truth; `tokens.css` is generated. Edit the JSON and run `pnpm run generate:tokens` to update it. Import shared host Vite, Vitest, theme, and icon helpers from `@jakeperalta7/ui-components/tooling/*` instead of copying their configuration into each app. See [tooling/README.md](tooling/README.md) for host setup details.
