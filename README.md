@@ -5,7 +5,7 @@ Shared React primitives, layouts, and design tokens for the ui-components produc
 ## Install
 
 ```sh
-pnpm add @jakeperalta7/ui-components@1.0.3
+pnpm add @jakeperalta7/ui-components@1.1.0
 ```
 
 Required peers: React and React DOM 19, `lucide-react`, `tailwind-merge`, Radix UI (`dialog`, `dropdown-menu`, `popover`, `slot`, `switch`), and Tailwind CSS 4 with `@tailwindcss/vite` and `tw-animate-css`. The package is public and installs without authentication.
