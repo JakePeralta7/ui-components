@@ -14,7 +14,7 @@
     "background": {
       "$description": "Surfaces and foregrounds",
       "bg-app": {
-        "$value": "210 20% 98%",
+        "$value": "220 16% 97.5%",
         "$extensions": {
           "ui-components": {
             "representation": "hsl-channels"
@@ -30,7 +30,7 @@
         }
       },
       "bg-muted": {
-        "$value": "210 17% 95%",
+        "$value": "220 14% 95%",
         "$extensions": {
           "ui-components": {
             "representation": "hsl-channels"
@@ -38,7 +38,7 @@
         }
       },
       "bg-inset": {
-        "$value": "210 20% 92%",
+        "$value": "220 13% 92.5%",
         "$extensions": {
           "ui-components": {
             "representation": "hsl-channels"
@@ -100,7 +100,7 @@
     },
     "border": {
       "border-default": {
-        "$value": "215 16% 88%",
+        "$value": "220 13% 88%",
         "$extensions": {
           "ui-components": {
             "representation": "hsl-channels"
@@ -1103,7 +1103,7 @@
   "dark": {
     "background": {
       "bg-app": {
-        "$value": "222 25% 7%",
+        "$value": "228 14% 6.5%",
         "$extensions": {
           "ui-components": {
             "representation": "hsl-channels"
@@ -1111,7 +1111,7 @@
         }
       },
       "bg-surface": {
-        "$value": "222 22% 10%",
+        "$value": "228 12% 9%",
         "$extensions": {
           "ui-components": {
             "representation": "hsl-channels"
@@ -1119,7 +1119,7 @@
         }
       },
       "bg-muted": {
-        "$value": "222 18% 14%",
+        "$value": "228 11% 12.5%",
         "$extensions": {
           "ui-components": {
             "representation": "hsl-channels"
@@ -1127,7 +1127,7 @@
         }
       },
       "bg-inset": {
-        "$value": "222 18% 18%",
+        "$value": "228 10% 16%",
         "$extensions": {
           "ui-components": {
             "representation": "hsl-channels"
@@ -1171,7 +1171,7 @@
     },
     "border": {
       "border-default": {
-        "$value": "222 16% 22%",
+        "$value": "228 10% 20%",
         "$extensions": {
           "ui-components": {
             "representation": "hsl-channels"

@@ -9,16 +9,20 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick
   children?: ReactNode;
 }
 
+// Tighter than the p-card spacing scale: 16/20/24px instead of 16/24/32px.
 const paddingStyles: Record<Padding, string> = {
   none: '',
-  sm: 'p-card-sm',
-  md: 'p-card',
-  lg: 'p-card-lg',
+  sm: 'p-4',
+  md: 'p-5',
+  lg: 'p-6',
 };
 
+// Elevation ladder: light reads through a hairline border plus the xs ambient
+// shadow; dark swaps in the sm shadow, whose inset top highlight is what makes
+// the surface read as raised on a near-black background.
 const variantStyles: Record<Variant, string> = {
-  default: 'bg-bg-surface rounded-lg shadow-sm',
-  bordered: 'bg-bg-surface rounded-lg border border-border',
+  default: 'bg-bg-surface rounded-card border border-border/60 shadow-xs dark:shadow-sm',
+  bordered: 'bg-bg-surface rounded-card border border-border',
 };
 
 export function Card({
@@ -53,10 +57,12 @@ export function CardHeader({
   return (
     <div
       {...props}
-      className={`flex flex-wrap items-start justify-between gap-4 border-b border-border p-card ${className}`}
+      className={`flex flex-wrap items-start justify-between gap-4 border-b border-border/60 px-5 py-4 ${className}`}
     >
       <div className="min-w-0 flex-1">
-        {title ? <h2 className="text-section-title text-fg">{title}</h2> : null}
+        {title ? (
+          <h2 className="text-base font-semibold tracking-display text-fg">{title}</h2>
+        ) : null}
         {description ? <p className="mt-0.5 text-small text-fg-muted">{description}</p> : null}
         {children}
       </div>
@@ -71,7 +77,7 @@ export function CardHeader({
 
 export function CardBody({ className = '', children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...props} className={`p-card pt-0 ${className}`}>
+    <div {...props} className={`px-5 pb-5 pt-0 ${className}`}>
       {children}
     </div>
   );
@@ -79,7 +85,7 @@ export function CardBody({ className = '', children, ...props }: HTMLAttributes<
 
 export function CardFooter({ className = '', children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...props} className={`flex items-center p-card pt-0 ${className}`}>
+    <div {...props} className={`flex items-center px-5 pb-5 pt-0 ${className}`}>
       {children}
     </div>
   );
