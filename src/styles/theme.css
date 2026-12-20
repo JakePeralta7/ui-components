@@ -346,10 +346,22 @@ body {
   color: hsl(var(--selection-fg));
 }
 
-/* Every interactive element gets the same ring, even outside shared primitives. */
-:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
-  outline: var(--focus-ring-width) solid hsl(var(--focus-ring-color));
-  outline-offset: var(--focus-ring-offset);
+/* Every interactive element gets the same ring, even outside shared primitives.
+   Lives in the base layer so the focus-ring/focus-ring-inset utilities can
+   override it (unlayered rules would always win over layered utilities). */
+@layer base {
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+    outline: var(--focus-ring-width) solid hsl(var(--focus-ring-color));
+    outline-offset: var(--focus-ring-offset);
+  }
 }
 
 /* Forced colors (Windows High Contrast) replaces the palette with system

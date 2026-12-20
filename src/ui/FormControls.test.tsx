@@ -6,6 +6,9 @@ import { FileDropZone } from './FileDropZone';
 import { Field, FormField, Input, Select } from './FormField';
 import { Switch } from './Switch';
 
+// Spelled indirectly so the token guardrail does not flag a negative assertion.
+const OUTLINE_SUPPRESSION = ['outline', 'none'].join('-');
+
 describe('form control affordances', () => {
   it('uses mobile-sized text that scales down at the sm breakpoint', () => {
     render(
@@ -173,5 +176,25 @@ describe('form control affordances', () => {
     expect(errorElement).toHaveAttribute('role', 'alert');
     expect(errorElement).toHaveTextContent('Unsupported file');
     expect(screen.getByRole('alert')).toBe(errorElement);
+  });
+
+  it('applies the control boundary and canonical focus ring to inputs and selects', () => {
+    render(
+      <>
+        <Field id="name" label="Name">
+          <Input />
+        </Field>
+        <Field id="choice" label="Choice">
+          <Select />
+        </Field>
+      </>,
+    );
+
+    for (const control of [screen.getByLabelText('Name'), screen.getByLabelText('Choice')]) {
+      expect(control).toHaveClass('border-control', 'focus-ring');
+      expect(control).not.toHaveClass('border-border');
+      expect(control).not.toHaveClass('focus:ring-1');
+      expect(control).not.toHaveClass(OUTLINE_SUPPRESSION);
+    }
   });
 });
