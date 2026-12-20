@@ -3,7 +3,7 @@ import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Button } from './Button';
 import { FileDropZone } from './FileDropZone';
-import { Field, FormField, Input, Select } from './FormField';
+import { Field, FormField, Input, Select, Textarea } from './FormField';
 import { Switch } from './Switch';
 
 // Spelled indirectly so the token guardrail does not flag a negative assertion.
@@ -60,7 +60,7 @@ describe('form control affordances', () => {
     expect(input).toBe(inputRef.current);
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAttribute('aria-describedby', 'email-error');
-    expect(input).toHaveClass('border-danger-700');
+    expect(input).toHaveClass('aria-invalid:border-danger-500');
     expect(screen.getByRole('alert')).toHaveTextContent('Invalid email');
     expect(screen.getByRole('alert')).toHaveClass('text-danger-700');
   });
@@ -201,5 +201,89 @@ describe('form control affordances', () => {
       expect(control).not.toHaveClass('focus:ring-1');
       expect(control).not.toHaveClass(OUTLINE_SUPPRESSION);
     }
+  });
+
+  it('uses the 36px control surface for inputs, selects and textareas', () => {
+    render(
+      <>
+        <Field id="name" label="Name">
+          <Input />
+        </Field>
+        <Field id="choice" label="Choice">
+          <Select />
+        </Field>
+        <Field id="notes" label="Notes">
+          <Textarea />
+        </Field>
+      </>,
+    );
+
+    for (const control of [screen.getByLabelText('Name'), screen.getByLabelText('Choice')]) {
+      expect(control).toHaveClass(
+        'h-9',
+        'rounded-control',
+        'border-control',
+        'bg-bg-surface',
+        'text-base',
+        'sm:text-sm',
+      );
+    }
+    expect(screen.getByLabelText('Name')).toHaveClass('px-3');
+    expect(screen.getByLabelText('Choice')).toHaveClass('ps-3', 'pe-9');
+
+    const textarea = screen.getByLabelText('Notes');
+    expect(textarea).toHaveClass(
+      'min-h-9',
+      'rounded-control',
+      'border-control',
+      'bg-bg-surface',
+      'px-3',
+      'py-2',
+      'text-base',
+      'sm:text-sm',
+    );
+  });
+
+  it('renders the select chevron slot matching the Combobox trigger', () => {
+    render(
+      <Field id="choice" label="Choice">
+        <Select />
+      </Field>,
+    );
+
+    const select = screen.getByLabelText('Choice');
+    expect(select).toHaveClass('appearance-none', 'pe-9');
+    const chevron = select.parentElement?.querySelector('svg');
+    expect(chevron).not.toBeNull();
+    expect(chevron).toHaveAttribute('aria-hidden', 'true');
+    expect(chevron).toHaveClass('pointer-events-none', 'end-3');
+  });
+
+  it('keeps a 13px label, caption hint and icon error text', () => {
+    render(
+      <Field id="name" label="Name" hint="Your full name." error="Name is required.">
+        <Input />
+      </Field>,
+    );
+
+    expect(screen.getByText('Name')).toHaveClass('text-label', 'font-medium');
+    expect(screen.getByText('Your full name.')).toHaveClass('text-caption');
+    const error = screen.getByRole('alert');
+    expect(error).toHaveClass('text-caption', 'text-danger-700');
+    expect(error.querySelector('svg')).not.toBeNull();
+  });
+
+  it('applies the disabled control tones', () => {
+    render(
+      <Field id="name" label="Name">
+        <Input disabled />
+      </Field>,
+    );
+
+    expect(screen.getByLabelText('Name')).toHaveClass(
+      'disabled:bg-bg-muted',
+      'disabled:text-fg-subtle',
+      'disabled:cursor-not-allowed',
+    );
   });
 });

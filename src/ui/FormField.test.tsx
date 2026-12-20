@@ -1,10 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoSeriousAxeViolations } from '../test/axe';
 import {
   CheckboxField,
   CheckboxGroup,
   Field,
+  Input,
+  RadioField,
+  RadioGroup,
   SelectField,
   Textarea,
   useFieldId,
@@ -210,9 +214,76 @@ describe('FormField exports', () => {
     render(<CheckboxField id="notify" label="Email me" checked={false} onChange={() => {}} />);
 
     const checkbox = screen.getByRole('checkbox', { name: 'Email me' });
-    expect(checkbox).toHaveClass('border-control', 'focus-ring');
+    expect(checkbox).toHaveClass(
+      'size-4',
+      'rounded-sm',
+      'border-control',
+      'accent-accent-500',
+      'focus-ring',
+    );
     expect(checkbox).not.toHaveClass('border-border');
     expect(checkbox).not.toHaveClass('focus:ring-1');
     expect(checkbox).not.toHaveClass(OUTLINE_SUPPRESSION);
+  });
+
+  it('selects one RadioGroup option at a time', () => {
+    const onChange = vi.fn();
+    const options = [
+      { value: 'email', label: 'Email' },
+      { value: 'sms', label: 'SMS' },
+    ];
+    render(<RadioGroup legend="Delivery" options={options} value="email" onChange={onChange} />);
+
+    expect(screen.getByRole('group', { name: 'Delivery' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Email' })).toBeChecked();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'SMS' }));
+    expect(onChange).toHaveBeenCalledWith('sms');
+  });
+
+  it('styles RadioField with the shared choice treatment and wires its hint', () => {
+    render(
+      <RadioField
+        id="delivery"
+        label="Email"
+        checked={false}
+        onChange={() => {}}
+        hint="Daily digest"
+      />,
+    );
+
+    const radio = screen.getByRole('radio', { name: 'Email' });
+    expect(radio).toHaveClass(
+      'size-4',
+      'rounded-full',
+      'border-control',
+      'accent-accent-500',
+      'focus-ring',
+    );
+    expect(radio).toHaveAttribute('aria-describedby', 'delivery-hint');
+    expect(screen.getByText('Daily digest')).toHaveClass('text-caption');
+  });
+
+  it('renders the RadioGroup empty message', () => {
+    render(<RadioGroup legend="Delivery" options={[]} value="" onChange={() => {}} />);
+    expect(screen.getByText('No options available.')).toBeInTheDocument();
+  });
+
+  it('keeps the field controls accessible', async () => {
+    render(
+      <Field id="profile" label="Profile" hint="Public." error="Required.">
+        <Input />
+        <RadioGroup
+          legend="Delivery"
+          options={[
+            { value: 'email', label: 'Email' },
+            { value: 'sms', label: 'SMS' },
+          ]}
+          value="email"
+          onChange={() => {}}
+        />
+      </Field>,
+    );
+    await expectNoSeriousAxeViolations(document.body);
   });
 });

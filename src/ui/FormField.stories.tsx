@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CheckboxField, CheckboxGroup, FormActions, FormField, SelectField } from './FormField';
+import {
+  CheckboxField,
+  CheckboxGroup,
+  FormActions,
+  FormField,
+  RadioGroup,
+  SelectField,
+} from './FormField';
 
 const meta = {
   title: 'UI/Form fields',
@@ -18,11 +25,30 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Text: Story = {};
+export const WithHint: Story = {
+  args: { hint: 'Called once per saved destination.' },
+};
+export const Invalid: Story = {
+  args: { error: 'Enter a valid URL.', hint: 'Include the scheme, for example https://.' },
+};
+export const Disabled: Story = {
+  args: { disabled: true, value: 'https://example.com/webhook' },
+};
 export const PasswordWithSavedSecret: Story = {
   args: { id: 'token', label: 'Token', type: 'password', secretSet: true },
 };
 export const Textarea: Story = {
   args: { id: 'notes', label: 'Notes', type: 'textarea', hint: 'Shown only to admins.' },
+};
+export const TextareaInvalid: Story = {
+  name: 'Textarea (invalid)',
+  args: {
+    id: 'notes',
+    label: 'Notes',
+    type: 'textarea',
+    value: 'Too long',
+    error: 'Keep it under 500 characters.',
+  },
 };
 export const Select: Story = {
   render: () => (
@@ -53,6 +79,20 @@ export const CheckboxGroupStory: Story = {
         { value: 'b', label: 'Audit' },
       ]}
       selected={['a']}
+      onChange={() => {}}
+    />
+  ),
+};
+export const RadioGroupStory: Story = {
+  name: 'Radio group',
+  render: () => (
+    <RadioGroup
+      legend="Delivery"
+      options={[
+        { value: 'email', label: 'Email' },
+        { value: 'sms', label: 'SMS' },
+      ]}
+      value="email"
       onChange={() => {}}
     />
   ),

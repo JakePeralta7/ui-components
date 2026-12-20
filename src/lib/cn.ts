@@ -7,7 +7,7 @@ import { extendTailwindMerge } from 'tailwind-merge';
  * (see src/styles/theme.css) so they resolve by argument order instead of
  * stylesheet cascade:
  * - custom font sizes (`text-page-title`, `text-section-title`, `text-body`,
- *   `text-small`, `text-caption`) join the `font-size` group — without this
+ *   `text-small`, `text-caption`, `text-label`) join the `font-size` group — without this
  *   they classify as text colors and silently drop a size/color pair;
  * - named spacing values (`page-x`, `card-sm`, `card`, `card-lg`, `section`,
  *   `control`) join the spacing theme, so `px-page-x`, `p-card`, … conflict
@@ -36,7 +36,7 @@ const twMerge = extendTailwindMerge({
       ease: ['standard', 'emphasized'],
     },
     classGroups: {
-      'font-size': [{ text: ['page-title', 'section-title', 'body', 'small', 'caption'] }],
+      'font-size': [{ text: ['page-title', 'section-title', 'body', 'small', 'caption', 'label'] }],
       duration: [{ duration: ['fast', 'base', 'slow'] }],
       z: [{ z: ['base', 'sticky', 'dropdown', 'overlay', 'modal', 'toast', 'tooltip'] }],
     },
