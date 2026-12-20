@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
+  cookieValue,
+  createUnauthorizedSignal,
+  csrfRetry,
   fetchJson,
+  isCsrfRejection,
   NON_FIELD_ERROR_FIELD,
   parseApiErrorBody,
   type RetryContext,
@@ -475,5 +479,230 @@ describe('parseApiErrorBody', () => {
     expect(error.message).toBe('Server Error');
     expect(error.errors).toEqual([]);
     expect(error.fields).toEqual({});
+  });
+});
+
+function setCookie(value: string): void {
+  // biome-ignore lint/suspicious/noDocumentCookie: cookieValue reads document.cookie; jsdom has no Cookie Store API.
+  document.cookie = value;
+}
+
+describe('cookieValue', () => {
+  it('returns undefined for an absent cookie, an empty name, or a prefix match', () => {
+    setCookie('tokenx=not-the-token');
+    expect(cookieValue('tokenx_missing')).toBeUndefined();
+    expect(cookieValue('token')).toBeUndefined();
+    expect(cookieValue('')).toBeUndefined();
+  });
+
+  it('decodes percent-encoded values and keeps = inside the value', () => {
+    setCookie('cv_encoded=hello%20world');
+    setCookie('cv_equals=a=b=c');
+    expect(cookieValue('cv_encoded')).toBe('hello world');
+    expect(cookieValue('cv_equals')).toBe('a=b=c');
+  });
+
+  it('falls back to the raw value for malformed escapes', () => {
+    setCookie('cv_bad=%E0%A4%A');
+    expect(cookieValue('cv_bad')).toBe('%E0%A4%A');
+  });
+
+  it('returns an empty string for a present but empty cookie', () => {
+    setCookie('cv_empty=');
+    expect(cookieValue('cv_empty')).toBe('');
+  });
+
+  it('returns the first cookie when the name repeats on several paths', () => {
+    window.history.pushState({}, '', '/');
+    setCookie('cv_dup=root; path=/');
+    window.history.pushState({}, '', '/nested');
+    setCookie('cv_dup=nested; path=/nested');
+    try {
+      const first = document.cookie
+        .split(';')
+        .map((part) => part.trim())
+        .find((part) => part.startsWith('cv_dup='));
+      expect(cookieValue('cv_dup')).toBe(first?.slice('cv_dup='.length));
+    } finally {
+      window.history.pushState({}, '', '/');
+      setCookie('cv_dup=; Max-Age=0; path=/');
+      setCookie('cv_dup=; Max-Age=0; path=/nested');
+    }
+  });
+});
+
+describe('isCsrfRejection', () => {
+  it('matches the default 403 status and a csrf marker in code, detail or message', () => {
+    expect(isCsrfRejection(new ApiError({ status: 403, code: 'csrf_invalid' }))).toBe(true);
+    expect(isCsrfRejection(new ApiError({ status: 403, detail: 'CSRF token expired' }))).toBe(true);
+    expect(isCsrfRejection(new ApiError({ status: 403, message: 'csrf failed' }))).toBe(true);
+  });
+
+  it('does not match another status or a missing marker', () => {
+    expect(isCsrfRejection(new ApiError({ status: 401, code: 'csrf_invalid' }))).toBe(false);
+    expect(isCsrfRejection(new ApiError({ status: 403, detail: 'Forbidden' }))).toBe(false);
+  });
+
+  it('honors a configured status and marker', () => {
+    expect(
+      isCsrfRejection(new ApiError({ status: 419, detail: 'token mismatch' }), {
+        status: 419,
+        marker: 'token',
+      }),
+    ).toBe(true);
+    expect(
+      isCsrfRejection(new ApiError({ status: 419, detail: 'token mismatch' }), { status: 419 }),
+    ).toBe(false);
+  });
+});
+
+function retryContext(error: ApiError, init: RequestInit = { method: 'POST' }): RetryContext {
+  return { error, attempt: 0, input: '/api/items', init };
+}
+
+describe('csrfRetry', () => {
+  it('retries a CSRF rejection with the current token and keeps other init fields', async () => {
+    const retry = csrfRetry({ getToken: () => 'fresh' });
+    const decision = await retry(
+      retryContext(new ApiError({ status: 403, code: 'csrf_invalid' }), {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': 'stale', Accept: 'application/json' },
+        body: '{"x":1}',
+      }),
+    );
+
+    expect(decision).toEqual({
+      method: 'POST',
+      body: '{"x":1}',
+      headers: { Accept: 'application/json', 'X-CSRF-Token': 'fresh' },
+    });
+  });
+
+  it('declines a non-CSRF 403, a safe method, or a missing/empty token', async () => {
+    const csrfError = new ApiError({ status: 403, code: 'csrf_invalid' });
+    expect(
+      await csrfRetry({ getToken: () => 'fresh' })(
+        retryContext(new ApiError({ status: 403, detail: 'Forbidden' })),
+      ),
+    ).toBeUndefined();
+    expect(
+      await csrfRetry({ getToken: () => 'fresh' })(retryContext(csrfError, { method: 'GET' })),
+    ).toBeUndefined();
+    expect(await csrfRetry({ getToken: () => null })(retryContext(csrfError))).toBeUndefined();
+    expect(await csrfRetry({ getToken: () => '' })(retryContext(csrfError))).toBeUndefined();
+  });
+
+  it('supports an async token getter and declines when it throws', async () => {
+    const csrfError = new ApiError({ status: 403, code: 'csrf_invalid' });
+    const asyncRetry = csrfRetry({ getToken: async () => 'async-token' });
+    expect(await asyncRetry(retryContext(csrfError))).toEqual({
+      method: 'POST',
+      headers: { 'X-CSRF-Token': 'async-token' },
+    });
+
+    const throwingRetry = csrfRetry({
+      getToken: () => {
+        throw new Error('store unavailable');
+      },
+    });
+    expect(await throwingRetry(retryContext(csrfError))).toBeUndefined();
+  });
+
+  it('honors a configured header, status, marker and predicate override', async () => {
+    const error = new ApiError({ status: 419, detail: 'token mismatch' });
+    const configured = csrfRetry({
+      getToken: () => 't',
+      status: 419,
+      marker: 'token',
+      headerName: 'X-XSRF',
+    });
+    expect(await configured(retryContext(error))).toEqual({
+      method: 'POST',
+      headers: { 'X-XSRF': 't' },
+    });
+
+    const overridden = csrfRetry({
+      getToken: () => 't',
+      predicate: (candidate) => candidate.status === 418,
+    });
+    expect(await overridden(retryContext(error))).toBeUndefined();
+    expect(await overridden(retryContext(new ApiError({ status: 418, detail: 'teapot' })))).toEqual(
+      { method: 'POST', headers: { 'X-CSRF-Token': 't' } },
+    );
+  });
+
+  it('merges Headers and tuple-array header forms case-insensitively', async () => {
+    const csrfError = new ApiError({ status: 403, code: 'csrf_invalid' });
+    const fromHeaders = await csrfRetry({ getToken: () => 'fresh' })(
+      retryContext(csrfError, {
+        method: 'PATCH',
+        headers: new Headers({ 'x-csrf-token': 'stale', Accept: 'application/json' }),
+      }),
+    );
+    expect(fromHeaders?.headers).toBeInstanceOf(Headers);
+    expect(new Headers(fromHeaders?.headers).get('X-CSRF-Token')).toBe('fresh');
+    expect(new Headers(fromHeaders?.headers).get('Accept')).toBe('application/json');
+
+    const fromTuples = await csrfRetry({ getToken: () => 'fresh' })(
+      retryContext(csrfError, {
+        method: 'DELETE',
+        headers: [
+          ['x-csrf-token', 'stale'],
+          ['Accept', 'application/json'],
+        ],
+      }),
+    );
+    expect(fromTuples?.headers).toEqual([
+      ['Accept', 'application/json'],
+      ['X-CSRF-Token', 'fresh'],
+    ]);
+  });
+});
+
+describe('createUnauthorizedSignal', () => {
+  it('does not consume a flight when no handler is installed', () => {
+    const signal = createUnauthorizedSignal();
+    expect(signal.notify()).toBe(false);
+    expect(signal.notified).toBe(false);
+    const handler = vi.fn();
+    signal.setHandler(handler);
+    expect(signal.notify()).toBe(true);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('delivers once per flight and again after reset', () => {
+    const signal = createUnauthorizedSignal();
+    const handler = vi.fn();
+    signal.setHandler(handler);
+    expect(signal.notify()).toBe(true);
+    expect(signal.notify()).toBe(false);
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(signal.notified).toBe(true);
+    signal.reset();
+    expect(signal.notified).toBe(false);
+    expect(signal.notify()).toBe(true);
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it('replaces the handler, swallows handler errors, and disposes', () => {
+    const signal = createUnauthorizedSignal();
+    const first = vi.fn();
+    const second = vi.fn();
+    signal.setHandler(first);
+    signal.setHandler(second);
+    expect(signal.notify()).toBe(true);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+
+    const throwing = createUnauthorizedSignal();
+    throwing.setHandler(() => {
+      throw new Error('navigation failed');
+    });
+    expect(throwing.notify()).toBe(true);
+    expect(throwing.notified).toBe(true);
+
+    signal.dispose();
+    expect(signal.notified).toBe(false);
+    expect(signal.notify()).toBe(false);
   });
 });

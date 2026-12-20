@@ -12,6 +12,10 @@ submodule pinning remains in effect until each host migrates to the registry.
 
 ## [Unreleased]
 
+### Added
+
+- HTTP client contract kit (EAB-48): `lib/http` gains `cookieValue(name)` (exact cookie lookup, safe decoding), `csrfRetry(options)` (a one-shot `fetchJson` retry hook with configurable header/status/CSRF marker, sync or async token getter, structural rejection predicate and mutating-methods-only header), `isCsrfRejection`, and `createUnauthorizedSignal()` (single-flight `notify`/`setHandler`/`reset`/`dispose` for a host's 401 reaction). `test/http-conformance` adds the parameterized `describeHttpClientContract({ request, setCsrfToken, fetchMock })` suite covering timeout, caller abort, 204, canonical/legacy envelopes, network failure, 401 signalling, CSRF headers, one retry, a second failure and a non-CSRF 403, with optional timeout/CSRF/401 capabilities. Host adoption and exact pin bumps follow separately.
+
 ## [1.2.0] - 2026-12-20
 
 ### Added

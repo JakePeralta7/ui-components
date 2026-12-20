@@ -80,6 +80,8 @@ Subpath-only helpers keep host web code in sync without pulling optional peers i
 - `@ui/lib/query-client` - `createQueryClient` (the fleet TanStack Query defaults) and `shouldRetryQuery` (the single retry predicate). Apps override only `gcTime` or a genuinely special query at its call site.
 - `@ui/lib/preloadError` - `installVitePreloadErrorHandler({ storageKey })`, the stale-chunk reload recovery with an anti-loop guard. Each app passes its own sessionStorage key.
 - `@ui/test/axe` - `expectNoSeriousAxeViolations`, the shared axe helper for Vitest tests (requires `vitest` and `axe-core`).
+- `@ui/lib/http` - the shared HTTP/error layer: `fetchJson`, `ApiError`, `parseApiErrorBody`, `cookieValue`, `csrfRetry` and `createUnauthorizedSignal`. Credentials, header and retry policy stay in the host; `csrfRetry` only refreshes the header once on a CSRF rejection.
+- `@ui/test/http-conformance` - `describeHttpClientContract({ request, setCsrfToken, fetchMock })`, the executable HTTP client contract suite (P1-P8) for host tests (requires `vitest`).
 
 ## Tokens and tooling
 
