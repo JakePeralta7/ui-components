@@ -619,3 +619,127 @@ describe('DataTable', () => {
     expect(filter).not.toHaveClass(OUTLINE_SUPPRESSION);
   });
 });
+
+// The row-activation contract is load-bearing for every consumer: a whole-row
+// click activates, except when it starts on an interactive descendant, and
+// Enter/Space activate only when the row itself owns the event target.
+describe('DataTable row activation contract', () => {
+  function renderActivatable(props: Partial<DataTableProps<Row>> = {}) {
+    const onRowClick = vi.fn();
+    const view = render(
+      <DataTable
+        columns={columns}
+        data={rows}
+        keyExtractor={(row) => row.id}
+        onRowClick={onRowClick}
+        {...props}
+      />,
+    );
+    return { ...view, onRowClick };
+  }
+
+  it('activates the row for a mouse click anywhere in the row body', () => {
+    const { onRowClick } = renderActivatable();
+
+    fireEvent.click(screen.getByText('Beta'));
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+    expect(onRowClick).toHaveBeenCalledWith(rows[1]);
+  });
+
+  it('activates with Enter and Space when the row itself is focused', () => {
+    const { onRowClick } = renderActivatable();
+    const row = screen.getByText('Beta').closest('tr');
+    if (!row) throw new Error('row not found');
+    expect(row).toHaveAttribute('tabindex', '0');
+
+    // fireEvent returns false when the handler called preventDefault().
+    const enter = fireEvent.keyDown(row, { key: 'Enter' });
+    expect(enter).toBe(false);
+    expect(onRowClick).toHaveBeenLastCalledWith(rows[1]);
+
+    const space = fireEvent.keyDown(row, { key: ' ' });
+    expect(space).toBe(false);
+    expect(onRowClick).toHaveBeenCalledTimes(2);
+    expect(onRowClick).toHaveBeenLastCalledWith(rows[1]);
+  });
+
+  it('ignores Enter and Space that bubble from an inner control', () => {
+    const { onRowClick } = renderActivatable({
+      columns: [
+        {
+          id: 'name',
+          header: 'Name',
+          cell: (row) => (
+            <>
+              <span>{row.name}</span>
+              <button type="button">inner</button>
+            </>
+          ),
+        },
+      ],
+    });
+
+    const inner = screen.getAllByRole('button', { name: 'inner' })[0];
+    if (!inner) throw new Error('inner button not found');
+    fireEvent.keyDown(inner, { key: 'Enter' });
+    fireEvent.keyDown(inner, { key: ' ' });
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it('ignores clicks that originate on interactive descendants', () => {
+    const { onRowClick } = renderActivatable({
+      columns: [
+        {
+          id: 'name',
+          header: 'Name',
+          cell: (row) => (
+            <div>
+              <span>{row.name}</span>
+              <button type="button">row-button</button>
+              <a href="#row-link">row-link</a>
+              <input aria-label="row-input" />
+              <select aria-label="row-select">
+                <option>one</option>
+              </select>
+              <textarea aria-label="row-textarea" />
+              <label>row-label</label>
+              <div role="button" tabIndex={0}>
+                row-role-button
+              </div>
+              <span data-no-row-click>row-guarded</span>
+              <span>row-plain</span>
+            </div>
+          ),
+        },
+      ],
+    });
+
+    const targets = [
+      screen.getAllByRole('button', { name: 'row-button' })[0],
+      screen.getAllByRole('link', { name: 'row-link' })[0],
+      screen.getAllByLabelText('row-input')[0],
+      screen.getAllByLabelText('row-select')[0],
+      screen.getAllByLabelText('row-textarea')[0],
+      screen.getAllByText('row-label')[0],
+      screen.getAllByText('row-role-button')[0],
+      screen.getAllByText('row-guarded')[0],
+    ];
+    for (const target of targets) {
+      if (!target) throw new Error('interactive target not found');
+      fireEvent.click(target);
+    }
+    expect(onRowClick).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByText('row-plain')[0] as HTMLElement);
+    expect(onRowClick).toHaveBeenCalledWith(rows[0]);
+  });
+
+  it('only makes rows focusable when onRowClick is provided', () => {
+    const { unmount } = renderTable();
+    expect(screen.getByText('Alpha').closest('tr')).not.toHaveAttribute('tabindex');
+    unmount();
+
+    renderActivatable();
+    expect(screen.getByText('Alpha').closest('tr')).toHaveAttribute('tabindex', '0');
+  });
+});
