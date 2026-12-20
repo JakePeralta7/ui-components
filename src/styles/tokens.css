@@ -8,10 +8,10 @@
   color-scheme: light;
 
   /* Surfaces and foregrounds */
-  --bg-app: 210 20% 98%;
+  --bg-app: 220 16% 97.5%;
   --bg-surface: 0 0% 100%;
-  --bg-muted: 210 17% 95%;
-  --bg-inset: 210 20% 92%;
+  --bg-muted: 220 14% 95%;
+  --bg-inset: 220 13% 92.5%;
 
   --fg-default: 222 25% 12%;
   --fg-muted: 215 16% 40%;
@@ -23,7 +23,7 @@
   /* Compatibility alias for legacy raw CSS foreground variables. */
   --fg: var(--fg-default);
 
-  --border-default: 215 16% 88%;
+  --border-default: 220 13% 88%;
   --border-strong: 215 14% 53%;
   /* Control boundary for inputs, selects, textareas and checkboxes (3:1 on
      the app and surface backgrounds). Cards, dividers and other decorative
@@ -190,17 +190,17 @@
 .dark {
   color-scheme: dark;
 
-  --bg-app: 222 25% 7%;
-  --bg-surface: 222 22% 10%;
-  --bg-muted: 222 18% 14%;
-  --bg-inset: 222 18% 18%;
+  --bg-app: 228 14% 6.5%;
+  --bg-surface: 228 12% 9%;
+  --bg-muted: 228 11% 12.5%;
+  --bg-inset: 228 10% 16%;
 
   --fg-default: 210 20% 96%;
   --fg-muted: 215 14% 70%;
   --fg-subtle: 215 12% 55%;
   --fg-faint: 215 13% 62%;
 
-  --border-default: 222 16% 22%;
+  --border-default: 228 10% 20%;
   --border-strong: 222 14% 48%;
   --border-focus: 220 90% 65%;
   --border-control: 228 9% 46%;

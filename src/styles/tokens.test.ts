@@ -76,6 +76,24 @@ function hslToRgb([h, s, l]: Rgb): Rgb {
   return [f(0) * 255, f(8) * 255, f(4) * 255];
 }
 
+// OKLCH chroma of an sRGB color: the perceptual "tint" measure used to keep
+// dark neutrals near-achromatic instead of blue.
+function oklchChroma(rgb: Rgb): number {
+  const [r = 0, g = 0, b = 0] = rgb.map((value) => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const x = 0.4123907992659595 * r + 0.357584339383878 * g + 0.1804807884018343 * b;
+  const y = 0.2126390058715104 * r + 0.715168678767756 * g + 0.0721923153607337 * b;
+  const z = 0.0193308187155918 * r + 0.1191947797946259 * g + 0.9505321522496607 * b;
+  const l = Math.cbrt(0.8189330101 * x + 0.3618667424 * y - 0.1288597137 * z);
+  const m = Math.cbrt(0.0329845436 * x + 0.9293118715 * y + 0.0361456387 * z);
+  const s = Math.cbrt(0.0482003018 * x + 0.2643662691 * y + 0.633851707 * z);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return Math.hypot(a, bb);
+}
+
 function luminance(rgb: Rgb): number {
   const [r = 0, g = 0, b = 0] = rgb.map((value) => {
     const channel = value / 255;
@@ -511,6 +529,41 @@ describe('shared token mapping', () => {
     expect(hslChannels(lightTokens, '--border-control')).toEqual([220, 12, 58]);
     expect(hslChannels(darkTokens, '--border-control')).toEqual([228, 9, 46]);
     expect(themeCss).toContain('--color-border-control: hsl(var(--border-control))');
+  });
+
+  it('keeps neutral surfaces low-chroma and readable in both modes', () => {
+    // Cool-neutral HSL triples: the dark set drops from ~0.017-0.022 OKLCH
+    // chroma to the 0.008-0.012 band so it stops reading blue next to warm
+    // host accents, while staying above pure gray.
+    expect(hslChannels(lightTokens, '--bg-app')).toEqual([220, 16, 97.5]);
+    expect(hslChannels(lightTokens, '--bg-surface')).toEqual([0, 0, 100]);
+    expect(hslChannels(lightTokens, '--bg-muted')).toEqual([220, 14, 95]);
+    expect(hslChannels(lightTokens, '--bg-inset')).toEqual([220, 13, 92.5]);
+    expect(hslChannels(lightTokens, '--border-default')).toEqual([220, 13, 88]);
+
+    expect(hslChannels(darkTokens, '--bg-app')).toEqual([228, 14, 6.5]);
+    expect(hslChannels(darkTokens, '--bg-surface')).toEqual([228, 12, 9]);
+    expect(hslChannels(darkTokens, '--bg-muted')).toEqual([228, 11, 12.5]);
+    expect(hslChannels(darkTokens, '--bg-inset')).toEqual([228, 10, 16]);
+    expect(hslChannels(darkTokens, '--border-default')).toEqual([228, 10, 20]);
+
+    for (const name of ['--bg-app', '--bg-surface', '--bg-muted', '--bg-inset']) {
+      const chroma = oklchChroma(hslToRgb(hslChannels(darkTokens, name)));
+      // The design contract is stated to 3 decimals (0.008-0.012); assert both
+      // the exact value with a small conversion tolerance and the rounded band.
+      expect(chroma, name).toBeGreaterThanOrEqual(0.0075);
+      expect(chroma, name).toBeLessThanOrEqual(0.0125);
+      expect(Math.round(chroma * 1000) / 1000, name).toBeGreaterThanOrEqual(0.008);
+      expect(Math.round(chroma * 1000) / 1000, name).toBeLessThanOrEqual(0.012);
+    }
+
+    // Closest gated pair: fg-faint on the darkest light surface stays AA.
+    expect(
+      contrast(
+        hslToRgb(hslChannels(lightTokens, '--fg-faint')),
+        hslToRgb(hslChannels(lightTokens, '--bg-inset')),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   it('adds the full shadow ladder with dark inset-highlight overrides', () => {
