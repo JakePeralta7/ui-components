@@ -10,6 +10,17 @@ the library is also published publicly on the npm registry as
 `@jakeperalta7/ui-components` (no authentication needed to install);
 submodule pinning remains in effect until each host migrates to the registry.
 
+## [2.1.0] - 2026-12-20
+
+### Added
+
+- UX refresh (EAB-56-EAB-66): semantic radius, control, row, label, shadow, motion and `border-control` tokens with contrast verified across the library and all five host accents; canonical `focus-ring`/`focus-ring-inset` focus and control-border treatments; neutral light/dark surface ladder and refreshed Card elevation; refreshed Button system with additive `size="lg"` and native/`asChild` loading parity; polished overlay surfaces, reduced-motion-safe motion, and command palette keyboard navigation/surfaces; refreshed form controls with additive `RadioField`/`RadioGroup`; DataTable header/density/state/loading polish; quieter feedback/state surfaces with additive Skeleton `variant` and LoadingSpinner `size`; chrome updates with additive `Badge`/`StatusBadge` `dot` and `NavItem` `group`.
+- Fixed the generated Storybook host-theme matrix freshness gate and made its generator emit Biome-compatible output.
+
+### Changed
+
+- The sonner `Toaster` adapter now defaults to a quiet surface (`richColors` defaults to `false`; pass `richColors` to opt into colored toasts). Desktop icon buttons use the 36px control size with a coarse-pointer touch target.
+
 ## [2.0.0] - 2026-12-20
 
 ### Changed
