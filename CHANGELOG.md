@@ -12,9 +12,11 @@ submodule pinning remains in effect until each host migrates to the registry.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-20
+
 ### Added
 
-- Shared host web-check tooling (EAB-46, no version bump in this slice):
+- Shared host web-check tooling (EAB-46):
   `scripts/check-bundle.mjs` replaces the five host copies with `--base`,
   `--budget` (or `MAIN_CHUNK_BUDGET_KB`) and `--list-chunks` options while
   each host keeps its own budget and base path; `tooling/playwright.mjs`
@@ -24,7 +26,8 @@ submodule pinning remains in effect until each host migrates to the registry.
   `tooling/check-query-keys.mjs` is the shared query-key ownership guard for
   the named `*QueryKey` and `QUERY_KEYS` object styles; and
   `lib/openapi` exports the generic `ApiPath<Paths>` type both Dossier and
-  mcp-gateway had copied.
+  mcp-gateway had copied. `scripts/check-bundle.mjs` is listed in
+  `package.json` `files`, so hosts get it from the published tarball.
 
 ## [1.1.0] - 2026-12-19
 
