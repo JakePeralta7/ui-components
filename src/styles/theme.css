@@ -224,6 +224,41 @@
   }
 }
 
+/* Shimmer for loading placeholders (Skeleton and table loading rows): a
+   translating highlight over the muted surface. Motion is disabled under
+   prefers-reduced-motion (see the media query at the end of this file). */
+@utility shimmer {
+  background-image: linear-gradient(
+    90deg,
+    hsl(var(--bg-muted)) 0%,
+    hsl(var(--bg-inset)) 50%,
+    hsl(var(--bg-muted)) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* Toast tone rail: a 3px semantic edge instead of tinting the whole toast.
+   These stay unlayered on purpose: sonner injects its own unlayered stylesheet,
+   and unlayered rules beat every @layer utility regardless of specificity.
+   The attribute selectors here (0,3,0) outrank sonner's
+   [data-sonner-toast][data-styled] border shorthand (0,2,0). */
+[data-sonner-toast][data-styled="true"].toast-rail-success {
+  border-inline-start: 3px solid hsl(var(--success-500));
+}
+
+[data-sonner-toast][data-styled="true"].toast-rail-info {
+  border-inline-start: 3px solid hsl(var(--accent-500));
+}
+
+[data-sonner-toast][data-styled="true"].toast-rail-warning {
+  border-inline-start: 3px solid hsl(var(--warning-500));
+}
+
+[data-sonner-toast][data-styled="true"].toast-rail-danger {
+  border-inline-start: 3px solid hsl(var(--danger-500));
+}
+
 @utility scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: hsl(var(--scrollbar-thumb)) hsl(var(--scrollbar-track));
@@ -309,6 +344,15 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
   }
 }
 
@@ -401,6 +445,7 @@ body {
      escalating the cascade. */
   .animate-spin,
   .animate-pulse,
+  .shimmer,
   .animate-in,
   .animate-out,
   .animate-fade-in,

@@ -10,6 +10,9 @@ describe('LoadingSpinner', () => {
     expect(status).toHaveTextContent('Loading rows');
     expect(status).toHaveClass('min-h-50');
     expect(status).not.toHaveClass('min-h-screen');
+    const icon = status.querySelector('svg');
+    expect(icon).toHaveAttribute('data-size', 'sm');
+    expect(icon).toHaveClass('animate-spin', 'motion-reduce:animate-none');
   });
 
   it('renders the full-page variant and accepts the label alias', () => {
@@ -17,6 +20,7 @@ describe('LoadingSpinner', () => {
     const status = screen.getByRole('status');
     expect(status).toHaveClass('min-h-screen');
     expect(status).toHaveTextContent('Signing in');
+    expect(status.querySelector('svg')).toHaveAttribute('data-size', 'lg');
   });
 
   it('omits the message when none is provided', () => {
@@ -35,6 +39,7 @@ describe('LoadingSpinner', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
     const spinner = document.querySelector('svg.text-accent-500');
     expect(spinner).not.toBeNull();
-    expect(spinner).toHaveClass('animate-spin');
+    expect(spinner).toHaveAttribute('data-size', 'md');
+    expect(spinner).toHaveClass('animate-spin', 'motion-reduce:animate-none');
   });
 });

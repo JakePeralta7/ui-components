@@ -48,7 +48,7 @@ describe('sonner Toaster adapter', () => {
     expect(screen.getByRole('button', { name: 'Close toast' })).toBeInTheDocument();
   });
 
-  it('defaults to light, bottom-right, rich colors and no toast close button', async () => {
+  it('defaults to light, bottom-right, a quiet surface and no toast close button', async () => {
     render(<Toaster closeButton={false} />);
     await showToast();
 
@@ -58,9 +58,69 @@ describe('sonner Toaster adapter', () => {
     expect(list).toHaveAttribute('data-x-position', 'right');
     expect(document.querySelector('[data-sonner-toast]')).toHaveAttribute(
       'data-rich-colors',
-      'true',
+      'false',
     );
     expect(screen.queryByRole('button', { name: 'Close toast' })).not.toBeInTheDocument();
+  });
+
+  it('keeps rich colors available as an explicit opt-in', async () => {
+    render(<Toaster richColors />);
+    await showToast();
+
+    expect(document.querySelector('[data-sonner-toast]')).toHaveAttribute(
+      'data-rich-colors',
+      'true',
+    );
+  });
+
+  it('styles the toast surface, title, description and close control', async () => {
+    render(<Toaster />);
+    await act(async () => {
+      toast('Saved', { description: 'All changes stored' });
+    });
+    await screen.findByText('Saved');
+
+    const toastElement = document.querySelector('[data-sonner-toast]') as HTMLElement;
+    expect(toastElement).toHaveClass(
+      'rounded-card',
+      'border',
+      'border-border/70',
+      'bg-bg-surface',
+      'text-fg',
+      'shadow-overlay',
+    );
+    expect(toastElement.style.getPropertyValue('--normal-bg')).toBe('hsl(var(--bg-surface))');
+    expect(toastElement.style.getPropertyValue('--normal-border')).toBe(
+      'hsl(var(--border-default) / 0.7)',
+    );
+    expect(toastElement.style.getPropertyValue('--border-radius')).toBe('var(--token-radius-card)');
+    expect(toastElement.style.boxShadow).toBe('var(--token-shadow-overlay)');
+
+    expect(screen.getByText('Saved')).toHaveClass('text-small', 'font-medium');
+    expect(screen.getByText('All changes stored')).toHaveClass('text-caption', 'text-fg-muted');
+    expect(screen.getByRole('button', { name: 'Close toast' })).toHaveClass(
+      'group',
+      'text-fg-subtle',
+    );
+  });
+
+  it('carries tone with an icon and a rail instead of tinting the whole toast', async () => {
+    render(<Toaster />);
+    await act(async () => {
+      toast.success('Saved');
+      toast.error('Failed');
+    });
+    await screen.findByText('Saved');
+    await screen.findByText('Failed');
+
+    const success = screen.getByText('Saved').closest('[data-sonner-toast]');
+    expect(success).toHaveClass('toast-rail-success');
+    expect(success?.querySelector('[data-icon] svg')).toHaveClass('text-success-600');
+
+    const failure = screen.getByText('Failed').closest('[data-sonner-toast]');
+    expect(failure).toHaveClass('toast-rail-danger');
+    expect(failure?.querySelector('[data-icon] svg')).toHaveClass('text-danger-600');
+    expect(failure).toHaveAttribute('data-rich-colors', 'false');
   });
 
   it('follows the stored theme preference through useIsDark', async () => {

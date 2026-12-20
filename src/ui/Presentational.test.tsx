@@ -113,7 +113,8 @@ describe('presentational primitives', () => {
   it('renders Skeleton placeholder counts, height and className', () => {
     const { container, rerender } = render(<Skeleton />);
     const root = container.firstElementChild as HTMLElement;
-    expect(root).toHaveClass('animate-pulse', 'space-y-4');
+    expect(root).toHaveClass('space-y-4');
+    expect(root.firstElementChild).toHaveClass('shimmer');
     // One header bar plus two default lines.
     expect(root.children).toHaveLength(3);
 

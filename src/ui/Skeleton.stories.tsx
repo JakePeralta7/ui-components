@@ -27,3 +27,13 @@ export const TallHeader: Story = {
 export const Constrained: Story = {
   args: { className: 'w-80' },
 };
+
+/** Additive shape hint: stacked text lines at matching text radius. */
+export const TextLines: Story = {
+  args: { variant: 'text', lines: 4 },
+};
+
+/** Additive shape hint: circular avatar/icon placeholder. */
+export const Circle: Story = {
+  args: { variant: 'circle' },
+};

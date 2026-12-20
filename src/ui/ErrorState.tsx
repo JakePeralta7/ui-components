@@ -93,13 +93,16 @@ export function ErrorState({
   return (
     <Alert variant="error" role="alert" className={className}>
       <div className="flex flex-col items-start gap-2">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <TriangleExclamationPoint className="h-4 w-4" aria-hidden="true" />
+        <div className="flex items-center gap-2 text-small font-medium">
+          <TriangleExclamationPoint
+            className="h-4 w-4 shrink-0 text-danger-600"
+            aria-hidden="true"
+          />
           {title ?? message}
         </div>
-        {title ? <p className="text-sm text-fg-muted">{message}</p> : null}
+        {title ? <p className="text-small text-fg-muted">{message}</p> : null}
         {detail ? (
-          <details className="max-w-full text-xs text-fg-faint">
+          <details className="max-w-full text-label text-fg-faint">
             <summary className="cursor-pointer">Technical details</summary>
             <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words">
               {detail}
@@ -107,7 +110,7 @@ export function ErrorState({
           </details>
         ) : null}
         {onRetry ? (
-          <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
+          <Button type="button" size="sm" variant="secondary" className="mt-1" onClick={onRetry}>
             <RefreshCw className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Try again
           </Button>
