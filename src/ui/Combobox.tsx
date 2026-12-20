@@ -318,7 +318,7 @@ export function Combobox(props: ComboboxProps) {
   const activeOptionId = safeIndex >= 0 ? optionId(safeIndex) : undefined;
 
   const triggerClassName = cn(
-    'focus-ring flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-border bg-bg-surface px-3 py-1.5 text-start text-fg',
+    'focus-ring flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-control bg-bg-surface px-3 py-1.5 text-start text-fg',
     disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-bg-muted',
   );
   const triggerContent = (

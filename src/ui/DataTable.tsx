@@ -430,7 +430,7 @@ export function DataTable<T>({
   };
 
   const checkboxClassName =
-    'h-4 w-4 cursor-pointer rounded border-border bg-bg-surface text-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/40'; /* ui-token-allow: outline-none */
+    'h-4 w-4 cursor-pointer rounded border-control bg-bg-surface text-accent-500 focus-ring';
 
   return (
     <div>
@@ -446,7 +446,7 @@ export function DataTable<T>({
               }}
               placeholder={globalSearchPlaceholder ?? 'Search…'}
               aria-label={globalSearchLabel ?? 'Search table'}
-              className="w-full px-2.5 py-1.5 text-base sm:text-xs border border-border/60 rounded-md bg-bg-inset text-fg focus:outline-none focus:ring-1 focus:ring-accent-500/40 focus:border-accent-500/60 placeholder-fg-faint transition-colors" /* ui-token-allow: outline-none */
+              className="w-full px-2.5 py-1.5 text-base sm:text-xs border border-control rounded-md bg-bg-inset text-fg focus-ring focus:border-accent-500/60 placeholder-fg-faint transition-colors"
             />
             {globalSearchTerm ? (
               <button
@@ -512,7 +512,7 @@ export function DataTable<T>({
                           type="button"
                           onClick={() => handleSort(col)}
                           aria-label={`Sort by ${col.header}`}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded hover:text-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500/40" /* ui-token-allow: outline-none */
+                          className="inline-flex cursor-pointer items-center gap-1 rounded hover:text-accent-500 focus-ring-inset"
                         >
                           {col.header}
                           {activeSort ? (
@@ -529,10 +529,8 @@ export function DataTable<T>({
                       {col.filterable ? (
                         <button
                           type="button"
-                          onClick={() =>
-                            setFiltersVisible((v) => !v)
-                          } /* ui-token-allow: outline-none */
-                          className={`flex h-11 w-11 items-center justify-center rounded transition-colors focus:outline-none focus:ring-1 focus:ring-accent-500/40 ${
+                          onClick={() => setFiltersVisible((v) => !v)}
+                          className={`flex h-11 w-11 items-center justify-center rounded transition-colors focus-ring-inset ${
                             filters[col.id]?.trim()
                               ? 'text-accent-500 bg-accent-500/10'
                               : 'text-fg-subtle hover:text-fg-muted'
@@ -571,7 +569,7 @@ export function DataTable<T>({
                           onChange={(e) => setFilter(col.id, e.target.value)}
                           placeholder={`Filter ${col.header.toLowerCase()}...`}
                           aria-label={`Filter ${col.header}`}
-                          className="w-full px-2.5 py-1.5 text-base sm:text-xs border border-border/60 rounded-md bg-bg-inset text-fg focus:outline-none focus:ring-1 focus:ring-accent-500/40 focus:border-accent-500/60 placeholder-fg-faint transition-colors" /* ui-token-allow: outline-none */
+                          className="w-full px-2.5 py-1.5 text-base sm:text-xs border border-control rounded-md bg-bg-inset text-fg focus-ring-inset focus:border-accent-500/60 placeholder-fg-faint transition-colors"
                         />
                         {filters[col.id] ? (
                           <button
@@ -676,7 +674,7 @@ export function DataTable<T>({
                             aria-expanded={expanded}
                             aria-controls={expandedRowId}
                             onClick={() => toggleExpanded(item, rowKey)}
-                            className="flex h-8 w-8 items-center justify-center rounded text-fg-muted hover:text-fg focus:outline-none focus:ring-1 focus:ring-accent-500/40" /* ui-token-allow: outline-none */
+                            className="flex h-8 w-8 items-center justify-center rounded text-fg-muted hover:text-fg focus-ring-inset"
                           >
                             {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                           </button>

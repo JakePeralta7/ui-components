@@ -54,7 +54,7 @@ export function MenuItem({
     <DropdownMenuPrimitive.Item
       data-variant={resolved}
       className={cn(
-        'focus-ring relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-small outline-none transition-colors duration-fast', // ui-token-allow: outline-none
+        'focus-ring relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-small transition-colors duration-fast',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-bg-muted',
         resolved === 'danger'
           ? 'text-danger-700 data-[highlighted]:bg-danger-500/10 data-[highlighted]:text-danger-700'
