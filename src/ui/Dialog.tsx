@@ -1,11 +1,13 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
-import { Button } from './Button';
-import { Card } from './Card';
 import {
   OVERLAY_BACKDROP_CLASS,
   OVERLAY_BODY_CLASS,
+  OVERLAY_CARD_ANIMATION_CLASS,
+  OVERLAY_CLOSE_CLASS,
+  OVERLAY_CONTENT_ANIMATION_CLASS,
+  OVERLAY_DESCRIPTION_CLASS,
   OVERLAY_FOOTER_CLASS,
   OVERLAY_HEADER_CLASS,
   OVERLAY_MAX_HEIGHT_CLASS,
@@ -60,11 +62,10 @@ export function Dialog({
               opener.focus();
             }
           }}
-          className={`fixed left-1/2 top-1/2 z-modal flex ${OVERLAY_MAX_HEIGHT_CLASS} w-11/12 flex-col overflow-hidden ${maxWidth} -translate-x-1/2 -translate-y-1/2`}
+          className={`group fixed left-1/2 top-1/2 z-modal flex ${OVERLAY_MAX_HEIGHT_CLASS} w-11/12 flex-col overflow-hidden ${maxWidth} -translate-x-1/2 -translate-y-1/2 ${OVERLAY_CONTENT_ANIMATION_CLASS}`}
         >
-          <Card
-            padding="none"
-            className={`flex min-h-0 flex-1 flex-col overflow-hidden shadow-lg ${className}`}
+          <div
+            className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-overlay border border-border/70 bg-bg-surface shadow-overlay ${OVERLAY_CARD_ANIMATION_CLASS} ${className}`}
           >
             <div className={OVERLAY_HEADER_CLASS}>
               <div className="min-w-0">
@@ -72,20 +73,20 @@ export function Dialog({
                   {title}
                 </DialogPrimitive.Title>
                 {description ? (
-                  <DialogPrimitive.Description className="mt-0.5 text-sm text-fg-muted">
+                  <DialogPrimitive.Description className={OVERLAY_DESCRIPTION_CLASS}>
                     {description}
                   </DialogPrimitive.Description>
                 ) : null}
               </div>
               <DialogPrimitive.Close asChild>
-                <Button variant="ghost" size="icon" aria-label="Close">
-                  <X className="h-4 w-4" />
-                </Button>
+                <button type="button" aria-label="Close" className={OVERLAY_CLOSE_CLASS}>
+                  <X className="size-4" />
+                </button>
               </DialogPrimitive.Close>
             </div>
             <div className={OVERLAY_BODY_CLASS}>{children}</div>
             {footer ? <div className={OVERLAY_FOOTER_CLASS}>{footer}</div> : null}
-          </Card>
+          </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

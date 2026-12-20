@@ -7,14 +7,13 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
-import { Button } from './Button';
 import {
   OVERLAY_BACKDROP_CLASS,
   OVERLAY_BODY_CLASS,
+  OVERLAY_CLOSE_CLASS,
   OVERLAY_DESCRIPTION_CLASS,
   OVERLAY_FOOTER_CLASS,
   OVERLAY_HEADER_CLASS,
-  OVERLAY_SLIDE_BACKDROP_CLASS,
   OVERLAY_TITLE_CLASS,
   type OverlaySize,
   overlayPanelClass,
@@ -34,6 +33,10 @@ export interface OverlayProps {
   placement?: 'center' | 'right';
   size?: OverlaySize;
   hideClose?: boolean;
+  /**
+   * Legacy escape hatch for hosts that must escape the semantic stacking
+   * order. When omitted the backdrop uses z-overlay and the panel z-modal.
+   */
   zIndex?: number;
 }
 
@@ -49,13 +52,11 @@ export function Overlay({
   placement = 'center',
   size = 'md',
   hideClose = false,
-  zIndex = 50,
+  zIndex,
 }: OverlayProps) {
   const restoreFocusRef = useRef<HTMLElement | null>(null);
-  const backdropClassName =
-    placement === 'right'
-      ? `${OVERLAY_BACKDROP_CLASS} ${OVERLAY_SLIDE_BACKDROP_CLASS}`
-      : OVERLAY_BACKDROP_CLASS;
+  const backdropStyle = zIndex === undefined ? undefined : { zIndex };
+  const panelStyle = zIndex === undefined ? undefined : { zIndex: zIndex + 1 };
 
   return (
     <DialogPrimitive.Root
@@ -65,7 +66,7 @@ export function Overlay({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className={backdropClassName} style={{ zIndex }} />
+        <DialogPrimitive.Overlay className={OVERLAY_BACKDROP_CLASS} style={backdropStyle} />
         <DialogPrimitive.Content
           onOpenAutoFocus={() => {
             restoreFocusRef.current = document.activeElement as HTMLElement | null;
@@ -79,8 +80,8 @@ export function Overlay({
               opener.focus();
             }
           }}
-          className={panelClassName ?? overlayPanelClass(placement, size)}
-          style={{ zIndex: zIndex + 1 }}
+          className={`${panelClassName ?? overlayPanelClass(placement, size)}${zIndex === undefined ? ' z-modal' : ''}`}
+          style={panelStyle}
         >
           <div className={OVERLAY_HEADER_CLASS}>
             <div className="min-w-0">
@@ -93,9 +94,9 @@ export function Overlay({
             </div>
             {hideClose ? null : (
               <DialogPrimitive.Close asChild>
-                <Button variant="ghost" size="icon" aria-label="Close">
-                  <X className="h-4 w-4" />
-                </Button>
+                <button type="button" aria-label="Close" className={OVERLAY_CLOSE_CLASS}>
+                  <X className="size-4" />
+                </button>
               </DialogPrimitive.Close>
             )}
           </div>
