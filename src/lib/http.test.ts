@@ -163,7 +163,7 @@ describe('fetchJson', () => {
     expect(error.requestId).toBe('req-header');
   });
 
-  it('accepts the legacy message shape', async () => {
+  it('ignores a removed legacy message shape', async () => {
     const fetchMock = fetchMockReturning(jsonResponse({ message: 'Boom' }, { status: 400 }));
 
     const error = (await fetchJson('/api/fail', undefined, { fetch: fetchMock }).catch(
@@ -172,10 +172,11 @@ describe('fetchJson', () => {
 
     expect(error.status).toBe(400);
     expect(error.code).toBe('http_400');
-    expect(error.message).toBe('Boom');
+    expect(error.message).toBe('Request failed with status 400');
+    expect(error.detail).toBeUndefined();
   });
 
-  it('accepts the legacy fields map with string and array values', async () => {
+  it('ignores a removed legacy fields map', async () => {
     const fetchMock = fetchMockReturning(
       jsonResponse(
         {
@@ -190,16 +191,12 @@ describe('fetchJson', () => {
       (caught: unknown) => caught,
     )) as ApiError;
 
-    expect(error.message).toBe('Validation failed');
-    expect(error.errors).toEqual([
-      { field: 'email', code: 'invalid', detail: 'Already taken' },
-      { field: 'email', code: 'invalid', detail: 'Invalid' },
-      { field: 'name', code: 'invalid', detail: 'Required' },
-    ]);
-    expect(error.fields).toEqual({ email: ['Already taken', 'Invalid'], name: ['Required'] });
+    expect(error.message).toBe('Request failed with status 422');
+    expect(error.errors).toEqual([]);
+    expect(error.fields).toEqual({});
   });
 
-  it('accepts a bare detail body', async () => {
+  it('accepts a canonical string detail without a title', async () => {
     const fetchMock = fetchMockReturning(jsonResponse({ detail: 'Boom' }, { status: 400 }));
 
     const error = (await fetchJson('/api/fail', undefined, { fetch: fetchMock }).catch(
@@ -442,34 +439,40 @@ describe('parseApiErrorBody', () => {
     expect(error.code).toBe('http_502');
   });
 
-  it('normalizes an errors map and string entries', () => {
+  it('normalizes the canonical errors array and derives fields', () => {
     const error = parseApiErrorBody(
       {
-        errors: {
-          email: { code: 'taken', message: 'Already taken' },
-          name: ['Required'],
-        },
+        errors: [
+          { field: 'email', code: 'taken', detail: 'Already taken' },
+          { field: 'email', code: 'taken', detail: 'Already taken' },
+          { field: 'name', code: 'required', detail: 'Required' },
+        ],
       },
       { status: 422 },
     );
 
     expect(error.errors).toEqual([
       { field: 'email', code: 'taken', detail: 'Already taken' },
-      { field: 'name', code: 'invalid', detail: 'Required' },
+      { field: 'name', code: 'required', detail: 'Required' },
     ]);
+    expect(error.fields).toEqual({ email: ['Already taken'], name: ['Required'] });
   });
 
-  it('normalizes error entries with a path array and a missing field', () => {
+  it('defaults missing canonical error members and ignores non-object entries', () => {
     const error = parseApiErrorBody(
       {
-        errors: [{ path: ['items', 0, 'name'], detail: 'Required' }, 'Something went wrong'],
+        errors: [
+          { field: 'items.0.name', detail: 'Required' },
+          { code: 'taken', detail: 'Taken' },
+          'Something went wrong',
+        ],
       },
       { status: 400 },
     );
 
     expect(error.errors).toEqual([
       { field: 'items.0.name', code: 'invalid', detail: 'Required' },
-      { field: NON_FIELD_ERROR_FIELD, code: 'invalid', detail: 'Something went wrong' },
+      { field: NON_FIELD_ERROR_FIELD, code: 'taken', detail: 'Taken' },
     ]);
   });
 
@@ -479,6 +482,38 @@ describe('parseApiErrorBody', () => {
     expect(error.message).toBe('Server Error');
     expect(error.errors).toEqual([]);
     expect(error.fields).toEqual({});
+  });
+
+  it('ignores a non-string detail and falls back to the status text', () => {
+    const error = parseApiErrorBody(
+      { detail: ['first', 'second'], message: 'Boom' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    expect(error.detail).toBeUndefined();
+    expect(error.message).toBe('Bad Request');
+  });
+
+  it('ignores an errors map, a fields map and an error string', () => {
+    const error = parseApiErrorBody(
+      {
+        errors: { email: 'Already taken' },
+        fields: { name: ['Required'] },
+        error: 'Boom',
+      },
+      { status: 422 },
+    );
+    expect(error.errors).toEqual([]);
+    expect(error.fields).toEqual({});
+    expect(error.message).toBe('Request failed with status 422');
+  });
+
+  it('handles primitive and array bodies without throwing', () => {
+    expect(parseApiErrorBody('plain failure', { status: 500 }).message).toBe('plain failure');
+    const arrayBody = parseApiErrorBody([{ detail: 'Boom' }], { status: 500 });
+    expect(arrayBody.errors).toEqual([]);
+    expect(arrayBody.detail).toBeUndefined();
+    expect(arrayBody.message).toBe('Request failed with status 500');
+    expect(parseApiErrorBody(42, { status: 502 }).message).toBe('Request failed with status 502');
   });
 });
 

@@ -5,7 +5,7 @@ Shared React primitives, layouts, and design tokens for the ui-components produc
 ## Install
 
 ```sh
-pnpm add @jakeperalta7/ui-components@1.2.0
+pnpm add @jakeperalta7/ui-components@2.0.0
 ```
 
 Required peers: React and React DOM 19, `lucide-react`, `tailwind-merge`, Radix UI (`dialog`, `dropdown-menu`, `popover`, `slot`, `switch`), and Tailwind CSS 4 with `@tailwindcss/vite` and `tw-animate-css`. The package is public and installs without authentication.
@@ -80,8 +80,9 @@ Subpath-only helpers keep host web code in sync without pulling optional peers i
 - `@ui/lib/query-client` - `createQueryClient` (the fleet TanStack Query defaults) and `shouldRetryQuery` (the single retry predicate). Apps override only `gcTime` or a genuinely special query at its call site.
 - `@ui/lib/preloadError` - `installVitePreloadErrorHandler({ storageKey })`, the stale-chunk reload recovery with an anti-loop guard. Each app passes its own sessionStorage key.
 - `@ui/test/axe` - `expectNoSeriousAxeViolations`, the shared axe helper for Vitest tests (requires `vitest` and `axe-core`).
-- `@ui/lib/http` - the shared HTTP/error layer: `fetchJson`, `ApiError`, `parseApiErrorBody`, `cookieValue`, `csrfRetry` and `createUnauthorizedSignal`. Credentials, header and retry policy stay in the host; `csrfRetry` only refreshes the header once on a CSRF rejection.
+- `@ui/lib/http` - the shared HTTP/error layer: `fetchJson`, `ApiError`, `parseApiErrorBody`, `cookieValue`, `csrfRetry` and `createUnauthorizedSignal`. Credentials, header and retry policy stay in the host; `csrfRetry` only refreshes the header once on a CSRF rejection. `parseApiErrorBody` reads only the canonical RFC 9457 members (`title`, string `detail`, `status`, `code`, `request_id`, the `errors` array); legacy shapes are ignored and fall back to the status text.
 - `@ui/test/http-conformance` - `describeHttpClientContract({ request, setCsrfToken, fetchMock })`, the executable HTTP client contract suite (P1-P8) for host tests (requires `vitest`).
+- `@ui/test/errorEnvelopes` - `errorEnvelopes` and `errorEnvelopeStatuses`: the shared canonical-only 400/401/403/404/409/422 error table (422 carries `errors`; no `fields`) for host contract tests. Values are illustrative; assert structure and passthrough, not the exact examples.
 
 ## Tokens and tooling
 

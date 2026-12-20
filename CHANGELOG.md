@@ -10,10 +10,15 @@ the library is also published publicly on the npm registry as
 `@jakeperalta7/ui-components` (no authentication needed to install);
 submodule pinning remains in effect until each host migrates to the registry.
 
-## [Unreleased]
+## [2.0.0] - 2026-12-20
+
+### Changed
+
+- **Breaking:** `parseApiErrorBody` (`@jakeperalta7/ui-components/lib/http`) now accepts only the canonical RFC 9457 envelope: `title`, a string `detail`, `status`, `code`, `request_id` and the `errors` array of `{ field, code, detail }`. Legacy wire shapes (`message`, a `fields` map, an `errors` map, an `error` string, a non-string `detail`, `validation_errors`, ...) are ignored: the parser falls back to the status text (`Request failed with status <n>`) or a status-derived default, and never throws. `ApiError.fields` is still derived from the canonical `errors` array; `message` remains the `Error` base. Hosts that still read legacy members from an `ApiError` must switch to `detail`/`title`/`errors` (or their own `parseError`) when bumping.
 
 ### Added
 
+- Shared canonical error-envelope fixture (EAB-6): `test/errorEnvelopes` exports `errorEnvelopes` (the six-status 400/401/403/404/409/422 table, canonical members only; 422 carries an `errors` array and no `fields`) and `errorEnvelopeStatuses`, so every host contract test runs the same table from one source of truth.
 - HTTP client contract kit (EAB-48): `lib/http` gains `cookieValue(name)` (exact cookie lookup, safe decoding), `csrfRetry(options)` (a one-shot `fetchJson` retry hook with configurable header/status/CSRF marker, sync or async token getter, structural rejection predicate and mutating-methods-only header), `isCsrfRejection`, and `createUnauthorizedSignal()` (single-flight `notify`/`setHandler`/`reset`/`dispose` for a host's 401 reaction). `test/http-conformance` adds the parameterized `describeHttpClientContract({ request, setCsrfToken, fetchMock })` suite covering timeout, caller abort, 204, canonical/legacy envelopes, network failure, 401 signalling, CSRF headers, one retry, a second failure and a non-CSRF 403, with optional timeout/CSRF/401 capabilities. Host adoption and exact pin bumps follow separately.
 
 ## [1.2.0] - 2026-12-20
