@@ -118,4 +118,13 @@ describe('FileTree', () => {
     render(<FileTree files={[]} emptyLabel="Nothing imported yet" />);
     expect(screen.getByText('Nothing imported yet')).toBeInTheDocument();
   });
+
+  it('uses compact semantic row sizing', () => {
+    render(<FileTree files={files} />);
+    const fileRow = screen.getByRole('treeitem', { name: /checklist.md/ });
+    const directory = screen.getByRole('treeitem', { name: /references/ });
+
+    expect(fileRow).toHaveClass('rounded-md', 'min-h-8');
+    expect(directory).toHaveClass('rounded-md', 'min-h-8');
+  });
 });

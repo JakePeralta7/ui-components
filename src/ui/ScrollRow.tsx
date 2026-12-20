@@ -164,7 +164,7 @@ export function ScrollRow({
   const EndChevron = metrics.rtl ? ChevronLeft : ChevronRight;
 
   return (
-    <div className="group/rail relative">
+    <div className="group/rail relative min-w-0">
       <section
         ref={scrollerRef}
         id={scrollerId}
@@ -172,7 +172,8 @@ export function ScrollRow({
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be keyboard-focusable so sighted keyboard users can scroll it (APG scrollable-region practice)
         tabIndex={0}
         className={cn(
-          'scrollbar-thin flex overflow-x-auto pb-2 focus-ring',
+          'scrollbar-thin flex overflow-x-auto overscroll-x-contain pb-2 focus-ring',
+          'scroll-px-2',
           gapStyles[gap],
           snap ? 'snap-x snap-mandatory' : '',
           fadeClass(metrics),

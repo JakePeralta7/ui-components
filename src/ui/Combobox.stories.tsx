@@ -42,6 +42,27 @@ function SingleSelectDemo() {
   );
 }
 
+function SelectedChipsDemo() {
+  return (
+    <div className="w-full max-w-105">
+      <Combobox
+        multiple
+        label="Targets"
+        options={options}
+        value={['lambda', 'http']}
+        onChange={() => {}}
+        placeholder="Choose targets"
+      />
+    </div>
+  );
+}
+
+export const WithSelectedChips: Story = {
+  name: 'Selected chips',
+  args: { options },
+  render: () => <SelectedChipsDemo />,
+};
+
 export const MultiSelectStory: Story = {
   name: 'Multi select',
   args: { options },

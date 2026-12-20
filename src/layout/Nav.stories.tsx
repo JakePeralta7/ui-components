@@ -62,6 +62,16 @@ export const WithSubNavigation: Story = {
   },
 };
 
+export const Grouped: Story = {
+  args: {
+    items: [
+      { path: '/', label: 'Dashboard', icon: LayoutDashboard, group: 'Workspace' },
+      { path: '/sources', label: 'Sources', icon: Radio, group: 'Workspace' },
+      { path: '/settings', label: 'Settings', icon: Cog, group: 'Administration' },
+    ],
+  },
+};
+
 export const WithAvatarAndFooterLinks: Story = {
   args: {
     userAvatar: avatarUrl,

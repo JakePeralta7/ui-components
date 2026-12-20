@@ -82,6 +82,23 @@ describe('Tooltip', () => {
     expect(tooltip.className).not.toContain('z-50'); // ui-token-allow: numeric-z
   });
 
+  it('renders on a bounded surface instead of the accent fill', async () => {
+    const trigger = renderTooltip();
+    fireEvent.focus(trigger);
+    const tooltip = await screen.findByRole('tooltip');
+
+    expect(tooltip).toHaveClass(
+      'max-w-80',
+      'rounded-md',
+      'border-border/70',
+      'bg-bg-surface',
+      'text-caption',
+      'text-fg',
+      'shadow-md',
+    );
+    expect(tooltip).not.toHaveClass('bg-accent-500');
+  });
+
   it('keeps the tooltip open when a focused trigger is hovered and left', async () => {
     const trigger = renderTooltip();
     act(() => trigger.focus());

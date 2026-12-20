@@ -38,18 +38,11 @@ const positionStyles: Record<Position, string> = {
   right: '-translate-y-1/2',
 };
 
-const arrowStyles: Record<Position, string> = {
-  top: 'top-full left-1/2 -translate-x-1/2 border-t-accent-500',
-  bottom: 'bottom-full left-1/2 -translate-x-1/2 border-b-accent-500',
-  left: 'left-full top-1/2 -translate-y-1/2 border-l-accent-500',
-  right: 'right-full top-1/2 -translate-y-1/2 border-r-accent-500',
-};
-
 /**
  * Hover/focus tooltip. The trigger is described by the tooltip only while it is
  * open, and it closes on Escape or blur.
  */
-export function Tooltip({ content, children, position = 'top', delay = 200 }: TooltipProps) {
+export function Tooltip({ content, children, position = 'top', delay = 300 }: TooltipProps) {
   const [visible, setVisible] = useState(false);
   const [coords, setCoords] = useState<Coordinates>({ top: 0, left: 0 });
   const triggerRef = useRef<HTMLSpanElement>(null);
@@ -207,13 +200,9 @@ export function Tooltip({ content, children, position = 'top', delay = 200 }: To
               id={tooltipId}
               role="tooltip"
               style={{ top: coords.top, left: coords.left }}
-              className={`pointer-events-none fixed z-tooltip rounded bg-accent-500 px-2 py-1 text-xs whitespace-nowrap text-accent-fg shadow-lg ${positionStyles[position]}`}
+              className={`pointer-events-none fixed z-tooltip max-w-80 rounded-md border border-border/70 bg-bg-surface px-2.5 py-1.5 text-caption text-fg shadow-md ${positionStyles[position]}`}
             >
               {content}
-              <span
-                aria-hidden="true"
-                className={`absolute h-0 w-0 border-4 border-transparent ${arrowStyles[position]}`}
-              />
             </div>,
             document.body,
           )

@@ -191,4 +191,11 @@ describe('ScrollRow', () => {
     expect(region).toHaveClass('snap-x', 'snap-mandatory');
     expect(screen.getByText('One').parentElement).toHaveClass('snap-start', 'shrink-0');
   });
+
+  it('contains horizontal overscroll and pads snapped targets', () => {
+    const region = renderRow();
+
+    expect(region).toHaveClass('overscroll-x-contain', 'scroll-px-2');
+    expect(region.parentElement).toHaveClass('min-w-0');
+  });
 });

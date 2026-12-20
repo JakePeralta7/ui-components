@@ -34,6 +34,16 @@ describe('status tones', () => {
     expect(badge).toBeInTheDocument();
     expect(badge).toHaveAttribute('data-tone', 'danger');
   });
+
+  it('passes the optional dot through to the badge', () => {
+    render(<StatusBadge status="connected" dot />);
+    const badge = screen.getByText('connected');
+    expect(badge.querySelector('[aria-hidden="true"]')).toHaveClass(
+      'size-1.5',
+      'rounded-full',
+      'bg-current',
+    );
+  });
 });
 
 describe('RevisionBadge', () => {
