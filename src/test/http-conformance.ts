@@ -173,7 +173,7 @@ export function describeHttpClientContract(options: HttpClientContractOptions): 
       expect(String((error as Error).message)).not.toBe('');
     });
 
-    it('rejects a legacy message envelope with its status', async () => {
+    it('rejects a message-only envelope with its status (legacy fallback)', async () => {
       fetchMock.mockImplementation(async () => jsonResponse({ message: 'Boom' }, 400));
 
       const error = await rejectionOf(request('/api/items'));

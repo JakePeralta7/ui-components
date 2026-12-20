@@ -10,9 +10,9 @@
  * `fetchJson` is a thin wrapper around `fetch` that adds a composed
  * timeout, empty-body handling, and one error type (`ApiError`). It does
  * not impose a credentials policy, headers, or an error catalog: those
- * policies stay in each app. `parseApiErrorBody` understands the canonical
- * RFC 9457 `application/problem+json` envelope plus the legacy shapes apps
- * emit during migration (`message`, a `fields` map, a bare `detail`).
+ * policies stay in each app. `parseApiErrorBody` accepts only the canonical
+ * RFC 9457 `application/problem+json` envelope plus the shared `code`,
+ * `request_id` and `errors` extensions; legacy wire shapes are ignored.
  */
 
 /** The subset of `fetch` the wrapper needs; inject a fake in tests or a polyfill in apps. */
@@ -97,9 +97,9 @@ export class ApiError extends Error {
   readonly title: string | undefined;
   /** Occurrence-specific explanation from the envelope, when present. */
   readonly detail: string | undefined;
-  /** Normalized field errors (canonical `errors` array first, then legacy `fields`). */
+  /** Normalized field errors from the canonical `errors` array. */
   readonly errors: readonly ApiFieldError[];
-  /** Legacy-friendly view of {@link errors}: field name to details. */
+  /** Convenience view of {@link errors}: field name to details. */
   readonly fields: Readonly<Record<string, readonly string[]>>;
   /** Request correlation id from the body or the `x-request-id` response header. */
   readonly requestId: string | undefined;
@@ -163,88 +163,37 @@ function stringValue(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;
 }
 
-function fieldName(entry: Record<string, unknown>): string {
-  const direct = stringValue(entry.field) ?? stringValue(entry.name);
-  if (direct) return direct;
-  const path = entry.path;
-  if (Array.isArray(path)) {
-    const parts = path.filter(
-      (part): part is string | number => typeof part === 'string' || typeof part === 'number',
-    );
-    if (parts.length > 0) return parts.join('.');
-  }
-  return stringValue(path) ?? NON_FIELD_ERROR_FIELD;
-}
-
-type AddFieldError = (field: string, code: string, detail: string) => void;
-
-function addFieldValue(field: string, value: unknown, add: AddFieldError): void {
-  if (typeof value === 'string') {
-    add(field, 'invalid', value);
-    return;
-  }
-  if (isRecord(value)) {
-    add(
-      field,
-      stringValue(value.code) ?? 'invalid',
-      stringValue(value.detail) ?? stringValue(value.message) ?? 'Invalid value',
-    );
-  }
-}
-
-function addFieldMap(map: Record<string, unknown>, add: AddFieldError): void {
-  for (const [field, value] of Object.entries(map)) {
-    if (Array.isArray(value)) {
-      for (const item of value) addFieldValue(field, item, add);
-    } else {
-      addFieldValue(field, value, add);
-    }
-  }
-}
-
-function normalizeFieldErrors(errors: unknown, fields: unknown): ApiFieldError[] {
+/**
+ * Normalize the canonical `errors` array (`[{ field, code, detail }]`).
+ * Non-array values and non-object entries are ignored, missing members get a
+ * stable default, and exact duplicates are dropped.
+ */
+function normalizeFieldErrors(errors: unknown): ApiFieldError[] {
+  if (!Array.isArray(errors)) return [];
   const normalized: ApiFieldError[] = [];
   const seen = new Set<string>();
-  const add: AddFieldError = (field, code, detail) => {
+  for (const entry of errors) {
+    if (!isRecord(entry)) continue;
+    const field = stringValue(entry.field) ?? NON_FIELD_ERROR_FIELD;
+    const code = stringValue(entry.code) ?? 'invalid';
+    const detail = stringValue(entry.detail) ?? 'Invalid value';
     const key = `${field}\u0000${code}\u0000${detail}`;
-    if (seen.has(key)) return;
+    if (seen.has(key)) continue;
     seen.add(key);
     normalized.push({ field, code, detail });
-  };
-
-  if (Array.isArray(errors)) {
-    for (const entry of errors) {
-      if (typeof entry === 'string') {
-        add(NON_FIELD_ERROR_FIELD, 'invalid', entry);
-      } else if (isRecord(entry)) {
-        add(
-          fieldName(entry),
-          stringValue(entry.code) ?? 'invalid',
-          stringValue(entry.detail) ??
-            stringValue(entry.message) ??
-            stringValue(entry.error) ??
-            'Invalid value',
-        );
-      }
-    }
-  } else if (isRecord(errors)) {
-    addFieldMap(errors, add);
   }
-
-  if (isRecord(fields)) addFieldMap(fields, add);
   return normalized;
 }
 
 /**
- * Parse a canonical RFC 9457 error envelope or a legacy error shape into an
- * {@link ApiError}.
+ * Parse a canonical RFC 9457 error envelope into an {@link ApiError}.
  *
- * Canonical members (`title`, `status`, `detail`, `code`, `request_id`,
- * `errors`) are authoritative. Legacy shapes are accepted during migration:
- * a `message` string, a `fields` map (values: string, string[], or an object
- * with `message`/`detail`/`code`), an `errors` map, and a bare string/detail.
- * When both are present, canonical errors come first and duplicates are
- * dropped.
+ * Only canonical members are read: `title`, a string `detail`, `status`,
+ * `code`, `request_id` and the `errors` array (`[{ field, code, detail }]`).
+ * Legacy shapes (`message`, a `fields` map, an `errors` map, an `error`
+ * string, a non-string `detail`, `validation_errors`, ...) are ignored: the
+ * error falls back to the status text or a status-derived default instead of
+ * throwing. A plain-string body is still used as the message.
  */
 export function parseApiErrorBody(body: unknown, options: ParseApiErrorOptions = {}): ApiError {
   const record = isRecord(body) ? body : undefined;
@@ -255,21 +204,15 @@ export function parseApiErrorBody(body: unknown, options: ParseApiErrorOptions =
   const status = options.status ?? bodyStatus ?? 0;
   const title = record ? stringValue(record.title) : undefined;
   const detail = record ? stringValue(record.detail) : undefined;
-  const legacyMessage = record ? stringValue(record.message) : undefined;
-  const legacyError = record ? stringValue(record.error) : undefined;
   const text = stringValue(body);
   const code =
     (record ? stringValue(record.code) : undefined) ??
     (status > 0 ? `http_${status}` : 'unknown_error');
-  const requestId =
-    options.requestId ??
-    (record ? (stringValue(record.request_id) ?? stringValue(record.requestId)) : undefined);
-  const errors = normalizeFieldErrors(record?.errors, record?.fields);
+  const requestId = options.requestId ?? (record ? stringValue(record.request_id) : undefined);
+  const errors = normalizeFieldErrors(record?.errors);
   const message =
     detail ??
     title ??
-    legacyMessage ??
-    legacyError ??
     text ??
     stringValue(options.statusText) ??
     (status > 0 ? `Request failed with status ${status}` : 'Request failed');
