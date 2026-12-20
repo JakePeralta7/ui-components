@@ -1,17 +1,44 @@
+// biome-ignore-all lint/suspicious/noArrayIndexKey: skeleton placeholders are positional and never reorder
 interface SkeletonProps {
   lines?: number;
   height?: string;
+  /** Additive shape hint; the default keeps the original block layout. */
+  variant?: 'text' | 'block' | 'circle';
   className?: string;
 }
 
-export function Skeleton({ lines = 2, height = 'h-8', className = '' }: SkeletonProps) {
+const TEXT_WIDTHS = ['w-full', 'w-3/4', 'w-2/3', 'w-1/2'];
+
+export function Skeleton({
+  lines = 2,
+  height = 'h-8',
+  variant = 'block',
+  className = '',
+}: SkeletonProps) {
+  if (variant === 'circle') {
+    return <div aria-hidden="true" className={`shimmer size-10 rounded-full ${className}`} />;
+  }
+
+  if (variant === 'text') {
+    const count = Math.max(lines, 1);
+    return (
+      <div aria-hidden="true" className={`space-y-2 ${className}`}>
+        {Array.from({ length: count }, (_, i) => (
+          <div
+            key={i}
+            className={`shimmer h-3 rounded-sm ${TEXT_WIDTHS[i % TEXT_WIDTHS.length]}`}
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
-    <div className={`animate-pulse space-y-4 ${className}`}>
-      <div className={`${height} w-48 bg-bg-muted rounded`} />
+    <div aria-hidden="true" className={`space-y-4 ${className}`}>
+      <div className={`shimmer ${height} w-48 rounded-md`} />
       {lines > 0
         ? Array.from({ length: lines }, (_, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: skeleton placeholders are positional and never reorder
-            <div key={i} className="h-32 bg-bg-muted rounded-lg" />
+            <div key={i} className="shimmer h-32 rounded-card" />
           ))
         : null}
     </div>

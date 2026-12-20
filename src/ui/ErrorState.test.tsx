@@ -72,6 +72,23 @@ describe('formatApiError', () => {
 });
 
 describe('ErrorState', () => {
+  it('announces failures with an alert, a danger icon, label-sized detail and a secondary retry', () => {
+    render(
+      <ErrorState error={{ status: 500, detail: 'Safe diagnostic REF-9' }} onRetry={() => {}} />,
+    );
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveAttribute('data-tone', 'danger');
+    expect(alert.querySelector('svg')).toHaveClass('text-danger-600');
+
+    const details = screen.getByText('Technical details').closest('details');
+    expect(details).toHaveClass('text-label', 'text-fg-faint');
+
+    const retry = screen.getByRole('button', { name: /try again/i });
+    expect(retry).toHaveAttribute('data-variant', 'secondary');
+    expect(retry).toHaveClass('mt-1');
+  });
+
   it('fires onRetry when Try again is clicked', () => {
     const onRetry = vi.fn();
     render(<ErrorState error="raw secret" onRetry={onRetry} />);

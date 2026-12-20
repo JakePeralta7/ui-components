@@ -22,12 +22,16 @@ export function EmptyState({
   const mediaSlot = media ?? icon;
   return (
     <div
-      className={`flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border px-6 py-12 text-center ${className}`}
+      className={`flex flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border/70 px-6 py-10 text-center ${className}`}
     >
-      {mediaSlot ? <div className="text-fg-subtle">{mediaSlot}</div> : null}
-      <h3 className="text-sm font-semibold text-fg">{title}</h3>
-      {description ? <p className="max-w-sm text-sm text-fg-muted">{description}</p> : null}
-      {action ? <div className="mt-2">{action}</div> : null}
+      {mediaSlot ? (
+        <div className="flex size-10 items-center justify-center rounded-card bg-bg-muted text-fg-muted">
+          {mediaSlot}
+        </div>
+      ) : null}
+      <h3 className="text-small font-semibold text-fg">{title}</h3>
+      {description ? <p className="max-w-sm text-small text-fg-muted">{description}</p> : null}
+      {action ? <div className="mt-3">{action}</div> : null}
     </div>
   );
 }

@@ -7,6 +7,28 @@ export interface LoadingSpinnerProps {
   label?: string;
 }
 
+/**
+ * Shared loading glyph sizes: compact inline content (sm, 16px), standalone
+ * spinner (md, 20px) and the full-page takeover (lg, 32px). The size is chosen
+ * by the surface, so the public props stay unchanged.
+ */
+const SPINNER_SIZE_CLASSES = {
+  sm: 'h-4 w-4',
+  md: 'h-5 w-5',
+  lg: 'h-8 w-8',
+} as const;
+
+type SpinnerSize = keyof typeof SPINNER_SIZE_CLASSES;
+
+function SpinnerIcon({ size, className = '' }: { size: SpinnerSize; className?: string }) {
+  return (
+    <LoaderCircle
+      data-size={size}
+      className={`${SPINNER_SIZE_CLASSES[size]} animate-spin motion-reduce:animate-none ${className}`}
+    />
+  );
+}
+
 export function LoadingSpinner({ fullPage = false, text, label }: LoadingSpinnerProps) {
   const message = text ?? label;
   if (fullPage) {
@@ -17,7 +39,7 @@ export function LoadingSpinner({ fullPage = false, text, label }: LoadingSpinner
         aria-busy="true"
       >
         <div className="flex flex-col items-center gap-3">
-          <LoaderCircle size={32} className="animate-spin text-accent-500" />
+          <SpinnerIcon size="lg" className="text-accent-500" />
           {message ? <p className="text-sm text-fg-muted">{message}</p> : null}
         </div>
       </div>
@@ -31,7 +53,7 @@ export function LoadingSpinner({ fullPage = false, text, label }: LoadingSpinner
       aria-busy="true"
     >
       <div className="flex items-center gap-3">
-        <LoaderCircle size={16} className="animate-spin text-fg-muted" />
+        <SpinnerIcon size="sm" className="text-fg-muted" />
         {message ? <p className="text-sm text-fg-muted">{message}</p> : null}
       </div>
     </div>
@@ -49,5 +71,5 @@ export interface LoadingProps {
 }
 
 export function Spinner({ className = '' }: { className?: string }) {
-  return <LoaderCircle className={`h-5 w-5 animate-spin text-fg-muted ${className}`} />;
+  return <SpinnerIcon size="md" className={`text-fg-muted ${className}`} />;
 }

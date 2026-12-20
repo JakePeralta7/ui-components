@@ -18,8 +18,29 @@ describe('EmptyState', () => {
     expect(screen.getByText('Create one to get started.')).toBeInTheDocument();
     expect(screen.getByTestId('empty-icon')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'New flow' })).toBeInTheDocument();
+
     const surface = screen.getByText('No flows').closest('div');
-    expect(surface).toHaveClass('mt-4', 'border-dashed', 'text-center');
+    expect(surface).toHaveClass(
+      'mt-4',
+      'rounded-card',
+      'border-dashed',
+      'border-border/70',
+      'py-10',
+      'text-center',
+    );
+
+    const iconSquare = screen.getByTestId('empty-icon').parentElement;
+    expect(iconSquare).toHaveClass('size-10', 'rounded-card', 'bg-bg-muted', 'text-fg-muted');
+    expect(screen.getByRole('heading', { name: 'No flows' })).toHaveClass(
+      'text-small',
+      'font-semibold',
+    );
+    expect(screen.getByText('Create one to get started.')).toHaveClass(
+      'max-w-sm',
+      'text-small',
+      'text-fg-muted',
+    );
+    expect(screen.getByRole('button', { name: 'New flow' }).parentElement).toHaveClass('mt-3');
   });
 
   it('renders the preferred media slot and prefers it over the legacy icon', () => {

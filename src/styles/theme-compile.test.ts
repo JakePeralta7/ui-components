@@ -140,6 +140,20 @@ describe('Tailwind compile output', () => {
     }
   }, 30000);
 
+  it('generates the shimmer utility and ships the unlayered toast tone rails', async () => {
+    const output = await compileCandidates(['shimmer']);
+    expect(output).toContain('.shimmer');
+    expect(output).toContain('animation: shimmer 1.6s ease-in-out infinite');
+    expect(output).toContain('background-size: 200% 100%');
+
+    // Plain CSS (not @utility) so it can outrank sonner's unlayered stylesheet.
+    expect(output).toContain('.toast-rail-success');
+    expect(output).toContain('border-inline-start: 3px solid hsl(var(--success-500))');
+    expect(output).toContain('border-inline-start: 3px solid hsl(var(--accent-500))');
+    expect(output).toContain('border-inline-start: 3px solid hsl(var(--warning-500))');
+    expect(output).toContain('border-inline-start: 3px solid hsl(var(--danger-500))');
+  }, 30000);
+
   it('generates focus-ring-inset with a negative outline offset', async () => {
     const output = await compileCandidates(['focus-ring-inset']);
     expect(output).toContain('.focus-ring-inset');
