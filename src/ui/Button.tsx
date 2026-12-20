@@ -11,13 +11,7 @@ import {
 } from 'react';
 
 export type ButtonVariant =
-  | 'primary'
-  | 'secondary'
-  | 'brand'
-  | 'danger'
-  | 'danger-outline'
-  | 'ghost'
-  | 'outline';
+  'primary' | 'secondary' | 'brand' | 'danger' | 'danger-outline' | 'ghost' | 'outline';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'icon';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

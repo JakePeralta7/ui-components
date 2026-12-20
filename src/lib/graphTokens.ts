@@ -27,14 +27,7 @@ export const GRAPH_GEOMETRY = {
 } as const;
 
 export type GraphSemanticToken =
-  | 'node-bg'
-  | 'node-border'
-  | 'node-fg'
-  | 'edge'
-  | 'port'
-  | 'brand-port'
-  | 'grid'
-  | 'selection';
+  'node-bg' | 'node-border' | 'node-fg' | 'edge' | 'port' | 'brand-port' | 'grid' | 'selection';
 
 export const GRAPH_TOKEN_NAMES: Record<GraphSemanticToken, string> = {
   'node-bg': '--graph-node-bg',
