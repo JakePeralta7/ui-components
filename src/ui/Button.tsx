@@ -12,7 +12,7 @@ import {
 
 export type ButtonVariant =
   'primary' | 'secondary' | 'brand' | 'danger' | 'danger-outline' | 'ghost' | 'outline';
-export type ButtonSize = 'xs' | 'sm' | 'md' | 'icon';
+export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'icon';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -41,25 +41,29 @@ export interface ButtonVariantsOptions {
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    'bg-accent-500 text-accent-fg hover:bg-accent-600 border border-transparent shadow-sm hover:shadow-md disabled:opacity-50',
+    'bg-accent-500 text-accent-fg border border-accent-600/50 shadow-xs hover:bg-accent-600 hover:shadow-sm disabled:opacity-50',
   secondary:
-    'bg-bg-surface text-fg border border-border hover:bg-bg-muted shadow-sm hover:shadow-md disabled:opacity-50',
+    'bg-bg-surface text-fg border border-border-control shadow-xs hover:bg-bg-muted hover:shadow-sm disabled:opacity-50',
   /** Branded app actions; derives from --accent-* so apps need no ! overrides. */
   brand:
-    'bg-accent-600 text-accent-fg border border-accent-700 shadow-sm hover:bg-accent-500 hover:border-accent-600 disabled:opacity-50',
+    'bg-accent-600 text-accent-fg border border-accent-700 shadow-xs hover:bg-accent-500 hover:border-accent-600 hover:shadow-sm disabled:opacity-50',
   danger:
-    'bg-danger-500 text-danger-fg hover:bg-danger-500/90 border border-transparent shadow-sm hover:shadow-md disabled:opacity-50',
+    'bg-danger-500 text-danger-fg border border-transparent shadow-xs hover:bg-danger-500/90 hover:shadow-sm disabled:opacity-50',
   'danger-outline':
-    'bg-transparent text-danger-700 border border-danger-500/40 hover:bg-danger-500/10 disabled:opacity-50',
-  ghost: 'bg-transparent text-fg-muted hover:bg-bg-muted hover:text-fg disabled:opacity-50',
-  outline: 'bg-transparent text-fg border border-border hover:bg-bg-muted disabled:opacity-50',
+    'bg-transparent text-danger-700 border border-danger-500/50 hover:bg-danger-500/10 disabled:opacity-50',
+  ghost:
+    'bg-transparent text-fg-muted hover:bg-bg-muted/70 hover:text-fg active:bg-bg-muted disabled:opacity-50',
+  outline:
+    'bg-transparent text-fg border border-border-control hover:bg-bg-muted disabled:opacity-50',
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
-  xs: 'px-2 py-1 text-xs rounded-sm',
-  sm: 'px-3 py-1.5 text-sm rounded-md',
-  md: 'px-4 py-2 text-sm rounded-md',
-  icon: 'h-11 w-11 shrink-0 p-0 rounded-md',
+  xs: 'h-6 px-2 text-caption',
+  sm: 'h-control-sm px-3 text-small',
+  md: 'h-control-md px-3.5 text-small',
+  lg: 'h-control-lg px-4 text-small',
+  // 36px on desktop; coarse pointers get the 44px touch-target floor.
+  icon: 'h-control-md w-control-md shrink-0 p-0 pointer-coarse:touch-target',
 };
 
 /** Shared class helper so links styled as buttons stay visually consistent. */
@@ -69,8 +73,9 @@ export function buttonVariants({
   className = '',
 }: ButtonVariantsOptions = {}) {
   return [
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors duration-fast',
-    'focus-ring',
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control font-medium',
+    'transition-[color,background-color,border-color,box-shadow,transform] duration-hover ease-standard',
+    'active:translate-y-px focus-ring',
     variantStyles[variant],
     sizeStyles[size],
     className,
@@ -148,13 +153,21 @@ export function Button({
       ref={ref}
       disabled={isDisabled}
       data-variant={variant}
+      data-loading={loading || undefined}
+      aria-busy={loading || undefined}
       onClick={onClick}
       className={classes}
       {...props}
     >
       {startIcon ? <span className="shrink-0">{startIcon}</span> : null}
       {loading ? (
-        <LoaderCircle size={size === 'xs' ? 12 : 16} className="animate-spin" />
+        // currentColor inherits the variant's text color; 14px on the two
+        // smallest sizes, 16px on md/lg/icon.
+        <LoaderCircle
+          size={size === 'xs' || size === 'sm' ? 14 : 16}
+          className="animate-spin"
+          aria-hidden="true"
+        />
       ) : icon ? (
         <span className="shrink-0">{icon}</span>
       ) : null}
