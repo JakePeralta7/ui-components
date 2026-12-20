@@ -86,4 +86,30 @@ describe('Nav', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
     expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument();
   });
+
+  it('renders grouped navigation with the compact active item treatment', () => {
+    renderNav({
+      items: [
+        { path: '/home', label: 'Home', icon: House, group: 'Workspace' },
+        { path: '/settings', label: 'Settings', icon: Settings, group: 'Workspace' },
+        { path: '/more', label: 'More', icon: House, group: 'Other' },
+      ],
+    });
+
+    expect(screen.getByText('Workspace')).toBeInTheDocument();
+    expect(screen.getByText('Other')).toBeInTheDocument();
+    const home = screen.getByRole('link', { name: 'Home' });
+    expect(home).toHaveAttribute('aria-current', 'page');
+    expect(home).toHaveClass('h-8', 'text-small', 'bg-accent-50', 'font-medium');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(screen.queryByText('Workspace')).not.toBeInTheDocument();
+  });
+
+  it('renders the brand header as a blurred chrome bar', () => {
+    renderNav();
+    const header = document.querySelector('aside')?.firstElementChild;
+
+    expect(header).toHaveClass('h-16', 'bg-bg-app/80', 'backdrop-blur-md', 'border-b');
+  });
 });

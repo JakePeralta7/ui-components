@@ -32,6 +32,8 @@ export interface NavItem {
   label: string;
   icon: NavIcon;
   sub?: NavSubItem[];
+  /** Optional section label rendered above the first item of a group. */
+  group?: string;
 }
 
 export interface NavFooterLink {
@@ -178,9 +180,9 @@ export function Nav({
     isActive(itemPath) || currentPath.startsWith(`${itemPath}/`);
   const linkClass = (itemPath: string, active = isActive(itemPath)) =>
     [
-      'flex items-center gap-3 rounded-md px-3 py-2 transition-colors duration-fast max-sm:min-h-11',
+      'flex h-8 items-center gap-3 rounded-md px-2.5 text-small transition-colors duration-fast max-sm:h-auto max-sm:min-h-11',
       'text-fg-muted hover:bg-bg-muted hover:text-fg',
-      active && 'bg-accent-50 text-accent-700',
+      active && 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-100/40',
       'focus-ring',
     ]
       .filter(Boolean)
@@ -188,24 +190,36 @@ export function Nav({
 
   const sidebarContent = (
     <>
-      <div className="flex items-center gap-2 p-4" title={collapsed ? title : undefined}>
+      <div
+        className="flex h-16 shrink-0 items-center gap-2 border-b border-border/60 bg-bg-app/80 px-4 backdrop-blur-md"
+        title={collapsed ? title : undefined}
+      >
         {brand ? <span className="shrink-0">{brand}</span> : null}
         {!collapsed ? (
-          <div className="flex flex-col leading-tight">
-            <span className="font-bold text-accent-700">{title}</span>
-            {subtitle ? <span className="text-xs text-fg-faint">{subtitle}</span> : null}
+          <div className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate font-bold text-accent-700">{title}</span>
+            {subtitle ? (
+              <span className="truncate text-caption text-fg-faint">{subtitle}</span>
+            ) : null}
           </div>
         ) : null}
       </div>
 
       <nav className="flex flex-col gap-1 px-2" aria-label="Main navigation">
-        {items.map((item) => {
+        {items.map((item, index) => {
           const Icon = item.icon;
           const parentActive = item.sub
             ? isSectionActive(item.path) || item.sub.some((sub) => isSectionActive(sub.path))
             : isActive(item.path);
+          const groupLabel =
+            item.group && item.group !== items[index - 1]?.group ? item.group : null;
           return (
             <div key={item.path}>
+              {groupLabel && !collapsed ? (
+                <div className="px-2.5 pb-1 pt-2 text-caption font-medium uppercase tracking-caps text-fg-faint">
+                  {groupLabel}
+                </div>
+              ) : null}
               {renderNavLink(
                 linkProps(
                   item.path,
@@ -219,7 +233,7 @@ export function Nav({
                 ),
               )}
               {item.sub && !collapsed && parentActive ? (
-                <div className="ms-2 mt-1 flex flex-col gap-0.5 border-s border-border ps-3">
+                <div className="ms-2 mt-1 flex flex-col gap-0.5 border-s border-border/60 ps-3">
                   {item.sub.map((sub) => {
                     const SubIcon = sub.icon;
                     const subActive = isSectionActive(sub.path);
@@ -229,9 +243,9 @@ export function Nav({
                           linkProps(
                             sub.path,
                             [
-                              'flex items-center gap-2 rounded px-3 py-1.5 text-sm transition-colors duration-fast max-sm:min-h-11',
+                              'focus-ring flex items-center gap-2 rounded-md px-2.5 py-1.5 text-small transition-colors duration-fast max-sm:min-h-11',
                               subActive
-                                ? 'bg-accent-50 text-accent-700'
+                                ? 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-100/40'
                                 : 'text-fg-faint hover:bg-bg-muted hover:text-fg',
                             ].join(' '),
                             <>
@@ -280,7 +294,7 @@ export function Nav({
                   {user.charAt(0).toUpperCase()}
                 </div>
               )}
-              <span className="flex-1 truncate text-sm text-fg-muted" title={user}>
+              <span className="flex-1 truncate text-small text-fg-muted" title={user}>
                 {user}
               </span>
               <button
@@ -311,7 +325,7 @@ export function Nav({
               </>
             );
             const className = [
-              'flex items-center justify-center gap-2 rounded-md px-3 py-2 text-fg-faint',
+              'flex items-center justify-center gap-2 rounded-md px-2.5 py-2 text-small text-fg-faint',
               'transition-colors duration-fast hover:text-fg',
               collapsed ? 'hover:bg-bg-muted' : 'bg-bg-muted hover:bg-bg-surface',
               'focus-ring',
@@ -324,7 +338,9 @@ export function Nav({
                   renderNavLink(
                     linkProps(
                       link.href,
-                      active ? `${className} bg-accent-50 text-accent-700` : className,
+                      active
+                        ? `${className} bg-accent-50 font-medium text-accent-700 dark:bg-accent-100/40`
+                        : className,
                       content,
                       active,
                       link.title ?? (collapsed ? link.label : undefined),

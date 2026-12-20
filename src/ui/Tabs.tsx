@@ -145,17 +145,19 @@ function handleTabKey(
 
 function tabClassName(variant: TabsVariant, active: boolean, className?: string) {
   return cn(
-    'focus-ring font-medium transition-colors duration-fast',
+    'focus-ring font-medium transition-[color,background-color,border-color,box-shadow] duration-fast ease-standard',
     variant === 'segmented'
       ? cn(
-          'rounded-sm px-3 py-1.5 text-small',
-          active ? 'bg-bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg',
+          'rounded-md px-3 py-1.5 text-small',
+          active
+            ? 'bg-bg-surface text-fg shadow-xs'
+            : 'text-fg-muted hover:bg-bg-surface/60 hover:text-fg',
         )
       : cn(
-          'border-b-2 px-3 py-2 text-small',
+          '-mb-px border-b-2 px-3 py-2 text-small',
           active
-            ? 'border-accent-500 text-accent-500'
-            : 'border-transparent text-fg-muted hover:text-fg',
+            ? 'border-accent-500 text-accent-700'
+            : 'border-transparent text-fg-muted hover:border-border-strong hover:text-fg',
         ),
     className,
   );
@@ -165,7 +167,7 @@ function tabListClassName(variant: TabsVariant, className?: string) {
   return cn(
     'flex items-center gap-1',
     variant === 'segmented'
-      ? 'mb-4 inline-flex rounded-md border border-border bg-bg-muted p-1'
+      ? 'mb-4 inline-flex rounded-control bg-bg-muted p-0.5'
       : 'mb-4 border-b border-border',
     className,
   );

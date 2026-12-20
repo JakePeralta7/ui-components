@@ -292,4 +292,21 @@ describe('Tabs', () => {
     expect(panel).not.toHaveAttribute('hidden');
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('uses the semantic underline and segmented surfaces', () => {
+    const view = render(<Tabs tabs={tabs} activeTab="one" onChange={vi.fn()} />);
+    expect(screen.getByRole('tablist')).toHaveClass('border-b');
+    expect(screen.getByRole('tab', { name: 'One' })).toHaveClass(
+      'border-accent-500',
+      'text-accent-700',
+    );
+
+    view.rerender(<Tabs tabs={tabs} activeTab="one" onChange={vi.fn()} variant="segmented" />);
+    expect(screen.getByRole('tablist')).toHaveClass('rounded-control', 'bg-bg-muted', 'p-0.5');
+    expect(screen.getByRole('tab', { name: 'One' })).toHaveClass(
+      'rounded-md',
+      'bg-bg-surface',
+      'shadow-xs',
+    );
+  });
 });

@@ -530,4 +530,20 @@ describe('Combobox', () => {
       expect(screen.getByRole('button', { name: 'Remove Alpha' })).toBeDisabled();
     });
   });
+
+  it('uses the semantic control, chip, popup and option surfaces', () => {
+    render(<Combobox multiple options={options} label="Targets" />);
+    const trigger = screen.getByRole('button', { name: 'Targets' });
+    expect(trigger.parentElement).toHaveClass('rounded-control', 'border-control');
+    expect(trigger).toHaveClass('rounded-control');
+
+    fireEvent.click(trigger);
+    const listbox = screen.getByRole('listbox');
+    expect(listbox.parentElement).toHaveClass('rounded-overlay', 'shadow-overlay');
+    expect(screen.getByRole('option', { name: /Alpha/ })).toHaveClass('min-h-8', 'rounded-md');
+
+    fireEvent.click(screen.getByRole('option', { name: /Alpha/ }));
+    const chip = screen.getByRole('button', { name: 'Remove Alpha' }).parentElement;
+    expect(chip).toHaveClass('rounded-md', 'bg-bg-muted');
+  });
 });

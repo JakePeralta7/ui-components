@@ -34,6 +34,8 @@ export interface StatusBadgeProps {
   status: string | null | undefined;
   label?: ReactNode;
   toneMap?: Record<string, BadgeVariant>;
+  /** Optional 6px tone dot before the label. Additive; defaults to false. */
+  dot?: boolean;
   className?: string;
 }
 
@@ -45,11 +47,12 @@ export function statusTone(
   return toneMap[normalized] ?? DEFAULT_STATUS_TONES[normalized] ?? 'neutral';
 }
 
-export function StatusBadge({ status, label, toneMap, className }: StatusBadgeProps) {
+export function StatusBadge({ status, label, toneMap, dot = false, className }: StatusBadgeProps) {
   const normalized = (status ?? 'unknown').toLowerCase();
   return (
     <Badge
       variant={statusTone(normalized, toneMap)}
+      dot={dot}
       {...(className !== undefined ? { className } : {})}
     >
       {label ?? normalized}

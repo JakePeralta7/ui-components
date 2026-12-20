@@ -139,14 +139,14 @@ export function FileTree({
             }
           }}
           className={cn(
-            'focus-ring flex min-w-0 items-center gap-1 rounded-sm transition-colors duration-fast hover:bg-bg-muted',
+            'focus-ring flex min-h-8 min-w-0 items-center gap-1 rounded-md transition-colors duration-fast hover:bg-bg-muted',
             selectedPath === file.path && 'bg-bg-muted text-fg',
           )}
         >
-          <span className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1 text-small">
+          <span className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-small">
             <span className="truncate">{node.name}</span>
             {file.size !== undefined ? (
-              <span className="ms-auto shrink-0 text-caption text-fg-faint">
+              <span className="ms-auto shrink-0 text-caption text-fg-faint tabular-nums">
                 {formatFileSize(file.size)}
               </span>
             ) : null}
@@ -159,7 +159,7 @@ export function FileTree({
                 event.stopPropagation();
                 onRemove(file);
               }}
-              className="focus-ring rounded-sm p-1 text-fg-subtle transition-colors duration-fast hover:bg-danger-500/10 hover:text-danger-500"
+              className="focus-ring rounded-md p-1 text-fg-subtle transition-colors duration-fast hover:bg-danger-500/10 hover:text-danger-700"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -177,7 +177,7 @@ export function FileTree({
           data-path={node.path}
           aria-expanded={open}
           onClick={() => toggle(node.path)}
-          className="focus-ring flex w-full items-center gap-1 rounded-sm px-1.5 py-1 text-start text-small text-fg-muted transition-colors duration-fast hover:bg-bg-muted"
+          className="focus-ring flex min-h-8 w-full items-center gap-1 rounded-md px-2 py-1 text-start text-small text-fg-muted transition-colors duration-fast hover:bg-bg-muted"
         >
           <ChevronRight
             className={cn('h-3.5 w-3.5 shrink-0 transition-transform', open && 'rotate-90')}
@@ -187,7 +187,7 @@ export function FileTree({
         </button>
         {open ? (
           // biome-ignore lint/a11y/useSemanticElements: this group is the ARIA tree container for child treeitems; a fieldset would break the tree pattern
-          <div role="group" className="ms-4 border-s border-border ps-2">
+          <div role="group" className="ms-4 border-s border-border/60 ps-2">
             {node.children.map(renderNode)}
           </div>
         ) : null}
@@ -196,7 +196,7 @@ export function FileTree({
   };
 
   if (files.length === 0) {
-    return <p className={cn('text-sm text-fg-muted', className)}>{emptyLabel}</p>;
+    return <p className={cn('text-small text-fg-muted', className)}>{emptyLabel}</p>;
   }
 
   return (

@@ -318,7 +318,7 @@ export function Combobox(props: ComboboxProps) {
   const activeOptionId = safeIndex >= 0 ? optionId(safeIndex) : undefined;
 
   const triggerClassName = cn(
-    'focus-ring flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-control bg-bg-surface px-3 py-1.5 text-start text-fg',
+    'focus-ring flex min-h-9 w-full items-center justify-between gap-2 rounded-control border border-control bg-bg-surface px-3 py-1.5 text-start text-fg',
     disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-bg-muted',
   );
   const triggerContent = (
@@ -330,7 +330,7 @@ export function Combobox(props: ComboboxProps) {
           selectedOptions.map((option) => (
             <span
               key={option.value}
-              className="pointer-events-auto relative z-10 inline-flex cursor-default items-center gap-1 rounded-sm bg-bg-muted px-2 py-0.5 text-caption text-fg" /* ui-token-allow: numeric-z */
+              className="pointer-events-auto relative z-10 inline-flex cursor-default items-center gap-1 rounded-md bg-bg-muted px-2 py-0.5 text-caption text-fg" /* ui-token-allow: numeric-z */
             >
               {option.label}
               <button
@@ -378,7 +378,7 @@ export function Combobox(props: ComboboxProps) {
   return (
     <div ref={rootRef} className={cn('relative text-small', className)}>
       {label ? (
-        <span id={labelId} className="mb-1 block font-medium text-fg">
+        <span id={labelId} className="mb-1 block text-label font-medium text-fg-muted">
           {label}
         </span>
       ) : null}
@@ -411,7 +411,7 @@ export function Combobox(props: ComboboxProps) {
               else openWithActive('first');
             }}
             onKeyDown={onKeyDown}
-            className="focus-ring absolute inset-0 rounded-md"
+            className="focus-ring absolute inset-0 rounded-control"
           />
         ) : (
           <div
@@ -433,21 +433,21 @@ export function Combobox(props: ComboboxProps) {
               else openWithActive('first');
             }}
             onKeyDown={onKeyDown}
-            className="focus-ring absolute inset-0 rounded-md"
+            className="focus-ring absolute inset-0 rounded-control"
           />
         )}
         {triggerContent}
       </div>
 
       {open ? (
-        <div className="absolute left-0 right-0 top-full z-dropdown mt-1 rounded-md border border-border bg-bg-surface shadow-lg">
+        <div className="absolute left-0 right-0 top-full z-dropdown mt-1 overflow-hidden rounded-overlay border border-border/70 bg-bg-surface shadow-overlay">
           <span role="status" aria-live="polite" className="sr-only">
             {filtered.length === 0
               ? 'No results found'
               : `${filtered.length} ${filtered.length === 1 ? 'result' : 'results'} found`}
           </span>
           {searchable ? (
-            <div className="relative flex items-center gap-2 border-b border-border px-3 py-2">
+            <div className="relative flex items-center gap-2 border-b border-border/60 px-2.5 py-2">
               <Search
                 className="pointer-events-none absolute start-3 h-4 w-4 shrink-0 text-fg-muted"
                 aria-hidden
@@ -499,7 +499,7 @@ export function Combobox(props: ComboboxProps) {
                   }}
                   onClick={() => toggleOption(option)}
                   className={cn(
-                    'flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-small',
+                    'flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-small',
                     index === safeIndex ? 'bg-bg-muted text-fg' : 'text-fg-muted',
                     option.disabled && 'pointer-events-none opacity-50',
                   )}
