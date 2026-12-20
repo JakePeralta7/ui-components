@@ -29,8 +29,12 @@ export function PopoverContent({
         sideOffset={sideOffset}
         align={align}
         className={cn(
-          'focus-ring z-modal w-72 animate-fade-in overflow-hidden rounded-md border border-border bg-bg-surface p-4 text-fg shadow-lg',
-          'data-[state=closed]:animate-out',
+          'focus-ring z-dropdown w-72 overflow-hidden rounded-overlay border border-border/70 bg-bg-surface p-4 text-fg shadow-overlay',
+          // Radix sets this custom property on the content at runtime.
+          // ui-token-allow: undefined-token
+          'origin-[var(--radix-popover-content-transform-origin)]',
+          'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:[animation-duration:var(--motion-enter)] data-[state=open]:ease-enter',
+          'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:[animation-duration:var(--motion-exit)] data-[state=closed]:ease-exit',
           className,
         )}
         {...props}

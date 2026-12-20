@@ -24,6 +24,20 @@ describe('Popover', () => {
     await user.click(trigger);
     expect(await screen.findByText('Popover body')).toBeInTheDocument();
 
+    const content = screen.getByText('Popover body').parentElement as HTMLElement;
+    expect(content.className).toContain('z-dropdown');
+    expect(content.className).not.toContain('z-modal');
+    expect(content.className).toContain('rounded-overlay');
+    expect(content.className).toContain('border-border/70');
+    expect(content.className).toContain('shadow-overlay');
+    // ui-token-allow: undefined-token
+    expect(content.className).toContain('origin-[var(--radix-popover-content-transform-origin)]');
+    expect(content.className).toContain('data-[state=open]:animate-in');
+    expect(content.className).toContain('zoom-in-95');
+    expect(content.className).toContain('[animation-duration:var(--motion-enter)]');
+    expect(content.className).toContain('data-[state=closed]:animate-out');
+    expect(content.className).toContain('[animation-duration:var(--motion-exit)]');
+
     await user.keyboard('{Escape}');
     expect(screen.queryByText('Popover body')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
