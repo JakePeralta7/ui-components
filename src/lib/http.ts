@@ -490,3 +490,215 @@ export async function fetchJson<T = unknown>(
   if (second.response.ok) return successValue<T>(second.body);
   throw errorFromAttempt(second, input, options);
 }
+
+/** Default header carrying a CSRF token on mutating requests. */
+export const CSRF_HEADER_NAME = 'X-CSRF-Token';
+
+/** Default methods that may carry a CSRF header; safe methods must not. */
+export const CSRF_MUTATING_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'] as const;
+
+/** Default marker used to recognize a CSRF rejection in a code/detail/message. */
+export const CSRF_MARKER = /csrf/i;
+
+/**
+ * Read one cookie by name from `document.cookie`.
+ *
+ * Exact name matching (`xsrf` never matches `xsrf_extra`), safe in SSR or a
+ * missing document (`undefined`). When several cookies share the name (the
+ * same cookie on different paths), the first in `document.cookie` order wins,
+ * matching the browser's most-specific-path-first ordering. Values are
+ * `decodeURIComponent`-decoded; a malformed escape sequence falls back to the
+ * raw value instead of throwing. A present but empty cookie returns `''`.
+ */
+export function cookieValue(name: string): string | undefined {
+  if (name === '' || typeof document === 'undefined' || typeof document.cookie !== 'string') {
+    return undefined;
+  }
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim();
+    if (trimmed === '') continue;
+    const separator = trimmed.indexOf('=');
+    const key = separator === -1 ? trimmed : trimmed.slice(0, separator);
+    if (key !== name) continue;
+    const raw = separator === -1 ? '' : trimmed.slice(separator + 1);
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
+  return undefined;
+}
+
+/** Options for {@link isCsrfRejection}; both default to the fleet values. */
+export interface CsrfRejectionOptions {
+  /** HTTP status that marks a rejection (default `403`). */
+  status?: number | undefined;
+  /** Marker searched in `code`, `detail` and `message` (default {@link CSRF_MARKER}). */
+  marker?: RegExp | string | undefined;
+}
+
+function matchesMarker(value: string | undefined, marker: RegExp | string): boolean {
+  if (!value) return false;
+  if (typeof marker === 'string') {
+    return marker !== '' && value.toLowerCase().includes(marker.toLowerCase());
+  }
+  // A caller-supplied /g or /y regex keeps state between calls; reset it.
+  marker.lastIndex = 0;
+  return marker.test(value);
+}
+
+/**
+ * Whether an error looks like a rejected CSRF token: the configured status
+ * (default `403`) plus a CSRF marker in `code`, `detail` or `message`
+ * (default `/csrf/i`). This is a structural check, not a message-wording
+ * check, so every host's envelope style works.
+ */
+export function isCsrfRejection(error: ApiError, options: CsrfRejectionOptions = {}): boolean {
+  const status = options.status ?? 403;
+  if (error.status !== status) return false;
+  const marker = options.marker ?? CSRF_MARKER;
+  return (
+    matchesMarker(error.code, marker) ||
+    matchesMarker(error.detail, marker) ||
+    matchesMarker(error.message, marker)
+  );
+}
+
+/** Options for {@link csrfRetry}. */
+export interface CsrfRetryOptions {
+  /** Returns the current CSRF token; sync or async. Empty/failed means give up. */
+  getToken: () => string | null | undefined | Promise<string | null | undefined>;
+  /** Header to set (default {@link CSRF_HEADER_NAME}). */
+  headerName?: string | undefined;
+  /** HTTP status that marks a rejection (default `403`). */
+  status?: number | undefined;
+  /** Marker searched in `code`, `detail` and `message` (default {@link CSRF_MARKER}). */
+  marker?: RegExp | string | undefined;
+  /** Full rejection predicate; overrides `status`/`marker` when supplied. */
+  predicate?: ((error: ApiError) => boolean) | undefined;
+  /** Methods allowed to carry the header (default {@link CSRF_MUTATING_METHODS}). */
+  mutatingMethods?: readonly string[] | undefined;
+}
+
+/** The retry hook shape {@link csrfRetry} returns (compatible with `FetchJsonOptions.retry`). */
+export type CsrfRetry = (context: RetryContext) => Promise<RequestInit | undefined>;
+
+function withHeader(headers: HeadersInit | undefined, name: string, value: string): HeadersInit {
+  const lower = name.toLowerCase();
+  if (typeof Headers !== 'undefined' && headers instanceof Headers) {
+    const next = new Headers(headers);
+    next.set(name, value);
+    return next;
+  }
+  if (Array.isArray(headers)) {
+    const next = headers.filter(([key]) => key.toLowerCase() !== lower);
+    next.push([name, value]);
+    return next;
+  }
+  const next: Record<string, string> = {};
+  if (headers) {
+    for (const [key, headerValue] of Object.entries(headers)) {
+      if (key.toLowerCase() !== lower) next[key] = headerValue;
+    }
+  }
+  next[name] = value;
+  return next;
+}
+
+/**
+ * Build a one-shot `fetchJson` retry hook for CSRF refresh-and-retry.
+ *
+ * It retries only when the rejection predicate matches, the request method is
+ * mutating, and the token getter returns a non-empty token; then it returns
+ * the original init with the CSRF header replaced. `fetchJson` already limits
+ * retries to one attempt, so a second rejection is final. Safe methods never
+ * get the header (the published host contract), and a throwing token getter
+ * declines instead of masking the original error.
+ */
+export function csrfRetry(options: CsrfRetryOptions): CsrfRetry {
+  const headerName = options.headerName ?? CSRF_HEADER_NAME;
+  const status = options.status ?? 403;
+  const marker = options.marker ?? CSRF_MARKER;
+  const predicate =
+    options.predicate ?? ((error: ApiError) => isCsrfRejection(error, { status, marker }));
+  const methods = new Set(
+    (options.mutatingMethods ?? CSRF_MUTATING_METHODS).map((method) => method.toUpperCase()),
+  );
+
+  return async (context) => {
+    if (!predicate(context.error)) return undefined;
+    const method = (context.init.method ?? 'GET').toUpperCase();
+    if (!methods.has(method)) return undefined;
+    let token: string | null | undefined;
+    try {
+      token = await options.getToken();
+    } catch {
+      return undefined;
+    }
+    if (!token) return undefined;
+    return { ...context.init, headers: withHeader(context.init.headers, headerName, token) };
+  };
+}
+
+/** Handler invoked once per unauthorized flight. */
+export type UnauthorizedHandler = () => void;
+
+/**
+ * Single-flight latch for a host's 401 reaction (navigate to login, clear the
+ * session cache, ...). The host owns the policy; this only guarantees the
+ * handler runs once until {@link UnauthorizedSignal.reset}.
+ */
+export interface UnauthorizedSignal {
+  /** Whether a notification was delivered since the last reset. */
+  readonly notified: boolean;
+  /** Install (or clear with `null`) the handler. Does not replay past flights. */
+  setHandler(handler: UnauthorizedHandler | null): void;
+  /** Deliver one notification; returns whether a handler ran. */
+  notify(): boolean;
+  /** Clear the flight latch so the next 401 notifies again. */
+  reset(): void;
+  /** Clear both the handler and the latch. */
+  dispose(): void;
+}
+
+/**
+ * Create a single-flight unauthorized signal.
+ *
+ * Concurrent 401s deliver once; a host that finishes its login redirect calls
+ * {@link UnauthorizedSignal.reset} (or recreates the signal) before the next
+ * flight. A handler error is swallowed so the 401 path keeps its original
+ * error, and a notify without a handler does not consume the flight.
+ */
+export function createUnauthorizedSignal(): UnauthorizedSignal {
+  let handler: UnauthorizedHandler | null = null;
+  let notified = false;
+
+  return {
+    get notified() {
+      return notified;
+    },
+    setHandler(next) {
+      handler = next;
+    },
+    notify() {
+      if (notified) return false;
+      const current = handler;
+      if (!current) return false;
+      notified = true;
+      try {
+        current();
+      } catch {
+        // A host handler (navigation, cache clear) must not mask the 401.
+      }
+      return true;
+    },
+    reset() {
+      notified = false;
+    },
+    dispose() {
+      handler = null;
+      notified = false;
+    },
+  };
+}
