@@ -261,13 +261,16 @@ export function countTokens(doc) {
   return counts;
 }
 
-function splitWordsRespectingQuotes(value) {
+function splitWordsRespectingGroups(value) {
   const tokens = [];
   let current = '';
   let inQuotes = false;
+  let depth = 0;
   for (const ch of value) {
     if (ch === '"') inQuotes = !inQuotes;
-    if (ch === ' ' && !inQuotes) {
+    if (ch === '(' && !inQuotes) depth += 1;
+    if (ch === ')' && !inQuotes && depth > 0) depth -= 1;
+    if (ch === ' ' && !inQuotes && depth === 0) {
       if (current) tokens.push(current);
       current = '';
     } else {
@@ -298,14 +301,59 @@ function renderComment(description, indent) {
   return lines;
 }
 
+// Top-level comma segments (quotes and parentheses respected), comma kept
+// on the segment it terminates.
+function splitTopLevelCommas(value) {
+  const chunks = [];
+  let current = '';
+  let inQuotes = false;
+  let depth = 0;
+  for (const ch of value) {
+    if (ch === '"') inQuotes = !inQuotes;
+    if (!inQuotes) {
+      if (ch === '(') depth += 1;
+      else if (ch === ')' && depth > 0) depth -= 1;
+    }
+    current += ch;
+    if (ch === ',' && !inQuotes && depth === 0) {
+      chunks.push(current.trim());
+      current = '';
+    }
+  }
+  if (current.trim()) chunks.push(current.trim());
+  return chunks;
+}
+
 function renderDeclaration(name, value, indent) {
   const single = `${indent}--${name}: ${value};`;
   if (single.length <= DECLARATION_WIDTH) return [single];
   const lines = [`${indent}--${name}:`];
   const contPrefix = `${indent}  `;
+  // Comma-separated value lists (shadow layers, font stacks) wrap at the comma
+  // boundaries, matching Biome's CSS formatter; each segment stays intact.
+  const chunks = splitTopLevelCommas(value);
+  if (
+    chunks.length > 1 &&
+    chunks.every((chunk) => chunk.length + contPrefix.length <= DECLARATION_WIDTH)
+  ) {
+    let current = contPrefix;
+    let empty = true;
+    for (const chunk of chunks) {
+      const candidate = empty ? current + chunk : `${current} ${chunk}`;
+      if (candidate.length > DECLARATION_WIDTH && !empty) {
+        lines.push(current);
+        current = contPrefix + chunk;
+      } else {
+        current = candidate;
+      }
+      empty = false;
+    }
+    lines.push(`${current};`);
+    return lines;
+  }
   let current = contPrefix;
   let empty = true;
-  for (const word of splitWordsRespectingQuotes(value)) {
+  for (const word of splitWordsRespectingGroups(value)) {
     const candidate = empty ? current + word : `${current} ${word}`;
     if (candidate.length > DECLARATION_WIDTH && !empty) {
       lines.push(current);

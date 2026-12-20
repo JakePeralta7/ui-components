@@ -19,6 +19,10 @@
   --color-border: hsl(var(--border-default));
   --color-border-strong: hsl(var(--border-strong));
   --color-border-focus: hsl(var(--border-focus));
+  /* Control boundary (token --border-control): border-border-control,
+     plus the short border-control alias used by the UX spec. */
+  --color-border-control: hsl(var(--border-control));
+  --color-control: hsl(var(--border-control));
 
   --color-accent-50: hsl(var(--accent-50));
   --color-accent-100: hsl(var(--accent-100));
@@ -61,6 +65,12 @@
   --text-small--line-height: var(--line-height-small);
   --text-caption: var(--font-size-caption);
   --text-caption--line-height: var(--line-height-caption);
+  --text-label: var(--font-size-label);
+  --text-label--line-height: var(--line-height-label);
+
+  /* Tracking: display for page/section titles, caps for uppercase metadata. */
+  --tracking-display: var(--tracking-display);
+  --tracking-caps: var(--tracking-caps);
 
   /* Spacing/size: semantic names alongside Tailwind's numeric scale. */
   --spacing-page-x: var(--space-6);
@@ -69,6 +79,14 @@
   --spacing-card-lg: var(--space-8);
   --spacing-section: var(--space-8);
   --spacing-control: var(--space-3);
+  /* Control heights: sm 32px, md 36px, lg 40px. --spacing-control above is
+     the legacy 12px inner padding and keeps its meaning. */
+  --spacing-control-sm: var(--size-control-sm);
+  --spacing-control-md: var(--size-control);
+  --spacing-control-lg: var(--size-control-lg);
+  /* Table row heights: comfortable 40px, compact 32px. */
+  --spacing-row: var(--size-row);
+  --spacing-row-compact: var(--size-row-compact);
   --container-content: var(--size-content-max);
   --container-content-wide: var(--size-content-wide-max);
 
@@ -100,13 +118,21 @@
   --radius-sm: var(--token-radius-sm);
   --radius-md: var(--token-radius-md);
   --radius-lg: var(--token-radius-lg);
+  --radius-control: var(--token-radius-control);
+  --radius-card: var(--token-radius-card);
+  --radius-overlay: var(--token-radius-overlay);
 
+  --shadow-xs: var(--token-shadow-xs);
   --shadow-sm: var(--token-shadow-sm);
   --shadow-md: var(--token-shadow-md);
   --shadow-lg: var(--token-shadow-lg);
+  --shadow-overlay: var(--token-shadow-overlay);
 
-  /* Semantic easing curves: produce ease-standard / ease-emphasized. */
+  /* Semantic easing curves: produce ease-standard, ease-enter, ease-exit
+     and ease-emphasized. */
   --ease-standard: var(--ease-standard);
+  --ease-enter: var(--ease-enter);
+  --ease-exit: var(--ease-exit);
   --ease-emphasized: var(--ease-emphasized);
 
   --animate-fade-in: fadeIn var(--motion-base) ease-out;
@@ -125,6 +151,26 @@
 
 @utility duration-slow {
   transition-duration: var(--motion-slow);
+}
+
+@utility duration-press {
+  transition-duration: var(--motion-press);
+}
+
+@utility duration-hover {
+  transition-duration: var(--motion-hover);
+}
+
+@utility duration-enter {
+  transition-duration: var(--motion-enter);
+}
+
+@utility duration-exit {
+  transition-duration: var(--motion-exit);
+}
+
+@utility duration-emphasized {
+  transition-duration: var(--motion-emphasized);
 }
 
 @utility z-base {
@@ -167,6 +213,14 @@
   &:focus-visible {
     outline: var(--focus-ring-width) solid hsl(var(--focus-ring-color));
     outline-offset: var(--focus-ring-offset);
+  }
+}
+
+/* Inset variant for dense cells and rows, where an offset ring would clip. */
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid hsl(var(--focus-ring-color));
+    outline-offset: calc(-1 * var(--focus-ring-offset));
   }
 }
 

@@ -115,6 +115,15 @@
           }
         }
       },
+      "border-control": {
+        "$value": "220 12% 58%",
+        "$description": "Control boundary for inputs, selects, textareas and checkboxes (3:1 on the app and surface backgrounds). Cards, dividers and other decorative hairlines stay on --border-default.",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
       "border-focus": {
         "$value": "224 67% 51%",
         "$extensions": {
@@ -442,6 +451,41 @@
             "representation": "dimension"
           }
         }
+      },
+      "font-size-label": {
+        "$value": "0.8125rem",
+        "$description": "13px label step for form labels, menu labels, table headers and dense control text.",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "line-height-label": {
+        "$value": "1.125rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "tracking-display": {
+        "$value": "-0.011em",
+        "$description": "Tighter tracking for page and section titles.",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "tracking-caps": {
+        "$value": "0.06em",
+        "$description": "Wider tracking for uppercase metadata and table headers.",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
       }
     },
     "spacingAndSize": {
@@ -550,8 +594,24 @@
           }
         }
       },
+      "size-control-sm": {
+        "$value": "2rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
       "size-control": {
         "$value": "2.25rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-control-lg": {
+        "$value": "2.5rem",
         "$extensions": {
           "ui-components": {
             "representation": "dimension"
@@ -561,6 +621,24 @@
       "size-control-touch": {
         "$value": "2.75rem",
         "$description": "Minimum coarse-pointer target (44px at the default root size); hosts apply the touch-target utility from theme.css where they need it.",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-row": {
+        "$value": "2.5rem",
+        "$description": "Comfortable table row height.",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "size-row-compact": {
+        "$value": "2rem",
+        "$description": "Dense table row height.",
         "$extensions": {
           "ui-components": {
             "representation": "dimension"
@@ -851,8 +929,40 @@
           }
         }
       },
+      "token-radius-control": {
+        "$value": "0.5rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "token-radius-card": {
+        "$value": "0.75rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "token-radius-overlay": {
+        "$value": "0.875rem",
+        "$extensions": {
+          "ui-components": {
+            "representation": "dimension"
+          }
+        }
+      },
+      "token-shadow-xs": {
+        "$value": "0 0.0625rem 0.125rem rgb(16 24 40 / 0.04), 0 0 0 0.0625rem rgb(16 24 40 / 0.04)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "shadow"
+          }
+        }
+      },
       "token-shadow-sm": {
-        "$value": "0 0.0625rem 0.125rem rgb(0 0 0 / 0.06)",
+        "$value": "0 0.0625rem 0.1875rem rgb(16 24 40 / 0.06), 0 0.0625rem 0.125rem rgb(16 24 40 / 0.04)",
         "$extensions": {
           "ui-components": {
             "representation": "shadow"
@@ -860,7 +970,7 @@
         }
       },
       "token-shadow-md": {
-        "$value": "0 0.25rem 0.75rem rgb(0 0 0 / 0.08)",
+        "$value": "0 0.25rem 0.75rem -0.125rem rgb(16 24 40 / 0.08), 0 0.125rem 0.375rem -0.125rem rgb(16 24 40 / 0.05)",
         "$extensions": {
           "ui-components": {
             "representation": "shadow"
@@ -868,7 +978,15 @@
         }
       },
       "token-shadow-lg": {
-        "$value": "0 0.75rem 2rem rgb(0 0 0 / 0.12)",
+        "$value": "0 1rem 2.5rem -0.5rem rgb(16 24 40 / 0.16), 0 0.25rem 0.75rem -0.25rem rgb(16 24 40 / 0.08)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "shadow"
+          }
+        }
+      },
+      "token-shadow-overlay": {
+        "$value": "0 1.5rem 4rem -0.75rem rgb(16 24 40 / 0.24), 0 0.5rem 1.5rem -0.5rem rgb(16 24 40 / 0.12)",
         "$extensions": {
           "ui-components": {
             "representation": "shadow"
@@ -899,6 +1017,46 @@
           }
         }
       },
+      "motion-press": {
+        "$value": "80ms",
+        "$extensions": {
+          "ui-components": {
+            "representation": "duration"
+          }
+        }
+      },
+      "motion-hover": {
+        "$value": "120ms",
+        "$extensions": {
+          "ui-components": {
+            "representation": "duration"
+          }
+        }
+      },
+      "motion-enter": {
+        "$value": "160ms",
+        "$extensions": {
+          "ui-components": {
+            "representation": "duration"
+          }
+        }
+      },
+      "motion-exit": {
+        "$value": "100ms",
+        "$extensions": {
+          "ui-components": {
+            "representation": "duration"
+          }
+        }
+      },
+      "motion-emphasized": {
+        "$value": "240ms",
+        "$extensions": {
+          "ui-components": {
+            "representation": "duration"
+          }
+        }
+      },
       "motion-reduced": {
         "$value": "0.01ms",
         "$extensions": {
@@ -916,8 +1074,24 @@
           }
         }
       },
-      "ease-emphasized": {
+      "ease-enter": {
         "$value": "cubic-bezier(0.2, 0, 0, 1)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "cubic-bezier"
+          }
+        }
+      },
+      "ease-exit": {
+        "$value": "cubic-bezier(0.4, 0, 1, 1)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "cubic-bezier"
+          }
+        }
+      },
+      "ease-emphasized": {
+        "$value": "cubic-bezier(0.16, 1, 0.3, 1)",
         "$extensions": {
           "ui-components": {
             "representation": "cubic-bezier"
@@ -1014,6 +1188,14 @@
       },
       "border-focus": {
         "$value": "220 90% 65%",
+        "$extensions": {
+          "ui-components": {
+            "representation": "hsl-channels"
+          }
+        }
+      },
+      "border-control": {
+        "$value": "228 9% 46%",
         "$extensions": {
           "ui-components": {
             "representation": "hsl-channels"
@@ -1243,6 +1425,48 @@
           }
         }
       }
+    },
+    "effectsAndMotion": {
+      "token-shadow-xs": {
+        "$value": "0 0 0 0.0625rem rgb(255 255 255 / 0.04)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "shadow"
+          }
+        }
+      },
+      "token-shadow-sm": {
+        "$value": "0 0.0625rem 0.125rem rgb(0 0 0 / 0.4), inset 0 0.0625rem 0 rgb(255 255 255 / 0.04)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "shadow"
+          }
+        }
+      },
+      "token-shadow-md": {
+        "$value": "0 0.25rem 0.75rem rgb(0 0 0 / 0.5), inset 0 0.0625rem 0 rgb(255 255 255 / 0.05)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "shadow"
+          }
+        }
+      },
+      "token-shadow-lg": {
+        "$value": "0 1rem 2.5rem rgb(0 0 0 / 0.6), inset 0 0.0625rem 0 rgb(255 255 255 / 0.06)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "shadow"
+          }
+        }
+      },
+      "token-shadow-overlay": {
+        "$value": "0 1.5rem 4rem rgb(0 0 0 / 0.7), inset 0 0.0625rem 0 rgb(255 255 255 / 0.07)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "shadow"
+          }
+        }
+      }
     }
   },
   "reducedMotion": {
@@ -1264,6 +1488,46 @@
         }
       },
       "motion-slow": {
+        "$value": "var(--motion-reduced)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "motion-press": {
+        "$value": "var(--motion-reduced)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "motion-hover": {
+        "$value": "var(--motion-reduced)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "motion-enter": {
+        "$value": "var(--motion-reduced)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "motion-exit": {
+        "$value": "var(--motion-reduced)",
+        "$extensions": {
+          "ui-components": {
+            "representation": "css-var-reference"
+          }
+        }
+      },
+      "motion-emphasized": {
         "$value": "var(--motion-reduced)",
         "$extensions": {
           "ui-components": {
