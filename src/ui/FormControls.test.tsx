@@ -28,7 +28,12 @@ describe('form control affordances', () => {
 
   it('renders a compact switch track with a 44px hit area', () => {
     render(<Button size="icon" aria-label="Refresh" />);
-    expect(screen.getByRole('button', { name: 'Refresh' })).toHaveClass('h-11', 'w-11');
+    // Icon buttons are 36px on desktop; the 44px touch target applies under coarse pointers.
+    expect(screen.getByRole('button', { name: 'Refresh' })).toHaveClass(
+      'h-control-md',
+      'w-control-md',
+      'pointer-coarse:touch-target',
+    );
 
     render(<Switch aria-label="Notifications" />);
     const control = screen.getByRole('switch');
