@@ -176,6 +176,21 @@ describe('renderTokens', () => {
     expect(rendered.indexOf('/* Surfaces')).toBeLessThan(rendered.indexOf('--bg-app'));
   });
 
+  it('keeps parenthesized CSS functions atomic when wrapping long declarations', () => {
+    const doc = minimalDoc();
+    doc.light.effects = {
+      'token-shadow-md': token(
+        '0 0.25rem 0.75rem -0.125rem rgb(16 24 40 / 0.08), 0 0.125rem 0.375rem -0.125rem rgb(16 24 40 / 0.05)',
+        'shadow',
+      ),
+    };
+    const rendered = renderTokens(doc);
+    // Wrapped at the comma boundary, never inside rgb(...).
+    expect(rendered).toContain('rgb(16 24 40 / 0.08),');
+    expect(rendered).toContain('rgb(16 24 40 / 0.05);');
+    expect(rendered).not.toMatch(/rgb\(16 24 40 \/\n/);
+  });
+
   it('throws instead of rendering an invalid document', () => {
     const doc = minimalDoc();
     delete doc.dark;
@@ -184,7 +199,7 @@ describe('renderTokens', () => {
 
   it('counts the committed document per mode', () => {
     const doc = readJson(path.join(stylesDir, 'tokens.tokens.json'));
-    expect(countTokens(doc)).toEqual({ light: 110, dark: 38, reducedMotion: 3, total: 151 });
+    expect(countTokens(doc)).toEqual({ light: 131, dark: 44, reducedMotion: 8, total: 183 });
   });
 });
 
@@ -192,7 +207,7 @@ describe('committed tokens.css', () => {
   it('is fresh relative to tokens.tokens.json (freshness gate)', () => {
     const result = runCli(['--check']);
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain('151 tokens');
+    expect(result.stdout).toContain('183 tokens');
   });
 
   // scripts/fixtures/tokens-base.css is a verbatim copy of tokens.css at the
@@ -204,7 +219,26 @@ describe('committed tokens.css', () => {
       readFileSync(path.join(repoRoot, 'scripts/fixtures/tokens-base.css'), 'utf8'),
     );
     expect(generated).toEqual(base);
-    expect(generated.filter((entry) => entry.includes(' :: --')).length).toBe(151);
+    expect(generated.filter((entry) => entry.includes(' :: --')).length).toBe(183);
+  });
+
+  it('only overrides dark and reduced-motion tokens that light mode declares', () => {
+    const doc = readJson(path.join(stylesDir, 'tokens.tokens.json'));
+    const names = (node, acc = []) => {
+      for (const [key, child] of Object.entries(node)) {
+        if (key.startsWith('$')) continue;
+        if (child && typeof child === 'object' && '$value' in child) acc.push(key);
+        else if (child && typeof child === 'object') names(child, acc);
+      }
+      return acc;
+    };
+    const light = new Set(names(doc.light));
+    for (const mode of ['dark', 'reducedMotion']) {
+      expect(
+        names(doc[mode]).filter((name) => !light.has(name)),
+        mode,
+      ).toEqual([]);
+    }
   });
 });
 

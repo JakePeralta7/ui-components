@@ -96,6 +96,12 @@ for (const fg of ['--border-focus', '--border-strong', '--accent-500']) {
     PAIRS.push({ fg, bg, min: NON_TEXT_MIN, kind: 'non-text' });
   }
 }
+// --border-control is the control boundary (WCAG 1.4.11), gated on the app and
+// surface backgrounds controls actually sit on. It is not a divider, so it is
+// not gated on the muted/inset surfaces where it measures below 3:1.
+for (const bg of ['--bg-app', '--bg-surface']) {
+  PAIRS.push({ fg: '--border-control', bg, min: NON_TEXT_MIN, kind: 'non-text' });
+}
 
 function stripComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, '');

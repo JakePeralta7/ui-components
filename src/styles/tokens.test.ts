@@ -47,11 +47,11 @@ const INTERNAL_ONLY_TOKENS = new Set([
   '--space-16',
   // Raw component sizes with no matching Tailwind namespace (the semantic
   // ones that do have one are mapped: --size-content-max/-wide-max in
-  // @theme, --size-header via the #main-content scroll-padding rule, and
-  // --size-control-touch via the touch-target utility).
+  // @theme, --size-header via the #main-content scroll-padding rule,
+  // --size-control via --spacing-control-md, and --size-control-touch via
+  // the touch-target utility).
   '--size-icon-sm',
   '--size-icon-md',
-  '--size-control',
   '--size-sidebar',
   '--size-sidebar-collapsed',
 ]);
@@ -112,6 +112,14 @@ function resolvedVarName(css: string, name: string): string {
   const match = new RegExp(`${name}:\\s*var\\(\\s*(--[a-z0-9-]+)\\s*\\)`).exec(css);
   if (!match?.[1]) throw new Error(`${name} var() reference not found`);
   return match[1];
+}
+
+// First declaration of a custom property, whitespace-normalized (shadows wrap
+// across lines in the generated CSS).
+function tokenValue(css: string, name: string): string {
+  const match = new RegExp(`${name}:\\s*([^;]+);`).exec(css);
+  if (!match?.[1]) throw new Error(`${name} not found`);
+  return match[1].trim().replace(/\s+/g, ' ');
 }
 
 describe('shared token mapping', () => {
@@ -361,24 +369,33 @@ describe('shared token mapping', () => {
       ['--space-16', 64],
       ['--size-icon-sm', 16],
       ['--size-icon-md', 20],
+      ['--size-control-sm', 32],
       ['--size-control', 36],
+      ['--size-control-lg', 40],
       ['--size-control-touch', 44],
+      ['--size-row', 40],
+      ['--size-row-compact', 32],
       ['--size-header', 64],
       ['--size-sidebar', 240],
       ['--size-sidebar-collapsed', 64],
       ['--focus-ring-width', 2],
       ['--focus-ring-offset', 2],
       ['--scrollbar-width', 10],
+      ['--font-size-label', 13],
+      ['--line-height-label', 18],
       ['--token-radius-sm', 4],
       ['--token-radius-md', 6],
       ['--token-radius-lg', 10],
+      ['--token-radius-control', 8],
+      ['--token-radius-card', 12],
+      ['--token-radius-overlay', 14],
     ];
     for (const [name, px] of cases) {
       expect(lengthTokenPxAtDefault(tokensCss, name), name).toBeCloseTo(px, 5);
     }
-    expect(tokensCss).toContain('0 0.0625rem 0.125rem');
-    expect(tokensCss).toContain('0 0.25rem 0.75rem');
-    expect(tokensCss).toContain('0 0.75rem 2rem');
+    expect(tokensCss).toContain('0 0.0625rem 0.1875rem');
+    expect(tokensCss).toContain('0 0.25rem 0.75rem -0.125rem');
+    expect(tokensCss).toContain('0 1rem 2.5rem -0.5rem');
     // No px lengths remain in token declarations (comments stripped).
     expect(stripComments(tokensCss)).not.toMatch(/\dpx\b/);
   });
@@ -419,7 +436,9 @@ describe('shared token mapping', () => {
 
   it('maps semantic easing tokens into the Tailwind ease namespace', () => {
     expect(tokensCss).toContain('--ease-standard: cubic-bezier(0.4, 0, 0.2, 1)');
-    expect(tokensCss).toContain('--ease-emphasized: cubic-bezier(0.2, 0, 0, 1)');
+    expect(tokensCss).toContain('--ease-enter: cubic-bezier(0.2, 0, 0, 1)');
+    expect(tokensCss).toContain('--ease-exit: cubic-bezier(0.4, 0, 1, 1)');
+    expect(tokensCss).toContain('--ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1)');
     expect(themeCss).toContain('--ease-standard: var(--ease-standard)');
     expect(themeCss).toContain('--ease-emphasized: var(--ease-emphasized)');
   });
@@ -458,5 +477,147 @@ describe('shared token mapping', () => {
     // always more prominent against its track.
     expect(lightHover).toBeLessThan(lightThumb);
     expect(darkHover).toBeGreaterThan(darkThumb);
+  });
+
+  it('keeps the legacy radius utilities at their current values', () => {
+    // Hosts consume rounded-sm/md/lg today; the semantic radii are additive.
+    expect(lengthTokenPxAtDefault(tokensCss, '--token-radius-sm')).toBe(4);
+    expect(lengthTokenPxAtDefault(tokensCss, '--token-radius-md')).toBe(6);
+    expect(lengthTokenPxAtDefault(tokensCss, '--token-radius-lg')).toBe(10);
+    expect(themeCss).toContain('--radius-sm: var(--token-radius-sm)');
+    expect(themeCss).toContain('--radius-md: var(--token-radius-md)');
+    expect(themeCss).toContain('--radius-lg: var(--token-radius-lg)');
+  });
+
+  it('declares the semantic radius, control and row scale additively', () => {
+    expect(lengthTokenPxAtDefault(tokensCss, '--token-radius-control')).toBe(8);
+    expect(lengthTokenPxAtDefault(tokensCss, '--token-radius-card')).toBe(12);
+    expect(lengthTokenPxAtDefault(tokensCss, '--token-radius-overlay')).toBe(14);
+    expect(lengthTokenPxAtDefault(tokensCss, '--size-control-sm')).toBe(32);
+    expect(lengthTokenPxAtDefault(tokensCss, '--size-control')).toBe(36);
+    expect(lengthTokenPxAtDefault(tokensCss, '--size-control-lg')).toBe(40);
+    expect(lengthTokenPxAtDefault(tokensCss, '--size-row')).toBe(40);
+    expect(lengthTokenPxAtDefault(tokensCss, '--size-row-compact')).toBe(32);
+  });
+
+  it('declares the 13px label step and display/caps tracking', () => {
+    expect(lengthTokenPxAtDefault(tokensCss, '--font-size-label')).toBe(13);
+    expect(lengthTokenPxAtDefault(tokensCss, '--line-height-label')).toBe(18);
+    expect(tokensCss).toContain('--tracking-display: -0.011em');
+    expect(tokensCss).toContain('--tracking-caps: 0.06em');
+  });
+
+  it('stores the control border as HSL channel triples in both modes', () => {
+    expect(hslChannels(lightTokens, '--border-control')).toEqual([220, 12, 58]);
+    expect(hslChannels(darkTokens, '--border-control')).toEqual([228, 9, 46]);
+    expect(themeCss).toContain('--color-border-control: hsl(var(--border-control))');
+  });
+
+  it('adds the full shadow ladder with dark inset-highlight overrides', () => {
+    const names = [
+      '--token-shadow-xs',
+      '--token-shadow-sm',
+      '--token-shadow-md',
+      '--token-shadow-lg',
+      '--token-shadow-overlay',
+    ];
+    for (const name of names) {
+      expect(declares(lightTokens, name), `${name} missing from light`).toBe(true);
+      expect(declares(darkTokens, name), `${name} missing from dark`).toBe(true);
+      expect(themeCss).toContain(`${name.replace('--token-', '--')}: var(${name})`);
+    }
+    // Dark elevation reads as a lighter surface plus a 1px top highlight.
+    for (const name of [
+      '--token-shadow-sm',
+      '--token-shadow-md',
+      '--token-shadow-lg',
+      '--token-shadow-overlay',
+    ]) {
+      expect(tokenValue(darkTokens, name), name).toContain('inset 0 0.0625rem 0');
+      expect(tokenValue(darkTokens, name), name).not.toBe(tokenValue(lightTokens, name));
+    }
+    expect(tokenValue(darkTokens, '--token-shadow-xs')).toBe(
+      '0 0 0 0.0625rem rgb(255 255 255 / 0.04)',
+    );
+  });
+
+  it('declares the motion vocabulary and neutralizes it under reduced motion', () => {
+    const motionSteps: Array<[string, string]> = [
+      ['--motion-press', '80ms'],
+      ['--motion-hover', '120ms'],
+      ['--motion-enter', '160ms'],
+      ['--motion-exit', '100ms'],
+      ['--motion-emphasized', '240ms'],
+    ];
+    for (const [name, value] of motionSteps) {
+      expect(tokenValue(tokensCss, name), name).toBe(value);
+    }
+    expect(tokenValue(tokensCss, '--motion-fast')).toBe('120ms');
+    expect(tokenValue(tokensCss, '--motion-base')).toBe('180ms');
+    expect(tokenValue(tokensCss, '--motion-slow')).toBe('240ms');
+    expect(tokenValue(tokensCss, '--ease-enter')).toBe('cubic-bezier(0.2, 0, 0, 1)');
+    expect(tokenValue(tokensCss, '--ease-exit')).toBe('cubic-bezier(0.4, 0, 1, 1)');
+    expect(tokenValue(tokensCss, '--ease-emphasized')).toBe('cubic-bezier(0.16, 1, 0.3, 1)');
+    const reducedMotion = tokensCss.slice(
+      tokensCss.indexOf('@media (prefers-reduced-motion: reduce)'),
+    );
+    for (const name of [
+      '--motion-press',
+      '--motion-hover',
+      '--motion-enter',
+      '--motion-exit',
+      '--motion-emphasized',
+    ]) {
+      expect(reducedMotion).toContain(`${name}: var(--motion-reduced)`);
+    }
+  });
+
+  it('leaves the host-overridable accent contract untouched', () => {
+    const accents: Array<[string, Rgb, Rgb]> = [
+      ['--accent-50', [220, 50, 97], [224, 55, 14]],
+      ['--accent-100', [220, 55, 92], [224, 60, 20]],
+      ['--accent-500', [224, 67, 51], [220, 90, 60]],
+      ['--accent-600', [226, 70, 45], [220, 90, 65]],
+      ['--accent-700', [228, 70, 38], [220, 90, 72]],
+      ['--accent-fg', [0, 0, 100], [222, 25, 8]],
+    ];
+    for (const [name, light, dark] of accents) {
+      expect(hslChannels(lightTokens, name), name).toEqual(light);
+      expect(hslChannels(darkTokens, name), name).toEqual(dark);
+    }
+    expect(resolvedVarName(lightTokens, '--graph-brand-port')).toBe('--accent-500');
+  });
+
+  it('maps the semantic scale and registers the new utilities', () => {
+    for (const mapping of [
+      '--radius-control: var(--token-radius-control)',
+      '--radius-card: var(--token-radius-card)',
+      '--radius-overlay: var(--token-radius-overlay)',
+      '--shadow-xs: var(--token-shadow-xs)',
+      '--shadow-overlay: var(--token-shadow-overlay)',
+      '--text-label: var(--font-size-label)',
+      '--tracking-display: var(--tracking-display)',
+      '--tracking-caps: var(--tracking-caps)',
+      '--spacing-control-sm: var(--size-control-sm)',
+      '--spacing-control-md: var(--size-control)',
+      '--spacing-control-lg: var(--size-control-lg)',
+      '--spacing-row: var(--size-row)',
+      '--spacing-row-compact: var(--size-row-compact)',
+      '--ease-enter: var(--ease-enter)',
+      '--ease-exit: var(--ease-exit)',
+    ]) {
+      expect(themeCss).toContain(mapping);
+    }
+    for (const utility of [
+      'duration-press',
+      'duration-hover',
+      'duration-enter',
+      'duration-exit',
+      'duration-emphasized',
+      'focus-ring-inset',
+    ]) {
+      expect(themeCss).toContain(`@utility ${utility}`);
+    }
+    expect(themeCss).toContain('outline-offset: calc(-1 * var(--focus-ring-offset))');
   });
 });
