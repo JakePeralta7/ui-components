@@ -14,12 +14,7 @@
  */
 
 export type HostAccentVarName =
-  | '--accent-50'
-  | '--accent-100'
-  | '--accent-500'
-  | '--accent-600'
-  | '--accent-700'
-  | '--accent-fg';
+  '--accent-50' | '--accent-100' | '--accent-500' | '--accent-600' | '--accent-700' | '--accent-fg';
 
 export type HostAccentScale = Record<HostAccentVarName, string>;
 

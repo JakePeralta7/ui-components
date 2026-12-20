@@ -98,6 +98,9 @@ describe('renderHostThemes', () => {
     }));
     const rendered = renderHostThemes(hosts);
     expect(rendered).toContain('GENERATED from the five consumer apps');
+    expect(rendered).toContain(
+      "  '--accent-50' | '--accent-100' | '--accent-500' | '--accent-600' | '--accent-700' | '--accent-fg';",
+    );
     expect(rendered).toContain("id: 'plogger'");
     expect(rendered).toContain("'--accent-fg': '172 78% 7%'");
     expect(rendered.endsWith('\n')).toBe(true);
