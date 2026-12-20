@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoSeriousAxeViolations } from '../test/axe';
@@ -131,7 +132,9 @@ describe('DataTable', () => {
     expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('0 of 3 results');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    fireEvent.click(
+      within(screen.getByRole('status')).getByRole('button', { name: 'Clear filters' }),
+    );
     expect(screen.getByText('Alpha')).toBeInTheDocument();
     expect(screen.getByText('Beta')).toBeInTheDocument();
     expect(screen.getByText('Gamma')).toBeInTheDocument();
@@ -196,7 +199,12 @@ describe('DataTable', () => {
     const { container } = renderTable({ loading: true, loadingRows: 3 });
 
     expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
-    expect(container.querySelectorAll('tbody .animate-pulse')).toHaveLength(3);
+    expect(container.querySelectorAll('tbody .dt-shimmer')).toHaveLength(3);
+    // Deterministic widths rotate per row instead of one uniform block.
+    const widths = Array.from(container.querySelectorAll('tbody .dt-shimmer')).map((cell) =>
+      cell.className.split(' ').find((name) => name.startsWith('w-')),
+    );
+    expect(widths).toEqual(['w-2/5', 'w-3/5', 'w-1/2']);
     expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
     expect(screen.queryByText('Beta')).not.toBeInTheDocument();
     expect(screen.queryByText('Gamma')).not.toBeInTheDocument();
@@ -237,18 +245,29 @@ describe('DataTable', () => {
     // ... and stickiness sits on the header cells (reliable across browsers),
     // not on the <thead> itself.
     const header = screen.getByRole('columnheader');
-    expect(header).toHaveClass('sticky', 'top-0', 'bg-bg-muted');
+    expect(header).toHaveClass(
+      'sticky',
+      'top-0',
+      'bg-bg-muted/60',
+      'backdrop-blur-sm',
+      'text-caption',
+      'uppercase',
+      'tracking-caps',
+    );
     expect(header.closest('thead')).not.toHaveClass('sticky');
   });
 
   it('tightens cell padding in compact density and keeps comfortable padding by default', () => {
     const { unmount } = renderTable();
-    expect(screen.getByText('Alpha').closest('td')).toHaveClass('px-4', 'py-3');
+    // Comfortable rows are 40px (the EAB-57 --size-row token).
+    expect(screen.getByText('Alpha').closest('td')).toHaveClass('h-row', 'px-4', 'py-1.5');
+    expect(screen.getByRole('columnheader')).toHaveClass('h-10', 'px-4');
     unmount();
 
     renderTable({ density: 'compact' });
-    expect(screen.getByText('Alpha').closest('td')).toHaveClass('px-3', 'py-1.5');
-    expect(screen.getByRole('columnheader')).toHaveClass('px-3', 'py-2');
+    // Compact rows are 32px (--size-row-compact) and the header drops to 36px.
+    expect(screen.getByText('Alpha').closest('td')).toHaveClass('h-row-compact', 'px-3', 'py-0.5');
+    expect(screen.getByRole('columnheader')).toHaveClass('h-9', 'px-3');
   });
 
   it('global search filters across columns and reports the match count', () => {
@@ -529,14 +548,16 @@ describe('DataTable', () => {
     expect(screen.queryByRole('button', { name: /shared subtext/ })).not.toBeInTheDocument();
   });
 
-  it('shows the refreshing bar without hiding rows', () => {
+  it('shows the 2px indeterminate refreshing bar without hiding rows', () => {
     const { container, unmount } = renderTable({ refreshing: true });
     expect(screen.getByText('Alpha')).toBeInTheDocument();
-    expect(container.querySelectorAll('div.animate-pulse')).toHaveLength(1);
+    const bar = container.querySelector('.dt-progress-bar');
+    expect(bar).toBeInTheDocument();
+    expect(bar?.parentElement).toHaveClass('h-0.5', 'overflow-hidden', 'rounded-full');
     unmount();
 
     const second = renderTable();
-    expect(second.container.querySelectorAll('div.animate-pulse')).toHaveLength(0);
+    expect(second.container.querySelector('.dt-progress-bar')).not.toBeInTheDocument();
   });
 
   it('shows the filtered-empty message instead of emptyState while filters match nothing', () => {
@@ -617,6 +638,59 @@ describe('DataTable', () => {
     expect(filter).toHaveClass('border-control', 'focus-ring-inset');
     expect(filter).not.toHaveClass('focus:ring-1');
     expect(filter).not.toHaveClass(OUTLINE_SUPPRESSION);
+  });
+
+  it('marks selected rows with the accent surface and inset rail', () => {
+    renderTable({ selectedKeys: new Set(['2']), onSelectionChange: vi.fn() });
+
+    const selected = screen.getByText('Beta').closest('tr');
+    expect(selected).toHaveClass('dt-row-selected', 'bg-accent-50/60');
+    expect(selected).toHaveAttribute('data-selected', 'true');
+    expect(screen.getByText('Alpha').closest('tr')).not.toHaveClass('dt-row-selected');
+  });
+
+  it('renders 32px filter controls with a 20px clear button', () => {
+    renderTable();
+    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
+
+    const filter = screen.getByRole('textbox', { name: 'Filter Name' });
+    expect(filter).toHaveClass('h-8', 'rounded-md', 'border-control');
+
+    fireEvent.change(filter, { target: { value: 'a' } });
+    expect(screen.getByRole('button', { name: 'Clear Name filter' })).toHaveClass('h-5', 'w-5');
+  });
+
+  it('renders 32px pagination pills', () => {
+    renderTable({ pageSize: 2 });
+
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveClass(
+      'h-8',
+      'min-w-8',
+      'border-border-control',
+    );
+    expect(screen.getByRole('button', { name: 'Previous' })).toHaveClass('h-8', 'min-w-8');
+  });
+
+  it('offers a clear-filters action in the empty state when filters are active', () => {
+    renderTable();
+    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
+      target: { value: 'zzz' },
+    });
+
+    const emptyCell = within(screen.getByRole('table'));
+    expect(emptyCell.getByText('No results match your filters')).toBeInTheDocument();
+    fireEvent.click(emptyCell.getByRole('button', { name: 'Clear filters' }));
+
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.queryByText('No results match your filters')).not.toBeInTheDocument();
+  });
+
+  it('disables shimmer and progress motion under prefers-reduced-motion', () => {
+    const css = readFileSync('src/ui/DataTable.css', 'utf8');
+    const reducedMotion = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(reducedMotion).toMatch(/\.dt-shimmer\s*\{[^}]*animation:\s*none/);
+    expect(reducedMotion).toMatch(/\.dt-progress-bar\s*\{[^}]*animation:\s*none/);
   });
 });
 
@@ -702,7 +776,9 @@ describe('DataTable row activation contract', () => {
                 <option>one</option>
               </select>
               <textarea aria-label="row-textarea" />
-              <label>row-label</label>
+              <label htmlFor="row-label-input">row-label</label>
+              <input id="row-label-input" aria-label="row-label-input" />
+              {/* biome-ignore lint/a11y/useSemanticElements: exercises the [role="button"] row-click exception */}
               <div role="button" tabIndex={0}>
                 row-role-button
               </div>
