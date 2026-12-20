@@ -30,6 +30,7 @@ describe('cn', () => {
       'text-body',
       'text-small',
       'text-caption',
+      'text-label',
     ];
     for (const size of customSizes) {
       expect(cn(size, 'text-fg')).toBe(`${size} text-fg`);
