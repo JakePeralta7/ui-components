@@ -12,7 +12,15 @@
  * [role="button"], [data-no-row-click]), and on Enter/Space when the row
  * itself is focused.
  */
-import { ChevronDown, ChevronRight, ChevronUp, Filter, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronsUpDown,
+  ChevronUp,
+  Filter,
+  SearchX,
+  X,
+} from 'lucide-react';
 import {
   Fragment,
   type ReactNode,
@@ -23,6 +31,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import { cn } from '../lib/cn';
+import { Button } from './Button';
+import './DataTable.css';
+import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 
 export interface Column<T> {
@@ -172,19 +184,27 @@ function normalizePageSize(pageSize: number | undefined): number {
   return DEFAULT_PAGE_SIZE;
 }
 
-function SkeletonCell() {
-  return <div className="h-6.5 bg-bg-muted rounded animate-pulse w-3/5" />;
+// Deterministic widths keep a skeleton row from reading as one uniform
+// block; the row index rotates the sequence so stacked rows differ too.
+const SKELETON_WIDTHS = ['w-2/5', 'w-3/5', 'w-1/2', 'w-4/5', 'w-1/4', 'w-3/4'] as const;
+
+function SkeletonCell({ widthClass }: { widthClass: string }) {
+  return <div className={`dt-shimmer h-4 rounded ${widthClass}`} />;
 }
 
 function SkeletonRow({
   columns,
+  rowIndex,
   leadingCells = 0,
-  cellClassName = 'px-4 py-3',
+  cellClassName = 'px-4 py-2',
 }: {
   columns: NormalizedColumn<unknown>[];
+  rowIndex: number;
   leadingCells?: number;
   cellClassName?: string;
 }) {
+  const widthAt = (index: number) =>
+    SKELETON_WIDTHS[(rowIndex + index) % SKELETON_WIDTHS.length] ?? 'w-1/2';
   return (
     <tr>
       {Array.from({ length: leadingCells }, (_, i) => (
@@ -193,12 +213,12 @@ function SkeletonRow({
           key={`leading-${i}`}
           className={cellClassName}
         >
-          <SkeletonCell />
+          <SkeletonCell widthClass={widthAt(i)} />
         </td>
       ))}
-      {columns.map((col) => (
+      {columns.map((col, i) => (
         <td key={col.id} className={cellClassName}>
-          <SkeletonCell />
+          <SkeletonCell widthClass={widthAt(leadingCells + i)} />
         </td>
       ))}
     </tr>
@@ -369,9 +389,13 @@ export function DataTable<T>({
   const showCards = Boolean(renderCard) && !loading && error == null && processed.length > 0;
 
   const compact = density === 'compact';
-  const headerCellClass = compact ? 'px-3 py-2' : 'px-4 py-3';
-  const filterCellClass = compact ? 'px-3 py-1.5' : 'px-4 py-2';
-  const bodyCellClass = compact ? 'px-3 py-1.5' : 'px-4 py-3';
+  // Row heights come from the EAB-57 semantic row tokens (40px comfortable,
+  // 32px compact); padding only shapes the cell around that fixed height.
+  const headerCellClass = compact ? 'h-9 px-3' : 'h-10 px-4';
+  const filterCellClass = compact ? 'px-3 py-1' : 'px-4 py-1.5';
+  const bodyCellClass = compact ? 'h-row-compact px-3 py-0.5' : 'h-row px-4 py-1.5';
+  const headerTextClass = 'text-caption font-medium uppercase tracking-caps text-fg-muted';
+  const stickyHeaderClass = `sticky top-0 z-sticky border-b border-border bg-bg-muted/60 backdrop-blur-sm ${headerCellClass} text-start ${headerTextClass}`;
   const selectionEnabled = onSelectionChange !== undefined || selectedKeys !== undefined;
   const leadingCellCount = (selectionEnabled ? 1 : 0) + (expandable ? 1 : 0);
   const totalColumns = normalizedColumns.length + leadingCellCount;
@@ -430,7 +454,7 @@ export function DataTable<T>({
   };
 
   const checkboxClassName =
-    'h-4 w-4 cursor-pointer rounded border-control bg-bg-surface text-accent-500 focus-ring';
+    'size-4 cursor-pointer rounded border border-control bg-bg-surface accent-accent-500 focus-ring';
 
   return (
     <div>
@@ -446,14 +470,14 @@ export function DataTable<T>({
               }}
               placeholder={globalSearchPlaceholder ?? 'Search…'}
               aria-label={globalSearchLabel ?? 'Search table'}
-              className="w-full px-2.5 py-1.5 text-base sm:text-xs border border-control rounded-md bg-bg-inset text-fg focus-ring focus:border-accent-500/60 placeholder-fg-faint transition-colors"
+              className="h-8 w-full rounded-md border border-control bg-bg-inset px-2.5 pe-8 text-base text-fg transition-colors placeholder-fg-faint focus-ring focus:border-accent-500/60 sm:text-xs"
             />
             {globalSearchTerm ? (
               <button
                 type="button"
                 onClick={clearGlobalSearch}
                 aria-label="Clear search"
-                className="absolute end-1.5 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg-muted"
+                className="absolute end-1 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-fg-subtle transition-colors hover:bg-bg-muted hover:text-fg focus-ring"
               >
                 <X size={12} />
               </button>
@@ -463,19 +487,18 @@ export function DataTable<T>({
       ) : null}
 
       {refreshing ? (
-        <div aria-hidden="true" className="mb-2 h-1 animate-pulse rounded bg-accent-500/50" />
+        <div aria-hidden="true" className="mb-2 h-0.5 overflow-hidden rounded-full bg-bg-muted">
+          <div className="dt-progress-bar h-full rounded-full bg-accent-500" />
+        </div>
       ) : null}
 
       <div className={scrollContainerClass}>
         <table className="w-full text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
-          <thead className="bg-bg-muted">
+          <thead className="bg-bg-muted/60">
             <tr>
               {selectionEnabled ? (
-                <th
-                  scope="col"
-                  className={`sticky top-0 z-sticky bg-bg-muted ${headerCellClass} w-10 text-start`}
-                >
+                <th scope="col" className={`${stickyHeaderClass} w-10`}>
                   <input
                     ref={selectAllRef}
                     type="checkbox"
@@ -488,10 +511,7 @@ export function DataTable<T>({
                 </th>
               ) : null}
               {expandable ? (
-                <th
-                  scope="col"
-                  className={`sticky top-0 z-sticky bg-bg-muted ${headerCellClass} w-10 text-start`}
-                >
+                <th scope="col" className={`${stickyHeaderClass} w-10`}>
                   <span className="sr-only">Details</span>
                 </th>
               ) : null}
@@ -504,7 +524,7 @@ export function DataTable<T>({
                     aria-sort={
                       activeSort ? (activeSort === 'asc' ? 'ascending' : 'descending') : undefined
                     }
-                    className={`sticky top-0 z-sticky bg-bg-muted ${headerCellClass} text-start font-medium text-fg ${col.headerClassName || ''}`}
+                    className={cn(stickyHeaderClass, col.headerClassName)}
                   >
                     <span className="inline-flex items-center gap-1">
                       {col.sortable ? (
@@ -512,16 +532,19 @@ export function DataTable<T>({
                           type="button"
                           onClick={() => handleSort(col)}
                           aria-label={`Sort by ${col.header}`}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded hover:text-accent-500 focus-ring-inset"
+                          className="group/sort inline-flex cursor-pointer items-center gap-1 rounded text-start transition-colors hover:text-fg focus-ring-inset"
                         >
                           {col.header}
-                          {activeSort ? (
-                            activeSort === 'asc' ? (
-                              <ChevronUp size={14} />
-                            ) : (
-                              <ChevronDown size={14} />
-                            )
-                          ) : null}
+                          {activeSort === 'asc' ? (
+                            <ChevronUp size={14} className="text-accent-500" />
+                          ) : activeSort === 'desc' ? (
+                            <ChevronDown size={14} className="text-accent-500" />
+                          ) : (
+                            <ChevronsUpDown
+                              size={14}
+                              className="opacity-0 transition-opacity duration-fast group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60"
+                            />
+                          )}
                         </button>
                       ) : (
                         col.header
@@ -530,20 +553,21 @@ export function DataTable<T>({
                         <button
                           type="button"
                           onClick={() => setFiltersVisible((v) => !v)}
-                          className={`flex h-11 w-11 items-center justify-center rounded transition-colors focus-ring-inset ${
+                          className={cn(
+                            'flex h-8 w-8 items-center justify-center rounded-md transition-colors focus-ring-inset',
                             filters[col.id]?.trim()
-                              ? 'text-accent-500 bg-accent-500/10'
-                              : 'text-fg-subtle hover:text-fg-muted'
-                          }`}
+                              ? 'bg-accent-500/10 text-accent-500'
+                              : 'text-fg-subtle hover:bg-bg-muted hover:text-fg-muted',
+                          )}
                           title={filtersVisible ? 'Hide filters' : 'Show filters'}
                           aria-label={filtersVisible ? 'Hide filters' : 'Show filters'}
                         >
-                          <Filter size={12} />
+                          <Filter size={14} />
                         </button>
                       ) : null}
                     </span>
                     {col.headerDescription ? (
-                      <span className="block text-xs font-normal text-fg-muted">
+                      <span className="block text-xs font-normal normal-case tracking-normal text-fg-muted">
                         {col.headerDescription}
                       </span>
                     ) : null}
@@ -553,13 +577,17 @@ export function DataTable<T>({
             </tr>
             {filtersVisible ? (
               <tr>
-                {selectionEnabled ? <th scope="col" className={filterCellClass} /> : null}
-                {expandable ? <th scope="col" className={filterCellClass} /> : null}
+                {selectionEnabled ? (
+                  <th scope="col" className={`${filterCellClass} bg-bg-muted/40`} />
+                ) : null}
+                {expandable ? (
+                  <th scope="col" className={`${filterCellClass} bg-bg-muted/40`} />
+                ) : null}
                 {normalizedColumns.map((col) => (
                   <th
                     key={col.id}
                     scope="col"
-                    className={`${filterCellClass} text-start font-normal`}
+                    className={`${filterCellClass} bg-bg-muted/40 text-start font-normal`}
                   >
                     {col.filterable ? (
                       <div className="relative">
@@ -569,14 +597,14 @@ export function DataTable<T>({
                           onChange={(e) => setFilter(col.id, e.target.value)}
                           placeholder={`Filter ${col.header.toLowerCase()}...`}
                           aria-label={`Filter ${col.header}`}
-                          className="w-full px-2.5 py-1.5 text-base sm:text-xs border border-control rounded-md bg-bg-inset text-fg focus-ring-inset focus:border-accent-500/60 placeholder-fg-faint transition-colors"
+                          className="h-8 w-full rounded-md border border-control bg-bg-inset px-2.5 pe-7 text-base text-fg transition-colors placeholder-fg-faint focus-ring-inset focus:border-accent-500/60 sm:text-xs"
                         />
                         {filters[col.id] ? (
                           <button
                             type="button"
                             onClick={() => setFilter(col.id, '')}
                             aria-label={`Clear ${col.header} filter`}
-                            className="absolute end-1.5 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg-muted"
+                            className="absolute end-1 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-fg-subtle transition-colors hover:bg-bg-muted hover:text-fg focus-ring"
                           >
                             <X size={12} />
                           </button>
@@ -604,6 +632,7 @@ export function DataTable<T>({
                 <SkeletonRow
                   // biome-ignore lint/suspicious/noArrayIndexKey: skeleton rows have no stable identity
                   key={i}
+                  rowIndex={i}
                   columns={normalizedColumns as NormalizedColumn<unknown>[]}
                   leadingCells={leadingCellCount}
                   cellClassName={bodyCellClass}
@@ -611,10 +640,23 @@ export function DataTable<T>({
               ))
             ) : processed.length === 0 ? (
               <tr>
-                <td colSpan={totalColumns} className="px-4 py-8 text-center text-fg-muted">
-                  {hasActiveFilters
-                    ? 'No results match your filters'
-                    : (emptyState ?? emptyMessage)}
+                <td colSpan={totalColumns} className="p-0">
+                  {hasActiveFilters ? (
+                    <EmptyState
+                      icon={<SearchX size={24} />}
+                      title="No results match your filters"
+                      description="Try adjusting the search term or clearing the active filters."
+                      action={
+                        <Button variant="secondary" size="sm" onClick={clearFilters}>
+                          Clear filters
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <div className="px-4 py-8 text-center text-fg-muted">
+                      {emptyState ?? emptyMessage}
+                    </div>
+                  )}
                 </td>
               </tr>
             ) : (
@@ -623,10 +665,17 @@ export function DataTable<T>({
                 const expanded =
                   isRowExpanded?.(item) ?? (expandable ? internalExpandedKeys.has(rowKey) : false);
                 const expandedRowId = `${expandedIdPrefix}-expanded-${startIndex + index}`;
+                const isSelected = selectionEnabled && selectedKeySet.has(rowKey);
                 return (
                   <Fragment key={rowKey}>
                     <tr
-                      className={`hover:bg-bg-muted transition-colors duration-fast ${rowClassName?.(item) || ''}${onRowClick ? ' cursor-pointer' : ''}`}
+                      className={cn(
+                        'group transition-colors duration-fast hover:bg-bg-muted/60',
+                        onRowClick && 'cursor-pointer focus-ring-inset',
+                        isSelected && 'dt-row-selected bg-accent-50/60 hover:bg-accent-50/70',
+                        rowClassName?.(item),
+                      )}
+                      data-selected={isSelected || undefined}
                       tabIndex={onRowClick ? 0 : undefined}
                       onClick={
                         onRowClick
@@ -716,12 +765,16 @@ export function DataTable<T>({
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center gap-2 mt-2 text-xs text-fg-muted"
+          className="mt-2 flex h-8 items-center gap-2 text-caption text-fg-muted"
         >
           <span>
             {processed.length} of {sourceRows.length} results
           </span>
-          <button type="button" onClick={clearFilters} className="text-accent-500 hover:underline">
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="rounded text-accent-500 transition-colors hover:text-accent-600 hover:underline focus-ring"
+          >
             Clear filters
           </button>
         </div>
@@ -730,24 +783,24 @@ export function DataTable<T>({
       {pageCount > 1 ? (
         <nav
           aria-label="Table pagination"
-          className="mt-2 flex items-center justify-end gap-2 text-xs text-fg-muted"
+          className="mt-2 flex h-8 items-center justify-end gap-2 text-caption text-fg-muted"
         >
           <button
             type="button"
             onClick={() => setPage((current) => Math.max(1, current - 1))}
             disabled={page === 1}
-            className="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-border px-2 disabled:opacity-40"
+            className="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-border-control bg-bg-surface px-2 text-caption text-fg transition-colors hover:bg-bg-muted focus-ring disabled:cursor-not-allowed disabled:opacity-40"
           >
             Previous
           </button>
-          <span>
+          <span className="tabular-nums">
             Page {page} of {pageCount}
           </span>
           <button
             type="button"
             onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
             disabled={page === pageCount}
-            className="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-border px-2 disabled:opacity-40"
+            className="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-border-control bg-bg-surface px-2 text-caption text-fg transition-colors hover:bg-bg-muted focus-ring disabled:cursor-not-allowed disabled:opacity-40"
           >
             Next
           </button>

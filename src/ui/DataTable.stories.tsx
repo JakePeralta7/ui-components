@@ -147,6 +147,25 @@ export const Selectable: Story = {
   render: () => <SelectableTable />,
 };
 
+function PreselectedTable() {
+  const [selected, setSelected] = useState<ReadonlySet<string | number>>(new Set(['1', '3']));
+  return (
+    <DataTable
+      columns={columns}
+      data={data}
+      keyExtractor={(r) => r.id}
+      caption="Sources (preselected rows)"
+      selectedKeys={selected}
+      onSelectionChange={setSelected}
+      selectionLabel={(r) => `Select ${r.name}`}
+    />
+  );
+}
+
+export const SelectedRows: Story = {
+  render: () => <PreselectedTable />,
+};
+
 function ExpandableTable() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   return (
