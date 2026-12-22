@@ -65,6 +65,13 @@ describe('SettingsSaveBar', () => {
     expect(onDiscardAll).toHaveBeenCalledTimes(1);
   });
 
+  it('uses the contract default labels and disables Discard without a handler', () => {
+    render(<SettingsSaveBar dirty />);
+
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled();
+  });
+
   it('renders Discard all only when its handler is supplied', () => {
     const { rerender } = render(<SettingsSaveBar dirty saveLabel="Save" discardLabel="Discard" />);
     expect(screen.queryByRole('button', { name: 'Discard all' })).not.toBeInTheDocument();

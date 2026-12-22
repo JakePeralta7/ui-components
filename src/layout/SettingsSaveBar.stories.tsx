@@ -6,8 +6,6 @@ const meta = {
   component: SettingsSaveBar,
   args: {
     dirty: true,
-    saveLabel: 'Save changes',
-    discardLabel: 'Discard changes',
     summary: '3 unsaved changes',
     onSave: () => {},
     onDiscard: () => {},
@@ -25,6 +23,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const CustomLabels: Story = {
+  args: { saveLabel: 'Apply', discardLabel: 'Revert' },
+};
 
 export const WithDiscardAll: Story = {
   args: { onDiscardAll: () => {}, discardAllLabel: 'Discard all changes' },

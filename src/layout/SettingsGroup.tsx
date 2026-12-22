@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { cn } from '../lib/cn';
 
 export type SettingsGroupHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
-export type SettingsGroupVariant = 'default' | 'plain';
+export type SettingsGroupVariant = 'card' | 'plain';
 
 export interface SettingsGroupProps {
   /** Stable id for the section, toggle and panel (`<id>`, `<id>-toggle`, `<id>-panel`); also the deep-link target. */
@@ -17,7 +17,7 @@ export interface SettingsGroupProps {
   children: ReactNode;
   /** Heading level for the group title. Defaults to 3 (page h1, section h2, group h3). */
   headingLevel?: SettingsGroupHeadingLevel;
-  /** `default` is a bordered card; `plain` drops the frame for nesting inside an existing card. */
+  /** `card` (default) is a bordered card; `plain` drops the frame for nesting inside an existing card. */
   variant?: SettingsGroupVariant;
   /** Controlled expansion; pair with `onOpenChange`. */
   open?: boolean;
@@ -25,10 +25,13 @@ export interface SettingsGroupProps {
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   /**
-   * Automatic reason to keep the group expanded (unsaved edits, validation
-   * errors, pending restart...). While true it overrides a manual collapse and
-   * the toggle is inert; when it turns false the remembered manual choice
-   * applies again. The host owns the policy that computes it.
+   * Automatic reason to expand the group (unsaved edits, validation errors,
+   * pending restart, hash target...). It decides the expansion only until the
+   * user makes a manual choice: after that the manual choice wins, matching
+   * the landed mcp-gateway EAB-121 `shouldExpandGroup` policy. Clearing it
+   * never discards the remembered manual choice. In controlled mode `open`
+   * is the manual choice, so the host computes the final value. The host owns
+   * the policy that computes this reason.
    */
   forceOpen?: boolean;
   /**
@@ -61,7 +64,8 @@ function devNodeEnv(): string | undefined {
  * button (`aria-expanded`/`aria-controls`) over a panel that stays mounted and
  * `hidden` by default. It owns only local expansion state - no persistence,
  * no advanced/secret policy and no auto-expansion rules. Hosts decide what is
- * advanced, compute the `forceOpen` reasons and render summaries/badges.
+ * advanced, compute the `forceOpen` reason and render summaries/badges; once the
+ * user toggles, that manual choice wins over the automatic reason.
  */
 export function SettingsGroup({
   id,
@@ -71,7 +75,7 @@ export function SettingsGroup({
   badges,
   children,
   headingLevel = 3,
-  variant = 'default',
+  variant = 'card',
   open,
   defaultOpen,
   onOpenChange,
@@ -80,9 +84,13 @@ export function SettingsGroup({
   region = false,
   className,
 }: SettingsGroupProps) {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen ?? false);
-  const manualOpen = open ?? uncontrolledOpen;
-  const expanded = forceOpen || manualOpen;
+  const [manualChoice, setManualChoice] = useState<boolean | undefined>(undefined);
+  // Once the user chooses, that choice wins over automatic reasons (the
+  // mcp-gateway EAB-121 policy); forceOpen/defaultOpen only decide the state
+  // before any manual choice. Controlled `open` is itself the manual choice,
+  // so a controlled host computes the final value.
+  const manualOpen = open ?? manualChoice;
+  const expanded = manualOpen ?? (forceOpen || (defaultOpen ?? false));
   const Heading = HEADING_TAGS[headingLevel];
   const toggleId = `${id}-toggle`;
   const headingId = `${id}-heading`;
@@ -106,9 +114,8 @@ export function SettingsGroup({
   }, [open, defaultOpen, nodeEnv]);
 
   const toggle = () => {
-    if (forceOpen) return;
-    const next = !manualOpen;
-    if (open === undefined) setUncontrolledOpen(next);
+    const next = !expanded;
+    if (open === undefined) setManualChoice(next);
     onOpenChange?.(next);
   };
 
@@ -154,7 +161,7 @@ export function SettingsGroup({
       aria-labelledby={headingId}
       className={cn(
         'scroll-mt-24',
-        variant === 'default' &&
+        variant === 'card' &&
           'overflow-hidden rounded-card border border-border/60 bg-bg-surface shadow-xs dark:shadow-sm',
         className,
       )}
@@ -162,7 +169,7 @@ export function SettingsGroup({
       <div
         className={cn(
           'flex flex-wrap items-start justify-between gap-2',
-          variant === 'default' ? 'px-5 py-4' : 'py-2',
+          variant === 'card' ? 'px-5 py-4' : 'py-2',
         )}
       >
         <div className="min-w-0 flex-1">
@@ -203,7 +210,7 @@ export function SettingsGroup({
           id={panelId}
           hidden={!expanded}
           {...regionProps}
-          className={cn(variant === 'default' ? 'border-t border-border/60 px-5 py-4' : 'pt-2')}
+          className={cn(variant === 'card' ? 'border-t border-border/60 px-5 py-4' : 'pt-2')}
         >
           {children}
         </div>

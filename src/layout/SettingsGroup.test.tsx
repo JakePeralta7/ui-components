@@ -90,7 +90,7 @@ describe('SettingsGroup', () => {
     await expectNoSeriousAxeViolations(container);
   });
 
-  it('stays expanded while forceOpen is set and restores the manual choice afterwards', async () => {
+  it('auto-opens on forceOpen but lets a manual collapse win while it stays set', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <SettingsGroup id="group" title="Group">
@@ -108,7 +108,15 @@ describe('SettingsGroup', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
     await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    // The automatic reason still holds, but the manual choice wins (EAB-121).
+    rerender(
+      <SettingsGroup id="group" title="Group" forceOpen>
+        <p>Group body</p>
+      </SettingsGroup>,
+    );
+    expect(screen.getByRole('button', { name: 'Group' })).toHaveAttribute('aria-expanded', 'false');
 
     rerender(
       <SettingsGroup id="group" title="Group">
@@ -116,9 +124,21 @@ describe('SettingsGroup', () => {
       </SettingsGroup>,
     );
     expect(screen.getByRole('button', { name: 'Group' })).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(screen.getByRole('button', { name: 'Group' }));
+    expect(screen.getByRole('button', { name: 'Group' })).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('restores an open manual choice after forceOpen clears', () => {
+  it('treats controlled open as the manual choice over forceOpen', () => {
+    render(
+      <SettingsGroup id="group" title="Group" open={false} forceOpen>
+        <p>Group body</p>
+      </SettingsGroup>,
+    );
+    expect(screen.getByRole('button', { name: 'Group' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps defaultOpen when forceOpen clears without a manual choice', () => {
     const { rerender } = render(
       <SettingsGroup id="group" title="Group" defaultOpen forceOpen>
         <p>Group body</p>
@@ -132,12 +152,11 @@ describe('SettingsGroup', () => {
     expect(screen.getByRole('button', { name: 'Group' })).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('honours controlled open state and warns when defaultOpen is also supplied', async () => {
+  it('honours controlled open state and reports requested changes', async () => {
     const user = userEvent.setup();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const onOpenChange = vi.fn();
     const { rerender } = render(
-      <SettingsGroup id="group" title="Group" open={false} defaultOpen onOpenChange={onOpenChange}>
+      <SettingsGroup id="group" title="Group" open={false} onOpenChange={onOpenChange}>
         <p>Group body</p>
       </SettingsGroup>,
     );
@@ -145,7 +164,6 @@ describe('SettingsGroup', () => {
     await user.click(screen.getByRole('button', { name: 'Group' }));
     expect(onOpenChange).toHaveBeenCalledWith(true);
     expect(screen.getByRole('button', { name: 'Group' })).toHaveAttribute('aria-expanded', 'false');
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('both supplied'));
 
     rerender(
       <SettingsGroup id="group" title="Group" open onOpenChange={onOpenChange}>
@@ -153,6 +171,38 @@ describe('SettingsGroup', () => {
       </SettingsGroup>,
     );
     expect(screen.getByRole('button', { name: 'Group' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('warns once only when both open and defaultOpen are supplied', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { rerender } = render(
+      <SettingsGroup id="group" title="Group" defaultOpen>
+        <p>Group body</p>
+      </SettingsGroup>,
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    rerender(
+      <SettingsGroup id="group" title="Group" open>
+        <p>Group body</p>
+      </SettingsGroup>,
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    rerender(
+      <SettingsGroup id="group" title="Group" open defaultOpen>
+        <p>Group body</p>
+      </SettingsGroup>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('both supplied'));
+
+    rerender(
+      <SettingsGroup id="group" title="Group" open defaultOpen>
+        <p>Group body</p>
+      </SettingsGroup>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the panel mounted and hidden by default, or unmounts it with keepMounted={false}', () => {
@@ -174,6 +224,27 @@ describe('SettingsGroup', () => {
     );
     expect(screen.queryByLabelText('Field')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Group' })).not.toHaveAttribute('aria-controls');
+  });
+
+  it('keeps mounted panel content out of the tab order while collapsed', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <SettingsGroup id="group" title="Group">
+          <input aria-label="Field" />
+        </SettingsGroup>
+        <button type="button">Outside</button>
+      </>,
+    );
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Group' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Outside' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Group' }));
+    await user.tab();
+    expect(screen.getByLabelText('Field')).toHaveFocus();
   });
 
   it('returns focus to the toggle when a collapse hides the focused content', async () => {

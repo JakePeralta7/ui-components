@@ -7,8 +7,10 @@ export interface SettingsSaveBarProps {
   dirty: boolean;
   /** A save is in flight: every action is disabled and Save shows its spinner. */
   saving?: boolean;
-  saveLabel: string;
-  discardLabel: string;
+  /** Save button label. Defaults to "Save changes". */
+  saveLabel?: string;
+  /** Discard button label. Defaults to "Discard". */
+  discardLabel?: string;
   /** Label for the optional third action; only used when `onDiscardAll` is supplied. */
   discardAllLabel?: string;
   /** Save handler. When omitted, Save is `type="submit"` for the surrounding form. */
@@ -37,8 +39,8 @@ export interface SettingsSaveBarProps {
 export function SettingsSaveBar({
   dirty,
   saving = false,
-  saveLabel,
-  discardLabel,
+  saveLabel = 'Save changes',
+  discardLabel = 'Discard',
   discardAllLabel = 'Discard all',
   onSave,
   onDiscard,

@@ -27,10 +27,10 @@
         "type ErrorSummaryItem",
         "type ErrorSummaryProps",
         "errorDocumentTitle",
-        "fieldErrorsToSummaryItems",
-        "type FieldErrorsToSummaryItemsOptions",
         "type FieldErrorMap",
+        "type FieldErrorsToSummaryItemsOptions",
         "type FieldErrorValue",
+        "fieldErrorsToSummaryItems",
         "useErrorDocumentTitle"
       ],
       "story": "layout/ErrorSummary.stories.tsx"
