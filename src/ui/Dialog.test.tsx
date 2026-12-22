@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from './Dialog';
-import { OVERLAY_MAX_HEIGHT_CLASS } from './overlayStyles';
+import { OVERLAY_CARD_ANIMATION_CLASS, OVERLAY_MAX_HEIGHT_CLASS } from './overlayStyles';
 
 describe('Dialog', () => {
   it('caps the panel to the viewport and scrolls only the body', () => {
@@ -18,6 +18,10 @@ describe('Dialog', () => {
     );
 
     const panel = screen.getByRole('dialog');
+    // The card's group-data animation variants only apply while the content
+    // carries `group`, so assert the pair together.
+    expect(panel).toHaveClass('group');
+    expect(panel.firstElementChild?.className).toContain(OVERLAY_CARD_ANIMATION_CLASS);
     expect(panel.className).toContain(OVERLAY_MAX_HEIGHT_CLASS);
     expect(panel.className).toContain('flex-col');
     expect(panel.className).toContain('overflow-hidden');
