@@ -10,7 +10,10 @@ describe('LoadingSpinner', () => {
     expect(status).toHaveTextContent('Loading rows');
     expect(status).toHaveClass('min-h-50');
     expect(status).not.toHaveClass('min-h-screen');
-    expect(status.querySelector('svg')).toHaveAttribute('data-size', 'sm');
+    const icon = status.querySelector('svg');
+    expect(icon).toHaveAttribute('data-size', 'sm');
+    // Spinner keeps spinning under normal motion but respects reduced-motion.
+    expect(icon).toHaveClass('animate-spin', 'motion-reduce:animate-none');
     unmount();
 
     render(<LoadingSpinner fullPage label="Signing in" />);
@@ -36,5 +39,6 @@ describe('LoadingSpinner', () => {
     const spinner = document.querySelector('svg.text-accent-500');
     expect(spinner).not.toBeNull();
     expect(spinner).toHaveAttribute('data-size', 'md');
+    expect(spinner).toHaveClass('animate-spin', 'motion-reduce:animate-none');
   });
 });

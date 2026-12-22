@@ -70,16 +70,25 @@ describe('form control affordances', () => {
     expect(screen.getByRole('alert')).toHaveAttribute('id', 'name-error');
   });
 
-  it('omits described-by, invalid state and alert when there is no hint or error', () => {
+  it('wires hint-only described-by and omits invalid state and alert without an error', () => {
     const hintOnly = render(
-      <Field id="name" label="Name" hint="Your full name.">
-        <Input />
-      </Field>,
+      <>
+        <Field id="name" label="Name" hint="Your full name.">
+          <Input />
+        </Field>
+        <FormField id="nickname" label="Nickname" value="" onChange={() => {}} hint="Optional." />
+      </>,
     );
 
     const fieldInput = screen.getByLabelText('Name');
     expect(fieldInput).toHaveAttribute('aria-describedby', 'name-description');
     expect(fieldInput).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    const hintOnlyFormField = screen.getByLabelText('Nickname');
+    expect(hintOnlyFormField).toHaveAttribute('aria-describedby', 'nickname-hint');
+    expect(screen.getByText('Optional.')).toHaveAttribute('id', 'nickname-hint');
+    expect(hintOnlyFormField).not.toHaveAttribute('aria-invalid');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     hintOnly.unmount();
 
