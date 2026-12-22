@@ -1,5 +1,7 @@
 # UI Components
 
+[![Socket Badge](https://badge.socket.dev/npm/package/@jakeperalta7/ui-components/2.2.0)](https://badge.socket.dev/npm/package/@jakeperalta7/ui-components/2.2.0)
+
 Shared React primitives, layouts, and design tokens for the ui-components product family. Install the public package; consuming apps compile its source with Vite and Tailwind CSS.
 
 ## Install
