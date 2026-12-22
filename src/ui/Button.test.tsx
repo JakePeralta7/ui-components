@@ -99,7 +99,7 @@ describe('Button asChild', () => {
 });
 
 describe('Button sizes', () => {
-  it('keeps the existing size semantics and adds lg', () => {
+  it('maps every size to its control classes over one shared shell', () => {
     const expected: Array<[ButtonSize, string[]]> = [
       ['xs', ['h-6', 'px-2', 'text-caption']],
       ['sm', ['h-control-sm', 'px-3', 'text-small']],
@@ -113,9 +113,7 @@ describe('Button sizes', () => {
         expect(result, `${size} should include ${className}`).toContain(className);
       }
     }
-  });
 
-  it('shares one control shell: rounded-control, medium weight, gap-2, focus ring and transition set', () => {
     const classes = buttonVariants();
     for (const className of [
       'rounded-control',
@@ -129,9 +127,7 @@ describe('Button sizes', () => {
     ]) {
       expect(classes).toContain(className);
     }
-  });
 
-  it('renders the additive lg size', () => {
     render(<Button size="lg">Save</Button>);
     expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('h-control-lg');
   });

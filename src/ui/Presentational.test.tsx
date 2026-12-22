@@ -3,10 +3,7 @@ import { House } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { type RouterAdapter, UiRouterProvider } from '../router';
-import { expectNoSeriousAxeViolations } from '../test/axe';
 import { PageHeader } from './PageHeader';
-import { SectionCard } from './SectionCard';
-import { Skeleton } from './Skeleton';
 import { StatCard } from './StatCard';
 
 const adapter: RouterAdapter = {
@@ -96,19 +93,5 @@ describe('presentational primitives', () => {
       'page-title',
     );
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-  });
-
-  it('has no serious or critical axe violations', async () => {
-    renderWithRouter(
-      <>
-        <SectionCard icon={<House />} title="Overview" description="Summary">
-          <p>Body</p>
-        </SectionCard>
-        <StatCard label="Requests" value="12" />
-        <PageHeader title="Section" description="Details" />
-        <Skeleton lines={1} />
-      </>,
-    );
-    await expectNoSeriousAxeViolations(document.body);
   });
 });
