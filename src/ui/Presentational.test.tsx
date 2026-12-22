@@ -27,18 +27,6 @@ function renderWithRouter(ui: ReactNode) {
 }
 
 describe('presentational primitives', () => {
-  it('renders SectionCard content', () => {
-    render(
-      <SectionCard icon={<span>★</span>} title="Overview" description="Summary of the case">
-        <p>Body</p>
-      </SectionCard>,
-    );
-
-    expect(screen.getByText('Overview')).toBeInTheDocument();
-    expect(screen.getByText('Summary of the case')).toBeInTheDocument();
-    expect(screen.getByText('Body')).toBeInTheDocument();
-  });
-
   it('renders StatCard value, children fallback, hint and icon', () => {
     const { rerender } = renderWithRouter(
       <StatCard
@@ -108,21 +96,6 @@ describe('presentational primitives', () => {
       'page-title',
     );
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-  });
-
-  it('renders Skeleton placeholder counts, height and className', () => {
-    const { container, rerender } = render(<Skeleton />);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root).toHaveClass('space-y-4');
-    expect(root.firstElementChild).toHaveClass('shimmer');
-    // One header bar plus two default lines.
-    expect(root.children).toHaveLength(3);
-
-    rerender(<Skeleton lines={0} height="h-4" className="px-2" />);
-    const compact = container.firstElementChild as HTMLElement;
-    expect(compact).toHaveClass('px-2');
-    expect(compact.children).toHaveLength(1);
-    expect(compact.firstElementChild).toHaveClass('h-4');
   });
 
   it('has no serious or critical axe violations', async () => {

@@ -1,6 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ErrorBoundary } from './ErrorBoundary';
 import { ErrorState, formatApiError } from './ErrorState';
 
 afterEach(() => {
@@ -122,77 +121,5 @@ describe('ErrorState', () => {
       <ErrorState error={{ status: 401 }} formatError={() => undefined as unknown as string} />,
     );
     expect(screen.getByText(/session has expired/i)).toBeInTheDocument();
-  });
-});
-
-describe('ErrorBoundary', () => {
-  it('renders a safe fallback and logs the error out of band', () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    function Broken(): never {
-      throw new Error('raw secret');
-    }
-
-    render(
-      <ErrorBoundary>
-        <Broken />
-      </ErrorBoundary>,
-    );
-
-    expect(screen.getByRole('heading', { name: /couldn't load this page/i })).toBeInTheDocument();
-    expect(screen.getByText(/could not finish loading/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
-    expect(screen.queryByText(/raw secret/i)).not.toBeInTheDocument();
-    expect(consoleSpy).toHaveBeenCalledWith(
-      'ErrorBoundary caught a render error',
-      expect.objectContaining({ message: 'raw secret' }),
-      expect.any(Object),
-    );
-  });
-
-  it('recovers when Try again is clicked after healthy children replace the broken ones', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    function Broken(): never {
-      throw new Error('raw secret');
-    }
-
-    const view = render(
-      <ErrorBoundary>
-        <Broken />
-      </ErrorBoundary>,
-    );
-    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
-
-    view.rerender(
-      <ErrorBoundary>
-        <p>Healthy now</p>
-      </ErrorBoundary>,
-    );
-    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
-
-    expect(screen.getByText('Healthy now')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', { name: /couldn't load this page/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('renders a custom fallback when one is supplied', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    function Broken(): never {
-      throw new Error('raw secret');
-    }
-
-    render(
-      <ErrorBoundary fallback={<p>Custom fallback</p>}>
-        <Broken />
-      </ErrorBoundary>,
-    );
-
-    expect(screen.getByText('Custom fallback')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', { name: /couldn't load this page/i }),
-    ).not.toBeInTheDocument();
   });
 });

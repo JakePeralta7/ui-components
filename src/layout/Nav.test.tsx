@@ -52,9 +52,9 @@ describe('Nav', () => {
     expect(screen.getByText('Console')).toBeInTheDocument();
   });
 
-  it('persists the collapsed state under a custom storage key', () => {
+  it('persists the collapsed state under a custom or the default storage key', () => {
     window.localStorage.setItem(STORAGE_KEY, '1');
-    renderNav({ storageKey: STORAGE_KEY });
+    const view = renderNav({ storageKey: STORAGE_KEY });
 
     expect(document.querySelector('aside')).toHaveClass('w-16');
     fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
@@ -62,9 +62,8 @@ describe('Nav', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('1');
-  });
 
-  it('reads the exported default storage key', () => {
+    view.unmount();
     window.localStorage.setItem(DEFAULT_NAV_STORAGE_KEY, '1');
     renderNav();
     expect(document.querySelector('aside')).toHaveClass('w-16');

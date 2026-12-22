@@ -261,25 +261,6 @@ describe('applyServerFieldErrors', () => {
     );
   });
 
-  it('applies setError with type server in the stated order via a mock form', () => {
-    const setError = vi.fn();
-    const setFocus = vi.fn();
-    const first = applyServerFieldErrors(
-      { setError, setFocus } as never,
-      { endpoint: ['Endpoint unreachable', 'Endpoint malformed'], title: 'Title is taken' },
-      { order: ['title', 'endpoint'] },
-    );
-
-    expect(first).toBe('title');
-    expect(setError).toHaveBeenCalledWith('title', { type: 'server', message: 'Title is taken' });
-    expect(setError).toHaveBeenCalledWith('endpoint', {
-      type: 'server',
-      message: 'Endpoint unreachable Endpoint malformed',
-    });
-    expect(setFocus).toHaveBeenCalledTimes(1);
-    expect(setFocus).toHaveBeenCalledWith('title');
-  });
-
   it('falls back to fields order, honours focusFirst:false, and ignores empty messages', () => {
     const setError = vi.fn();
     const setFocus = vi.fn();

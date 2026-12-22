@@ -185,17 +185,12 @@ describe('ScrollRow', () => {
     }
   });
 
-  it('marks items as snap targets when snap is enabled', () => {
+  it('marks snap targets and contains horizontal overscroll with padding', () => {
     const region = renderRow({ snap: true });
 
     expect(region).toHaveClass('snap-x', 'snap-mandatory');
-    expect(screen.getByText('One').parentElement).toHaveClass('snap-start', 'shrink-0');
-  });
-
-  it('contains horizontal overscroll and pads snapped targets', () => {
-    const region = renderRow();
-
     expect(region).toHaveClass('overscroll-x-contain', 'scroll-px-2');
     expect(region.parentElement).toHaveClass('min-w-0');
+    expect(screen.getByText('One').parentElement).toHaveClass('snap-start', 'shrink-0');
   });
 });

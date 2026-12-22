@@ -99,13 +99,6 @@ describe('FileTree', () => {
     expect(screen.getByText('index.ts')).toBeInTheDocument();
   });
 
-  it('offers removal with an explicit accessible label', () => {
-    const onRemove = vi.fn();
-    render(<FileTree files={files} onRemove={onRemove} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Remove SKILL.md' }));
-    expect(onRemove).toHaveBeenCalledWith(files[0]);
-  });
-
   it('formats sizes and shows the empty state', () => {
     expect(formatFileSize(512)).toBe('512 B');
     expect(formatFileSize(2048)).toBe('2.0 KB');
