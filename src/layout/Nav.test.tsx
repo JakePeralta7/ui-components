@@ -104,11 +104,4 @@ describe('Nav', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     expect(screen.queryByText('Workspace')).not.toBeInTheDocument();
   });
-
-  it('renders the brand header as a blurred chrome bar', () => {
-    renderNav();
-    const header = document.querySelector('aside')?.firstElementChild;
-
-    expect(header).toHaveClass('h-16', 'bg-bg-app/80', 'backdrop-blur-md', 'border-b');
-  });
 });

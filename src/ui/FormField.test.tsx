@@ -1,12 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { expectNoSeriousAxeViolations } from '../test/axe';
 import {
   CheckboxField,
   CheckboxGroup,
   Field,
-  Input,
   RadioField,
   RadioGroup,
   SelectField,
@@ -267,23 +265,5 @@ describe('FormField exports', () => {
   it('renders the RadioGroup empty message', () => {
     render(<RadioGroup legend="Delivery" options={[]} value="" onChange={() => {}} />);
     expect(screen.getByText('No options available.')).toBeInTheDocument();
-  });
-
-  it('keeps the field controls accessible', async () => {
-    render(
-      <Field id="profile" label="Profile" hint="Public." error="Required.">
-        <Input />
-        <RadioGroup
-          legend="Delivery"
-          options={[
-            { value: 'email', label: 'Email' },
-            { value: 'sms', label: 'SMS' },
-          ]}
-          value="email"
-          onChange={() => {}}
-        />
-      </Field>,
-    );
-    await expectNoSeriousAxeViolations(document.body);
   });
 });

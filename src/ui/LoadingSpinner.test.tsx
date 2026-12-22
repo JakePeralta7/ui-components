@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { Loading, LoadingSpinner, Spinner } from './LoadingSpinner';
 
 describe('LoadingSpinner', () => {
-  it('renders an inline busy status with a message', () => {
-    render(<LoadingSpinner text="Loading rows" />);
+  it('renders an inline busy status with a message and the full-page variant with the label alias', () => {
+    const { unmount } = render(<LoadingSpinner text="Loading rows" />);
     const status = screen.getByRole('status');
     expect(status).toHaveAttribute('aria-busy', 'true');
     expect(status).toHaveTextContent('Loading rows');
@@ -12,23 +12,22 @@ describe('LoadingSpinner', () => {
     expect(status).not.toHaveClass('min-h-screen');
     const icon = status.querySelector('svg');
     expect(icon).toHaveAttribute('data-size', 'sm');
+    // Spinner keeps spinning under normal motion but respects reduced-motion.
     expect(icon).toHaveClass('animate-spin', 'motion-reduce:animate-none');
-  });
+    unmount();
 
-  it('renders the full-page variant and accepts the label alias', () => {
     render(<LoadingSpinner fullPage label="Signing in" />);
-    const status = screen.getByRole('status');
-    expect(status).toHaveClass('min-h-screen');
-    expect(status).toHaveTextContent('Signing in');
-    expect(status.querySelector('svg')).toHaveAttribute('data-size', 'lg');
+    const fullStatus = screen.getByRole('status');
+    expect(fullStatus).toHaveClass('min-h-screen');
+    expect(fullStatus).toHaveTextContent('Signing in');
+    expect(fullStatus.querySelector('svg')).toHaveAttribute('data-size', 'lg');
   });
 
-  it('omits the message when none is provided', () => {
-    render(<LoadingSpinner />);
+  it('omits the message when none is provided, keeps the Loading default label and merges Spinner classes', () => {
+    const { unmount } = render(<LoadingSpinner />);
     expect(screen.getByRole('status').querySelector('p')).toBeNull();
-  });
+    unmount();
 
-  it('keeps the Loading default label and merges Spinner classes', () => {
     render(
       <>
         <Loading />

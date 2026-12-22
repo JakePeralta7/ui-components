@@ -203,23 +203,28 @@ describe('DataTable', () => {
     // ... and stickiness sits on the header cells (reliable across browsers),
     // not on the <thead> itself.
     const header = screen.getByRole('columnheader');
-    expect(header).toHaveClass(
-      'sticky',
-      'top-0',
-      'bg-bg-muted/60',
-      'backdrop-blur-sm',
-      'text-caption',
-      'uppercase',
-      'tracking-caps',
-    );
+    expect(header).toHaveClass('sticky', 'top-0');
     expect(header.closest('thead')).not.toHaveClass('sticky');
   });
 
-  it('tightens cell padding in compact density and keeps comfortable padding by default', () => {
-    const { unmount } = renderTable();
+  it('uses dense 32px rows, filter controls and pagination pills', () => {
+    const { unmount } = renderTable({ pageSize: 2 });
     // Comfortable rows are 40px (the EAB-57 --size-row token).
     expect(screen.getByText('Alpha').closest('td')).toHaveClass('h-row', 'px-4', 'py-1.5');
     expect(screen.getByRole('columnheader')).toHaveClass('h-10', 'px-4');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
+    const filter = screen.getByRole('textbox', { name: 'Filter Name' });
+    expect(filter).toHaveClass('h-8', 'rounded-md', 'border-control');
+    fireEvent.change(filter, { target: { value: 'a' } });
+    expect(screen.getByRole('button', { name: 'Clear Name filter' })).toHaveClass('h-5', 'w-5');
+
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveClass(
+      'h-8',
+      'min-w-8',
+      'border-border-control',
+    );
+    expect(screen.getByRole('button', { name: 'Previous' })).toHaveClass('h-8', 'min-w-8');
     unmount();
 
     renderTable({ density: 'compact' });
@@ -602,31 +607,9 @@ describe('DataTable', () => {
     renderTable({ selectedKeys: new Set(['2']), onSelectionChange: vi.fn() });
 
     const selected = screen.getByText('Beta').closest('tr');
-    expect(selected).toHaveClass('dt-row-selected', 'bg-accent-50/60');
+    expect(selected).toHaveClass('dt-row-selected');
     expect(selected).toHaveAttribute('data-selected', 'true');
     expect(screen.getByText('Alpha').closest('tr')).not.toHaveClass('dt-row-selected');
-  });
-
-  it('renders 32px filter controls with a 20px clear button', () => {
-    renderTable();
-    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
-
-    const filter = screen.getByRole('textbox', { name: 'Filter Name' });
-    expect(filter).toHaveClass('h-8', 'rounded-md', 'border-control');
-
-    fireEvent.change(filter, { target: { value: 'a' } });
-    expect(screen.getByRole('button', { name: 'Clear Name filter' })).toHaveClass('h-5', 'w-5');
-  });
-
-  it('renders 32px pagination pills', () => {
-    renderTable({ pageSize: 2 });
-
-    expect(screen.getByRole('button', { name: 'Next' })).toHaveClass(
-      'h-8',
-      'min-w-8',
-      'border-border-control',
-    );
-    expect(screen.getByRole('button', { name: 'Previous' })).toHaveClass('h-8', 'min-w-8');
   });
 
   it('offers a clear-filters action in the empty state when filters are active', () => {

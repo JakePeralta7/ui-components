@@ -14,8 +14,8 @@ describe('Card', () => {
     expect(container.querySelector('button')).toBeNull();
   });
 
-  it('defaults to the elevated surface treatment', () => {
-    render(<Card data-testid="card">Card content</Card>);
+  it('maps variant, padding and slot styles', () => {
+    const { rerender } = render(<Card data-testid="card">Card content</Card>);
 
     expect(screen.getByTestId('card')).toHaveClass(
       'rounded-card',
@@ -26,42 +26,38 @@ describe('Card', () => {
       'dark:shadow-sm',
       'p-5',
     );
-  });
 
-  it('renders the bordered variant flat, without elevation', () => {
-    render(
+    rerender(
       <Card data-testid="card" variant="bordered">
         Card content
       </Card>,
     );
+    const bordered = screen.getByTestId('card');
+    expect(bordered).toHaveClass('rounded-card', 'border-border', 'bg-bg-surface');
+    expect(bordered).not.toHaveClass('border-border/60');
+    expect(bordered).not.toHaveClass('shadow-xs');
+    expect(bordered).not.toHaveClass('dark:shadow-sm');
 
-    const card = screen.getByTestId('card');
-    expect(card).toHaveClass('rounded-card', 'border-border', 'bg-bg-surface');
-    expect(card).not.toHaveClass('border-border/60');
-    expect(card).not.toHaveClass('shadow-xs');
-    expect(card).not.toHaveClass('dark:shadow-sm');
-  });
-
-  it('uses the tighter 16/20/24px padding scale', () => {
-    const { rerender } = render(<Card data-testid="card" padding="sm" />);
-    expect(screen.getByTestId('card')).toHaveClass('p-4');
-
-    rerender(<Card data-testid="card" padding="md" />);
-    expect(screen.getByTestId('card')).toHaveClass('p-5');
-
-    rerender(<Card data-testid="card" padding="lg" />);
-    expect(screen.getByTestId('card')).toHaveClass('p-6');
-
+    for (const [padding, className] of [
+      ['sm', 'p-4'],
+      ['md', 'p-5'],
+      ['lg', 'p-6'],
+    ] as const) {
+      rerender(<Card data-testid="card" padding={padding} />);
+      expect(screen.getByTestId('card')).toHaveClass(className);
+    }
     rerender(<Card data-testid="card" padding="none" />);
-    const card = screen.getByTestId('card');
-    expect(card).not.toHaveClass('p-4');
-    expect(card).not.toHaveClass('p-5');
-    expect(card).not.toHaveClass('p-6');
-  });
+    expect(screen.getByTestId('card')).not.toHaveClass('p-4');
+    expect(screen.getByTestId('card')).not.toHaveClass('p-5');
+    expect(screen.getByTestId('card')).not.toHaveClass('p-6');
 
-  it('styles the header title and description with the card type scale', () => {
-    render(<CardHeader title="Configured MCPs" description="5 MCPs" />);
-
+    rerender(
+      <>
+        <CardHeader title="Configured MCPs" description="5 MCPs" />
+        <CardBody data-testid="body">Body</CardBody>
+        <CardFooter data-testid="footer">Footer</CardFooter>
+      </>,
+    );
     expect(screen.getByRole('heading', { level: 2, name: 'Configured MCPs' })).toHaveClass(
       'text-base',
       'font-semibold',
@@ -69,16 +65,6 @@ describe('Card', () => {
       'text-fg',
     );
     expect(screen.getByText('5 MCPs')).toHaveClass('text-small', 'text-fg-muted');
-  });
-
-  it('keeps body and footer aligned with the header padding', () => {
-    render(
-      <>
-        <CardBody data-testid="body">Body</CardBody>
-        <CardFooter data-testid="footer">Footer</CardFooter>
-      </>,
-    );
-
     expect(screen.getByTestId('body')).toHaveClass('px-5', 'pb-5', 'pt-0');
     expect(screen.getByTestId('footer')).toHaveClass(
       'flex',

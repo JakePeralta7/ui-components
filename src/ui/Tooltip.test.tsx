@@ -74,19 +74,13 @@ describe('Tooltip', () => {
     expect(trigger).toHaveAttribute('aria-describedby', `hint ${tooltip.id}`);
   });
 
-  it('stacks with the tooltip token instead of an arbitrary z-index', async () => {
+  it('stacks with the tooltip token on a bounded surface', async () => {
     const trigger = renderTooltip();
     fireEvent.focus(trigger);
     const tooltip = await screen.findByRole('tooltip');
+
     expect(tooltip.className).toContain('z-tooltip');
     expect(tooltip.className).not.toContain('z-50'); // ui-token-allow: numeric-z
-  });
-
-  it('renders on a bounded surface instead of the accent fill', async () => {
-    const trigger = renderTooltip();
-    fireEvent.focus(trigger);
-    const tooltip = await screen.findByRole('tooltip');
-
     expect(tooltip).toHaveClass(
       'max-w-80',
       'rounded-md',
