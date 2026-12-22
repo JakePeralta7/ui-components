@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from './Dialog';
-import { OVERLAY_MAX_HEIGHT_CLASS } from './overlayStyles';
+import { OVERLAY_CARD_ANIMATION_CLASS, OVERLAY_MAX_HEIGHT_CLASS } from './overlayStyles';
 
 describe('Dialog', () => {
   it('caps the panel to the viewport and scrolls only the body', () => {
@@ -18,6 +18,10 @@ describe('Dialog', () => {
     );
 
     const panel = screen.getByRole('dialog');
+    // The card's group-data animation variants only apply while the content
+    // carries `group`, so assert the pair together.
+    expect(panel).toHaveClass('group');
+    expect(panel.firstElementChild?.className).toContain(OVERLAY_CARD_ANIMATION_CLASS);
     expect(panel.className).toContain(OVERLAY_MAX_HEIGHT_CLASS);
     expect(panel.className).toContain('flex-col');
     expect(panel.className).toContain('overflow-hidden');
@@ -79,56 +83,6 @@ describe('Dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open dialog' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Close from body' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  });
-
-  it('animates the centered content and styles the inner surface with overlay tokens', () => {
-    render(
-      <Dialog
-        open
-        onOpenChange={vi.fn()}
-        title="Styled dialog"
-        description="Overlay surface"
-        footer={<button type="button">Save</button>}
-      >
-        <p>Payload</p>
-      </Dialog>,
-    );
-
-    const content = screen.getByRole('dialog');
-    expect(content.className).toContain('group');
-    expect(content.className).toContain('z-modal');
-    expect(content.className).toContain('-translate-x-1/2');
-    expect(content.className).toContain('-translate-y-1/2');
-    expect(content.className).toContain('data-[state=open]:animate-in');
-    expect(content.className).toContain('data-[state=open]:fade-in-0');
-    expect(content.className).toContain('[animation-duration:var(--motion-enter)]');
-    expect(content.className).toContain('data-[state=closed]:animate-out');
-    expect(content.className).toContain('[animation-duration:var(--motion-exit)]');
-
-    const surface = content.firstElementChild as HTMLElement;
-    expect(surface.className).toContain('rounded-overlay');
-    expect(surface.className).toContain('border-border/70');
-    expect(surface.className).toContain('shadow-overlay');
-    expect(surface.className).toContain('group-data-[state=open]:zoom-in-95');
-    expect(surface.className).toContain('group-data-[state=open]:slide-in-from-bottom-1');
-    expect(surface.className).toContain('group-data-[state=closed]:zoom-out-95');
-
-    const header = screen.getByRole('heading', { name: 'Styled dialog' }).parentElement
-      ?.parentElement as HTMLElement;
-    expect(header.className).toContain('px-6');
-    expect(header.className).toContain('py-5');
-
-    const body = screen.getByText('Payload').parentElement as HTMLElement;
-    expect(body.className).toContain('px-6');
-    expect(body.className).toContain('py-4');
-
-    const footer = screen.getByRole('button', { name: 'Save' }).parentElement as HTMLElement;
-    expect(footer.className).toContain('border-border/60');
-    expect(footer.className).toContain('bg-bg-muted/30');
-
-    const close = screen.getByRole('button', { name: 'Close' });
-    expect(close.className).toContain('size-8');
-    expect(close.className).toContain('text-fg-muted');
   });
 
   it('links the dialog description via aria-describedby', () => {

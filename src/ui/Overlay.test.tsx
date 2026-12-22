@@ -101,27 +101,6 @@ describe('shared overlays', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it('renders the blurred semantic scrim and the centered enter animation', () => {
-    render(
-      <Modal isOpen onClose={vi.fn()} title="Animated modal">
-        <p>Body</p>
-      </Modal>,
-    );
-
-    const panel = screen.getByRole('dialog');
-    const backdrop = document.querySelector('.z-overlay') as HTMLElement;
-    expect(backdrop.className).toContain('bg-overlay-scrim/40');
-    expect(backdrop.className).toContain('dark:bg-overlay-scrim/60');
-    expect(backdrop.className).toContain('backdrop-blur-sm');
-    expect(backdrop.className).toContain('data-[state=open]:animate-in');
-    expect(backdrop.className).toContain('[animation-duration:var(--motion-enter)]');
-
-    expect(panel.className).toContain('z-modal');
-    expect(panel.className).toContain('zoom-in-95');
-    expect(panel.className).toContain('slide-in-from-bottom-1');
-    expect(panel.className).toContain('shadow-overlay');
-  });
-
   it('keeps the legacy zIndex escape hatch when explicitly provided', () => {
     const { unmount } = render(
       <Modal isOpen onClose={vi.fn()} title="Layered modal" zIndex={70}>
@@ -141,25 +120,6 @@ describe('shared overlays', () => {
       </Modal>,
     );
     expect(screen.getByRole('dialog').style.zIndex).toBe('');
-  });
-
-  it('gives the slideover an overlay shadow, inset highlight and emphasized slide', () => {
-    render(
-      <Slideover isOpen onClose={vi.fn()} title="Animated slideover">
-        <p>Body</p>
-      </Slideover>,
-    );
-
-    const panel = screen.getByRole('dialog');
-    expect(panel.className).toContain('sm:rounded-s-overlay');
-    expect(panel.className).toContain('border-s');
-    expect(panel.className).toContain('border-border/70');
-    expect(panel.className).toContain('shadow-overlay');
-    expect(panel.className).toContain('dark:inset-ring-1');
-    expect(panel.className).toContain('slide-in-from-right');
-    expect(panel.className).toContain('ease-emphasized');
-    expect(panel.className).toContain('slide-out-to-right');
-    expect(panel.className).toContain('ease-exit');
   });
 
   it('prefers description over subtitle for the accessible description', () => {

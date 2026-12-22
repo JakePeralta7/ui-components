@@ -27,7 +27,13 @@ describe('ErrorBoundary', () => {
     const heading = screen.getByRole('heading', { name: "Couldn't load this page" });
     expect(heading).toBeInTheDocument();
     expect(screen.getByRole('alert')).toContainElement(heading);
-    expect(consoleError).toHaveBeenCalled();
+    // The fallback is hard-coded: the thrown error's raw message must not leak.
+    expect(screen.queryByText(/boom/)).not.toBeInTheDocument();
+    expect(consoleError).toHaveBeenCalledWith(
+      'ErrorBoundary caught a render error',
+      expect.objectContaining({ message: 'boom' }),
+      expect.any(Object),
+    );
 
     shouldThrow = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
