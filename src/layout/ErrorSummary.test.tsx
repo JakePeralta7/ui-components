@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ErrorSummary, errorDocumentTitle, useErrorDocumentTitle } from './ErrorSummary';
+import {
+  ErrorSummary,
+  errorDocumentTitle,
+  fieldErrorsToSummaryItems,
+  useErrorDocumentTitle,
+} from './ErrorSummary';
 
 afterEach(() => {
   document.title = '';
@@ -134,6 +139,59 @@ describe('ErrorSummary', () => {
   });
 });
 
+describe('fieldErrorsToSummaryItems', () => {
+  it('joins array messages, trims, drops empty values and collapses repeats', () => {
+    expect(
+      fieldErrorsToSummaryItems({
+        email: ['Enter a valid address', '  ', 'Enter a valid address', 'Required'],
+        name: '   ',
+        note: null,
+        other: undefined,
+        empty: [],
+      }),
+    ).toEqual([{ message: 'Enter a valid address Required' }]);
+  });
+
+  it('returns an empty list when nothing carries a message', () => {
+    expect(fieldErrorsToSummaryItems({})).toEqual([]);
+    expect(fieldErrorsToSummaryItems({ a: '', b: [], c: null, d: undefined })).toEqual([]);
+  });
+
+  it('orders by the supplied order first and then by object order', () => {
+    expect(
+      fieldErrorsToSummaryItems({ a: 'A', b: 'B', c: 'C' }, { order: ['c', 'missing', 'a', 'c'] }),
+    ).toEqual([{ message: 'C' }, { message: 'A' }, { message: 'B' }]);
+  });
+
+  it('links known fields, prefixes labels and leaves unknown fields unlinked', () => {
+    const items = fieldErrorsToSummaryItems(
+      { email: 'Bad', code: 'Wrong' },
+      {
+        fieldIdByName: { email: 'email-input' },
+        labelByName: { email: 'Email', code: ' Code ' },
+      },
+    );
+
+    expect(items).toEqual([
+      { fieldId: 'email-input', message: 'Email: Bad' },
+      { message: 'Code: Wrong' },
+    ]);
+    expect(items[1]).not.toHaveProperty('fieldId');
+  });
+
+  it('de-duplicates identical unlinked messages but keeps linked fields apart', () => {
+    expect(fieldErrorsToSummaryItems({ a: 'Same', b: 'Same' })).toEqual([{ message: 'Same' }]);
+    expect(
+      fieldErrorsToSummaryItems(
+        { a: 'Same', b: 'Same' },
+        { fieldIdByName: { a: 'field-a', b: 'field-b' } },
+      ),
+    ).toEqual([
+      { fieldId: 'field-a', message: 'Same' },
+      { fieldId: 'field-b', message: 'Same' },
+    ]);
+  });
+});
 function HookHarness({ active }: { active: boolean }) {
   useErrorDocumentTitle('Set up Plogger', active);
   return null;

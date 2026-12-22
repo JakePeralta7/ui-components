@@ -27,6 +27,10 @@
         "type ErrorSummaryItem",
         "type ErrorSummaryProps",
         "errorDocumentTitle",
+        "type FieldErrorMap",
+        "type FieldErrorsToSummaryItemsOptions",
+        "type FieldErrorValue",
+        "fieldErrorsToSummaryItems",
         "useErrorDocumentTitle"
       ],
       "story": "layout/ErrorSummary.stories.tsx"
@@ -57,6 +61,33 @@
       "entry": "./layout/PageLayout",
       "exports": ["PageLayout", "type PageLayoutProps"],
       "story": "layout/PageLayout.stories.tsx"
+    },
+    {
+      "name": "SettingsGroup",
+      "entry": "./layout/SettingsGroup",
+      "exports": [
+        "SettingsGroup",
+        "type SettingsGroupHeadingLevel",
+        "type SettingsGroupProps",
+        "type SettingsGroupVariant"
+      ],
+      "story": "layout/SettingsGroup.stories.tsx"
+    },
+    {
+      "name": "SettingsNavSelect",
+      "entry": "./layout/SettingsNavSelect",
+      "exports": [
+        "SettingsNavSelect",
+        "type SettingsNavSelectOption",
+        "type SettingsNavSelectProps"
+      ],
+      "story": "layout/SettingsNavSelect.stories.tsx"
+    },
+    {
+      "name": "SettingsSaveBar",
+      "entry": "./layout/SettingsSaveBar",
+      "exports": ["SettingsSaveBar", "type SettingsSaveBarProps"],
+      "story": "layout/SettingsSaveBar.stories.tsx"
     },
     {
       "name": "SetupStep",

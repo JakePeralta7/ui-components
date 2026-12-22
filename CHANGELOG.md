@@ -10,6 +10,16 @@ the library is also published publicly on the npm registry as
 `@jakeperalta7/ui-components` (no authentication needed to install);
 submodule pinning remains in effect until each host migrates to the registry.
 
+## [2.2.0] - 2026-12-22
+
+### Added
+
+- Settings UX primitives (EAB-122), additive main-barrel exports with no new peer or runtime dependency:
+  - `SettingsGroup`: accessible settings card/disclosure - `<section aria-labelledby>` with a configurable heading level (default `h3`) whose title is a real button carrying `aria-expanded`/`aria-controls`, over a panel that stays mounted and `hidden` by default (`keepMounted`); optional `description`, `summary`, `badges`, `region`, `variant` (`card`/`plain`), controlled (`open`/`onOpenChange`) or uncontrolled (`defaultOpen`) expansion, a `forceOpen` automatic reason that expands the group until a manual choice is made (the manual choice then wins, matching mcp-gateway EAB-121), and focus return to the toggle when a collapse hides focused content. It owns no persistence, advanced/secret policy or auto-expansion rules.
+  - `SettingsSaveBar`: sticky (opt-in `sticky`) settings action bar with `role="group"`, summary/children on the left and Discard all/Discard/Save on the right at `sm`+, stacked full-width on mobile; Save is `type="submit"` when no `onSave` handler is given; `saveLabel`/`discardLabel` default to "Save changes"/"Discard"; actions disable when clean, saving or explicitly disabled; Discard all renders only with its handler.
+  - `SettingsNavSelect`: `Field`-wrapped native `Select` over `{ value, label }` options for route-bound section navigation; renders nothing with fewer than two options.
+  - `fieldErrorsToSummaryItems`: generic (form-library-free) sibling of `formErrorsToSummaryItems` that adapts `Record<string, string | string[] | null | undefined>` to `ErrorSummaryItem[]` with optional ordering, field-id linking and label prefixes; array messages are joined, empties dropped and duplicates collapsed.
+- `pb-safe` utility in `theme.css` (12px bottom rhythm plus `env(safe-area-inset-bottom)`) for sticky action bars on notched devices.
 ## [2.1.0] - 2026-12-20
 
 ### Added
