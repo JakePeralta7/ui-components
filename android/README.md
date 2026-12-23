@@ -1,8 +1,8 @@
-# Android design system (Stage A)
+# Android design system
 
-Minimal Android build for the shared design tokens. The web library stays at
-the repository root; this directory is a separate Gradle build so the DTCG
-source can be compiled and tested on the JVM.
+Android build for the shared design tokens and the Compose kit. The web
+library stays at the repository root; this directory is a separate Gradle
+build so the DTCG source can be compiled and tested on the JVM.
 
 ## Layout
 
@@ -18,8 +18,86 @@ source can be compiled and tested on the JVM.
   - `src/test/kotlin/.../TokenValuesTest.kt` -- JVM proof that the generated
     layer compiles, maps units, resolves aliases/modes and keeps representative
     WCAG contrast pairs (including the tightest non-text pair).
+- `kit/` -- `:kit` Android library (Compose UI), namespace
+  `io.github.jakeperalta7.uicomponents.kit`. Depends on `api(project(":tokens"))`
+  and the Compose BOM's `ui`, `foundation`, `material3` and `core-ktx`.
+  - `EcosystemTheme.kt` -- `EcosystemTheme` composable, `EcosystemTheme`
+    accessors and the composition locals (colors, typography, shapes, spacing,
+    tokens, reduce motion, high contrast).
+  - `EcosystemColors.kt`, `EcosystemTypography.kt`, `EcosystemShapes.kt`,
+    `EcosystemSpacing.kt`, `EcosystemTokens.kt` -- the theme data resolved from
+    the generated tokens plus the app `AccentScale`, and the complete
+    Material 3 `ColorScheme` mapping.
+  - `EcosystemSystemBars.kt` -- system-bar icon appearance, safe-drawing
+    insets, live high-contrast and reduce-motion detection.
+  - `EcosystemScaffold.kt`, `EcosystemTopAppBar.kt`, `EcosystemRows.kt`,
+    `EcosystemButtons.kt`, `EcosystemFields.kt`, `EcosystemChips.kt`,
+    `EcosystemAvatar.kt`, `EcosystemStates.kt`, `EcosystemDivider.kt` -- the
+    generic presentational primitives.
+  - `EcosystemIcons.kt` -- the few generic icons the primitives need, as local
+    `ImageVector`s (no `material-icons-extended`, no brand mark).
+  - `src/test/kotlin/...` -- JVM tests for the palette/ColorScheme contrast
+    matrix (light/dark/high-contrast, default and overridden accent), the
+    typography/shape/spacing/token mappings and the pure helpers.
 - `gradle/libs.versions.toml` -- single source of dependency versions.
 - `gradle/wrapper/` -- Gradle 9.8.2 wrapper (same as the ecosystem Android apps).
+
+## Consuming the modules
+
+Inside this build:
+
+```kotlin
+dependencies {
+    implementation(project(":kit")) // brings :tokens transitively
+}
+```
+
+A host app applies the theme once at the root:
+
+```kotlin
+EcosystemTheme {
+    EcosystemScaffold(topBar = { EcosystemTopAppBar(title = { Text(title) }) }) { padding ->
+        EcosystemContent(Modifier.padding(padding)) {
+            EcosystemPrimaryButton(text = saveLabel, onClick = ::save)
+            EcosystemListRow(title = rowTitle, subtitle = rowDetail, onClick = ::open)
+        }
+    }
+}
+```
+
+An app overrides **only** its accent, never the shared tokens
+(`AccentScale.Default` is the shared blue accent):
+
+```kotlin
+val appAccent = AccentScale(
+    light = AccentColors(/* accent-50/100/500/600/700 + accent-fg */),
+    dark = AccentColors(/* ... */),
+)
+
+EcosystemTheme(accent = appAccent) { /* app */ }
+```
+
+Mode and accessibility inputs are parameters (`darkTheme`, `highContrast`,
+`reduceMotion`); the last two default to the live Android settings and can be
+forced in previews and tests. There is no dynamic color: the wallpaper palette
+would replace the app identity.
+
+## Shared vs app-owned
+
+| Layer | Shared (`:kit`) | App-owned |
+| --- | --- | --- |
+| Design tokens | Every semantic token from the DTCG source | The accent scale and brand assets |
+| Theme | `EcosystemTheme` resolver, Material 3 scheme, system bars, insets | App name, launcher/splash, illustrations |
+| Primitives | Scaffold/content wrapper, top bar, rows, buttons, fields, chip/badge/pill/avatar/key badge, states | Domain composites (status/priority/due mapping), feature screens |
+| Platform helpers | Edge-to-edge insets, high-contrast/reduce-motion detection, tone palette | User-facing strings/localization, navigation, ViewModels, deep links |
+| Icons | Generic glyphs needed by the primitives | Brand mark and app-only icons |
+
+The kit ships **no user-facing English copy**: callers pass localized
+strings/resources (`EcosystemLoadingState(label = ...)`,
+`EcosystemBackButton(contentDescription = ...)`, `EcosystemErrorState(title,
+message, ...)`) or content slots. Tones are generic
+(`Neutral/Accent/Success/Warning/Danger`); an app maps its own statuses onto
+them.
 
 ## Mapping
 
@@ -33,7 +111,7 @@ The generator header documents the full representation table. In short:
 | `dimension` (`em`) | tracking factor `Float` (relative to font size) |
 | `font-family` / `font-weight` | `FontStack` / `Int` |
 | `duration` | `Int` milliseconds |
-| `cubic-bezier` | `Easing(x1, y1, x2, y2)` |
+| `cubic-bezier` | `Easing(x1, y1, x2, y2)` (the kit maps it to `CubicBezierEasing`) |
 | `number` | `Int` (z-index) |
 | `shadow` | `TokenShadow(listOf(ShadowLayer(...)))` |
 
@@ -46,6 +124,12 @@ Compose stores sRGB channels at 8-bit precision, so `HslColor.color` is
 quantized (alpha `0.5` reads back as `0.5019608`). Use the `HslColor` channels
 when exact values matter.
 
+The kit's high-contrast palette is a generic transformation of the same
+tokens: text and on-container colors are moved toward black/white only until
+they pass WCAG AA (text 7:1, on-colors 4.5:1, borders 3:1). The kit never
+changes an app's accent; `AccentScale` must itself be contrast-safe
+(`EcosystemContrast` is available to check it).
+
 ## Toolchain
 
 | Component | Pin | Note |
@@ -53,7 +137,9 @@ when exact values matter.
 | Gradle wrapper | 9.8.2 | Same as the ecosystem Android apps. |
 | Android Gradle Plugin | 9.4.1 | `com.android.library` only; no build-logic in this stage. |
 | Kotlin | **2.2.10** (AGP built-in) | The ecosystem matrix pins 2.4.21, but `org.jetbrains.kotlin.android` 2.4.21 is incompatible with AGP 9's new DSL (`android.newDsl=true`); the only bypass is the deprecated `android.newDsl=false`. This is a deliberate, tracked skew: revisit when AGP ships newer built-in Kotlin or AGP 10 removes the bypass. Verified through `:tokens:kotlinCompilerClasspath` -> `kotlin-compiler-embeddable:2.2.10`. |
-| Compose BOM | 2026.11.01 | `ui-graphics` + `ui-unit` only. |
+| Compose compiler plugin | **2.2.10** | Must match the built-in Kotlin compiler, not the ecosystem's 2.4.21 pin. |
+| Compose BOM | 2026.11.01 | `:tokens`: `ui-graphics` + `ui-unit`. `:kit`: `ui`, `foundation`, `material3`. |
+| core-ktx | 1.19.1 | `:kit` only (window insets controller, main executor). |
 | compileSdk / minSdk | 37.1 / 24 | Platform `android-37.1`. |
 | JVM target | 17 | No toolchain and no JDK auto-download. |
 
@@ -66,21 +152,24 @@ The build needs Android Studio's JBR and the Studio-managed SDK (platform
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 cd android
-.\gradlew.bat :tokens:test :tokens:assembleDebug :tokens:lintDebug
+.\gradlew.bat :tokens:test :tokens:assembleDebug :kit:test :kit:assembleDebug :kit:lintDebug
 ```
 
 From the repository root, `pnpm check:tokens-android` is the freshness gate for
 the generated Kotlin; it runs in the web verify CI job (Node only, no Android
-SDK). The Gradle `:tokens` build is local-only until an Android CI job lands.
+SDK). The Gradle build is local-only until an Android CI job lands.
 
-## Stage A scope
+## Scope and phases
 
-The research note scoped Stage A to Dispatch `:core`; this module instead starts
-the shared token layer in `ui-components`, the design-language authority, so the
-DTCG source and its parity/contrast gates stay in one repository. No app
-consumes it yet, and this stage deliberately adds no kit, publishing, signing or
-Android CI job.
+Stage A (landed) generated the Kotlin token layer from the DTCG source with
+parity and contrast gates. This change adds the first Stage B slice: the
+generic presentational `:kit` module (theme, primitives, states, JVM tests)
+built on `:tokens`. No app consumes it yet, and this stage deliberately adds
+no Maven publishing, version tags, signing or Android CI job.
 
-Stage B (an app consuming the AAR) requires an ADR extending ADR 0026 and a
-typed `edges:` entry in the hub's `repos.yaml`; those files are not changed
-here.
+Remaining phases: migrate Dispatch's `:core` design/UI onto `:tokens`/`:kit`
+(keeping its amber accent as an `AccentScale` and its domain composites
+app-owned), then consume the kit as an exact-pinned AAR
+(`includeBuild`/submodule only as a developer/offline fallback). AAR
+consumption requires an ADR extending ADR 0026 and a typed `edges:` entry in
+the hub's `repos.yaml`; those files are not changed here.

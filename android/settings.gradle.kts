@@ -20,3 +20,4 @@ dependencyResolutionManagement {
 rootProject.name = "ui-components-android"
 
 include(":tokens")
+include(":kit")

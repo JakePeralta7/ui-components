@@ -5,14 +5,23 @@
 # pins 2.4.21; applying org.jetbrains.kotlin.android 2.4.21 is incompatible with
 # AGP 9's new DSL, so the skew is deliberate and tracked in android/README.md.
 agp = "9.4.1"
+# The Compose compiler Gradle plugin must match the Kotlin compiler that AGP's
+# built-in Kotlin provides (2.2.10), not the ecosystem's 2.4.21 pin.
+composeCompiler = "2.2.10"
 composeBom = "2026.11.01"
+coreKtx = "1.19.1"
 junit = "4.13.2"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 compose-ui-unit = { module = "androidx.compose.ui:ui-unit" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "composeCompiler" }
