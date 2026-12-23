@@ -72,7 +72,7 @@ function minimalDoc() {
         'accent-500': token('224 67% 51%', 'hsl-channels'),
         'accent-fg': token('0 0% 100%', 'hsl-channels'),
       },
-      space: { 'space-4': token('1rem', 'dimension') },
+      spacingAndSize: { 'space-4': token('1rem', 'dimension') },
       typography: {
         'font-sans-stack': token('Inter, sans-serif', 'font-family'),
         'font-sans': token('var(--font-sans-stack)', 'css-var-reference'),
@@ -83,6 +83,8 @@ function minimalDoc() {
       },
       effects: {
         'motion-fast': token('120ms', 'duration'),
+        'motion-base': token('180ms', 'duration'),
+        'motion-slow': token('240ms', 'duration'),
         'motion-reduced': token('0.01ms', 'duration'),
         'ease-standard': token('cubic-bezier(0.4, 0, 0.2, 1)', 'cubic-bezier'),
         'token-shadow-sm': token('0 0.0625rem 0.125rem rgb(16 24 40 / 0.04)', 'shadow'),
@@ -220,6 +222,67 @@ function resolveKotlinColor(objects, objectName, identifier, depth = 0) {
   return resolveKotlinColor(objects, alias[1], alias[2], depth + 1);
 }
 
+function resolveKotlinInt(objects, objectName, identifier, depth = 0) {
+  if (depth > 10) throw new Error(`alias cycle at ${objectName}.${identifier}`);
+  const property = objects.get(objectName)?.get(identifier);
+  if (!property) throw new Error(`missing ${objectName}.${identifier}`);
+  if (/^-?\d+$/.test(property.expression)) return Number(property.expression);
+  const alias = /^(\w+)\.(\w+)$/.exec(property.expression);
+  if (!alias) throw new Error(`cannot resolve ${objectName}.${identifier}: ${property.expression}`);
+  return resolveKotlinInt(objects, alias[1], alias[2], depth + 1);
+}
+
+function expectedDuration(name, overrideMap, lightMap, depth = 0) {
+  if (depth > 10) throw new Error(`alias cycle at ${name}`);
+  const entry = overrideMap.get(name) ?? lightMap.get(name);
+  if (!entry) throw new Error(`missing token ${name}`);
+  const representation = entry.node.$extensions['ui-components'].representation;
+  if (representation === 'duration') return durationToMillis(entry.node.$value);
+  const target = /^var\(--([a-z0-9]+(?:-[a-z0-9]+)*)\)$/.exec(entry.node.$value);
+  if (!target) throw new Error(`bad alias at ${name}`);
+  return expectedDuration(target[1], overrideMap, lightMap, depth + 1);
+}
+
+function parseKotlinShadowLayers(expression) {
+  const layers = [];
+  const layerRe =
+    /ShadowLayer\(offsetX = (-?[\d.]+)f\.dp, offsetY = (-?[\d.]+)f\.dp, blur = (-?[\d.]+)f\.dp, spread = (-?[\d.]+)f\.dp, color = Color\(([^)]*)\), inset = (true|false)\)/g;
+  let match = layerRe.exec(expression);
+  while (match) {
+    const color = { red: 0, green: 0, blue: 0, alpha: 1 };
+    for (const part of match[5].split(',')) {
+      const [key, raw] = part.split('=').map((text) => text.trim());
+      color[key] = Number(raw.replace(/f$/, ''));
+    }
+    layers.push({
+      offsetX: Number(match[1]),
+      offsetY: Number(match[2]),
+      blur: Number(match[3]),
+      spread: Number(match[4]),
+      color,
+      inset: match[6] === 'true',
+    });
+    match = layerRe.exec(expression);
+  }
+  return layers;
+}
+
+function expectShadowLayers(expression, expected) {
+  const actual = parseKotlinShadowLayers(expression);
+  expect(actual).toHaveLength(expected.length);
+  expected.forEach((layer, index) => {
+    expect(actual[index].offsetX).toBe(layer.offsetX);
+    expect(actual[index].offsetY).toBe(layer.offsetY);
+    expect(actual[index].blur).toBe(layer.blur);
+    expect(actual[index].spread).toBe(layer.spread);
+    expect(actual[index].inset).toBe(layer.inset);
+    expect(actual[index].color.red).toBeCloseTo(layer.color.red / 255, 5);
+    expect(actual[index].color.green).toBeCloseTo(layer.color.green / 255, 5);
+    expect(actual[index].color.blue).toBeCloseTo(layer.color.blue / 255, 5);
+    expect(actual[index].color.alpha).toBeCloseTo(layer.color.alpha, 5);
+  });
+}
+
 function toIdentifier(cssName) {
   return camelCase(cssName.replace(/^--/, ''));
 }
@@ -306,7 +369,7 @@ describe('validateAndroidTokens', () => {
 
   it('rejects unsupported dimension units and misused em dimensions', () => {
     const unsupported = minimalDoc();
-    unsupported.light.space['space-x'] = token('2ch', 'dimension');
+    unsupported.light.spacingAndSize['space-x'] = token('2ch', 'dimension');
     expect(validateAndroidTokens(unsupported).join('\n')).toMatch(/unsupported dimension/);
 
     const tracking = minimalDoc();
@@ -314,10 +377,20 @@ describe('validateAndroidTokens', () => {
     expect(validateAndroidTokens(tracking).join('\n')).toMatch(/tracking must be an em dimension/);
 
     const spacing = minimalDoc();
-    spacing.light.space['space-y'] = token('2em', 'dimension');
+    spacing.light.spacingAndSize['space-y'] = token('2em', 'dimension');
     expect(validateAndroidTokens(spacing).join('\n')).toMatch(
       /em dimensions are only supported for typography tracking/,
     );
+  });
+
+  it('accepts dimension aliases and validates the resolved target', () => {
+    const doc = minimalDoc();
+    doc.light.interaction = {
+      'focus-ring-width': token('var(--space-4)', 'css-var-reference'),
+    };
+    expect(validateAndroidTokens(doc)).toEqual([]);
+    const text = [...renderAndroidTokens(doc).values()].join('\n');
+    expect(text).toContain('public val focusRingWidth: Dp get() = Spacing.space4');
   });
 
   it('rejects Kotlin identifier collisions and keywords', () => {
@@ -352,6 +425,16 @@ describe('mapping helpers', () => {
     expect(layers[0].color).toEqual({ red: 16, green: 24, blue: 40, alpha: 0.08 });
     expect(layers[1]).toMatchObject({ inset: true, offsetY: 1, blur: 0, spread: 0 });
     expect(layers[1].color.alpha).toBe(0.04);
+  });
+
+  it('reads alpha from the comma form of rgba', () => {
+    expect(parseShadowLayers('0 0 0 1px rgba(0, 0, 0, 0.5)')[0].color).toEqual({
+      red: 0,
+      green: 0,
+      blue: 0,
+      alpha: 0.5,
+    });
+    expect(parseShadowLayers('0 0 0 1px rgba(255, 255, 255, 50%)')[0].color.alpha).toBe(0.5);
   });
 });
 
@@ -389,6 +472,26 @@ describe('renderAndroidTokens', () => {
       'DarkColorOverrides',
     );
     expect([...darkOverrides.keys()]).toEqual(['bgApp']);
+  });
+
+  it('keeps literal reduced-motion durations literal and delegates references', () => {
+    const doc = minimalDoc();
+    doc.reducedMotion.motion['motion-base'] = token('var(--motion-reduced)', 'css-var-reference');
+    doc.reducedMotion.motion['motion-slow'] = token('0ms', 'duration');
+    const files = renderAndroidTokens(doc);
+    const reduced = parseKotlinObjects(files.get('GeneratedMotionTokens.kt')).get(
+      'ReducedMotionDurations',
+    );
+    expect(reduced.get('motionFast')).toMatchObject({
+      isGetter: true,
+      expression: 'MotionDurations.motionReduced',
+    });
+    expect(reduced.get('motionBase')).toMatchObject({
+      isGetter: true,
+      expression: 'MotionDurations.motionReduced',
+    });
+    expect(reduced.get('motionSlow')).toMatchObject({ isGetter: false, expression: '0' });
+    expect(reduced.get('motionSlow').expression).not.toContain('ReducedMotionDurations.motionSlow');
   });
 
   it('marks every file generated, ends with a newline, and uses LF', () => {
@@ -527,7 +630,7 @@ describe('committed Kotlin parity with tokens.tokens.json', () => {
     }
   });
 
-  it('keeps shadow layer counts in light, dark overrides and resolved dark', () => {
+  it('keeps shadow values in light, dark overrides and resolved dark', () => {
     const doc = committedDoc();
     const objects = kotlinObjects();
     const darkMap = new Map(flatten(doc.dark).map((entry) => [entry.name, entry]));
@@ -536,22 +639,14 @@ describe('committed Kotlin parity with tokens.tokens.json', () => {
     );
     for (const entry of lightShadows) {
       const identifier = camelCase(entry.name);
-      const lightLayers = parseShadowLayers(entry.node.$value).length;
-      const darkLayers = parseShadowLayers((darkMap.get(entry.name) ?? entry).node.$value).length;
-      expect(
-        objects
-          .get('LightShadows')
-          .get(identifier)
-          .expression.match(/ShadowLayer\(/g),
-        `LightShadows.${identifier}`,
-      ).toHaveLength(lightLayers);
-      expect(
-        objects
-          .get('DarkShadows')
-          .get(identifier)
-          .expression.match(/ShadowLayer\(/g),
-        `DarkShadows.${identifier}`,
-      ).toHaveLength(darkLayers);
+      expectShadowLayers(
+        objects.get('LightShadows').get(identifier).expression,
+        parseShadowLayers(entry.node.$value),
+      );
+      expectShadowLayers(
+        objects.get('DarkShadows').get(identifier).expression,
+        parseShadowLayers((darkMap.get(entry.name) ?? entry).node.$value),
+      );
     }
     const darkShadows = flatten(doc.dark).filter(
       (entry) => entry.node.$extensions['ui-components'].representation === 'shadow',
@@ -559,6 +654,20 @@ describe('committed Kotlin parity with tokens.tokens.json', () => {
     expect(new Set(objects.get('DarkShadowOverrides').keys())).toEqual(
       new Set(darkShadows.map((entry) => camelCase(entry.name))),
     );
+  });
+
+  it('delegates reduced-motion references to their actual target values', () => {
+    const doc = committedDoc();
+    const objects = kotlinObjects();
+    const lightMap = new Map(flatten(doc.light).map((entry) => [entry.name, entry]));
+    const reducedMap = new Map(flatten(doc.reducedMotion).map((entry) => [entry.name, entry]));
+    for (const entry of flatten(doc.reducedMotion)) {
+      const identifier = camelCase(entry.name);
+      expect(resolveKotlinInt(objects, 'ReducedMotionDurations', identifier), entry.name).toBe(
+        expectedDuration(entry.name, reducedMap, lightMap),
+      );
+      expect(objects.get('ReducedMotionDurations').get(identifier).isGetter, entry.name).toBe(true);
+    }
   });
 
   it('mirrors every check-contrast.mjs WCAG pair against the generated Kotlin colors', () => {

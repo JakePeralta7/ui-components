@@ -155,6 +155,7 @@ class TokenValuesTest {
         assertContrast("$mode accent-fg on accent-500", accentFg, accent500, 4.5)
         assertContrast("$mode accent-fg on accent-600", accentFg, accent600, 4.5)
         assertContrast("$mode border-focus on bg-app", borderFocus, bgApp, 3.0)
+        assertContrast("$mode border-control on bg-app", borderControl, bgApp, 3.0)
         assertContrast("$mode border-control on bg-surface", borderControl, bgSurface, 3.0)
     }
 
@@ -183,6 +184,13 @@ class TokenValuesTest {
             accent600 = DarkColors.accent600.color,
             borderFocus = DarkColors.borderFocus.color,
             borderControl = DarkColors.borderControl.color,
+        )
+        // Tightest non-text pair: light border-control on bg-app. The exact-channel
+        // ratio is 3.0438 (margin 0.0438 over 3:1); 8-bit sRGB quantization gives
+        // ~3.030 (margin 0.030). Dark is ~3.83. Keep the quantized floor pinned.
+        assertTrue(
+            "light border-control on bg-app stays above the quantized floor",
+            contrast(LightColors.borderControl.color, LightColors.bgApp.color) >= 3.03,
         )
     }
 }

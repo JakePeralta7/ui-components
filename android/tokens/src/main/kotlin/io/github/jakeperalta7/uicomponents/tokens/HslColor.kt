@@ -9,6 +9,10 @@ import androidx.compose.ui.graphics.Color
  * `hsl(var(--name) / alpha)`; this holder does the same on Android. [color] maps the
  * channels to Compose [Color.hsl], whose saturation and lightness parameters are
  * fractions in `0..1` (unlike the percentages in the source).
+ *
+ * Compose stores sRGB channels at 8-bit precision, so the returned [Color] is
+ * quantized (for example alpha `0.5` reads back as `0.5019608`). When exact channels
+ * matter, keep the [HslColor] itself and only convert at the drawing boundary.
  */
 public data class HslColor(
     public val hue: Float,

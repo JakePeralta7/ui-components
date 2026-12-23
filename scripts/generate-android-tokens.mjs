@@ -238,12 +238,19 @@ function parseRgbColor(value) {
   if (parts.length < 3) throw new Error(`unsupported shadow color: '${value}'`);
   const channel = (text) =>
     text.endsWith('%') ? (Number.parseFloat(text) / 100) * 255 : Number.parseFloat(text);
+  const alphaText = alphaPart ?? (parts.length > 3 ? parts[3] : undefined);
   const alpha =
-    alphaPart === undefined
+    alphaText === undefined
       ? 1
-      : alphaPart.endsWith('%')
-        ? Number.parseFloat(alphaPart) / 100
-        : Number.parseFloat(alphaPart);
+      : Math.min(
+          1,
+          Math.max(
+            0,
+            alphaText.endsWith('%')
+              ? Number.parseFloat(alphaText) / 100
+              : Number.parseFloat(alphaText),
+          ),
+        );
   return { red: channel(parts[0]), green: channel(parts[1]), blue: channel(parts[2]), alpha };
 }
 
@@ -536,7 +543,7 @@ export function validateAndroidTokens(doc) {
       if (kind === 'dp' || kind === 'font-size' || kind === 'line-height' || kind === 'tracking') {
         let dimension;
         try {
-          dimension = parseDimension(entry.node.$value);
+          dimension = parseDimension(resolved.node.$value);
         } catch (error) {
           problems.push(`${entry.where}: ${error.message}`);
           continue;
@@ -544,7 +551,7 @@ export function validateAndroidTokens(doc) {
         const { unit } = dimension;
         if (kind === 'tracking' && unit !== 'em') {
           problems.push(
-            `${entry.where}: tracking must be an em dimension, got '${entry.node.$value}'`,
+            `${entry.where}: tracking must be an em dimension, got '${resolved.node.$value}'`,
           );
         } else if (kind !== 'tracking' && unit === 'em') {
           problems.push(`${entry.where}: em dimensions are only supported for typography tracking`);
@@ -698,13 +705,24 @@ function renderMotion(lightEntries, lightEffective, reducedEntries, reducedEffec
   }
   const reducedNames = new Set(reducedEntries.map((entry) => entry.name));
   const reducedProperties = reducedEntries.map((entry) => {
+    const identifier = camelCase(entry.name);
+    // A literal duration override must stay a literal: a getter targeted at its
+    // own name would recurse forever.
+    if (representationOf(entry) !== 'css-var-reference') {
+      return {
+        identifier,
+        type: 'Int',
+        expression: String(parseDurationMillis(entry.node.$value)),
+        doc: docFor(entry),
+      };
+    }
     const resolved = resolveAlias(entry, reducedEffective);
     const targetObject = reducedNames.has(resolved.name)
       ? 'ReducedMotionDurations'
       : 'MotionDurations';
     const targetIdentifier = camelCase(resolved.name);
     return {
-      identifier: camelCase(entry.name),
+      identifier,
       type: 'Int',
       isGetter: true,
       expression: `${targetObject}.${targetIdentifier}`,

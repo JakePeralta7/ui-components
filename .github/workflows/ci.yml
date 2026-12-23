@@ -31,6 +31,7 @@ jobs:
       - run: pnpm run test:coverage
       - run: pnpm run check:tokens
       - run: pnpm run check:tokens-dtcg
+      - run: pnpm run check:tokens-android
       - run: pnpm run check:contrast
       - run: pnpm run check:icons
       - run: pnpm run check:manifest
