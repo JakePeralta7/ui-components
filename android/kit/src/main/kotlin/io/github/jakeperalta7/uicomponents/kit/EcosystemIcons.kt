@@ -2,52 +2,119 @@ package io.github.jakeperalta7.uicomponents.kit
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.unit.dp
 
 /**
  * The generic line icons the kit's primitives need, as local [ImageVector]s.
  *
  * Keeping them local avoids the `material-icons-extended` dependency (a very
- * large artifact) and keeps the kit free of any app's brand mark. Paths are
- * the generic 24 dp Material-style glyphs (Apache-2.0). Apps pass their own
- * icons for anything domain-specific.
+ * large artifact) and keeps the kit free of any app's brand mark. Icons use a
+ * 1.8 dp round stroke on a 24 dp grid; `Icon` tints them. This is the small set
+ * primitives need today, not the full shared icon set, which remains a
+ * follow-up. Apps pass their own icons for anything domain-specific.
  */
 public object EcosystemIcons {
-    public val ArrowBack: ImageVector = icon(
-        name = "ArrowBack",
-        pathData = "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
-    )
+    public val ArrowBack: ImageVector = ecosystemIcon("arrow_back") {
+        stroke {
+            moveTo(20f, 12f)
+            lineTo(4f, 12f)
+            moveTo(10f, 6f)
+            lineTo(4f, 12f)
+            lineTo(10f, 18f)
+        }
+    }
 
-    public val ChevronRight: ImageVector = icon(
-        name = "ChevronRight",
-        pathData = "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
-    )
+    public val ChevronRight: ImageVector = ecosystemIcon("chevron_right") {
+        stroke {
+            moveTo(9f, 6f)
+            lineTo(15f, 12f)
+            lineTo(9f, 18f)
+        }
+    }
 
-    public val ErrorCircle: ImageVector = icon(
-        name = "ErrorCircle",
-        pathData = "M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z",
-    )
+    public val ErrorCircle: ImageVector = ecosystemIcon("error_circle") {
+        stroke {
+            circle(12f, 12f, 9f)
+            moveTo(12f, 7.5f)
+            lineTo(12f, 13f)
+        }
+        fill { circle(12f, 16.5f, 1.1f) }
+    }
 
-    public val Folder: ImageVector = icon(
-        name = "Folder",
-        pathData = "M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z",
-    )
+    public val Folder: ImageVector = ecosystemIcon("folder") {
+        stroke {
+            moveTo(3.5f, 6f)
+            lineTo(9.5f, 6f)
+            lineTo(11.5f, 8.5f)
+            lineTo(20.5f, 8.5f)
+            lineTo(20.5f, 19f)
+            lineTo(3.5f, 19f)
+            close()
+        }
+    }
 
-    public val CloudOff: ImageVector = icon(
-        name = "CloudOff",
-        pathData = "M19.35 10.04C18.67 6.59 15.64 4 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46C10.21 6.23 11.08 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z",
-    )
+    public val CloudOff: ImageVector = ecosystemIcon("cloud_off") {
+        stroke {
+            moveTo(6.5f, 19f)
+            lineTo(17.5f, 19f)
+            curveTo(20f, 19f, 21.3f, 17.1f, 20.9f, 15f)
+            curveTo(20.6f, 13.2f, 19.3f, 11.9f, 18f, 11.6f)
+            curveTo(17.2f, 8.3f, 14.8f, 6f, 12f, 6f)
+            curveTo(9.3f, 6f, 7.1f, 7.9f, 6.4f, 10.5f)
+            curveTo(4.4f, 11f, 3f, 12.8f, 3f, 14.9f)
+            curveTo(3f, 17.2f, 4.6f, 19f, 6.5f, 19f)
+            close()
+            moveTo(4f, 4f)
+            lineTo(20f, 20f)
+        }
+    }
+}
 
-    private fun icon(name: String, pathData: String): ImageVector = ImageVector.Builder(
+private class EcosystemIconBuilder(private val name: String) {
+    private val builder = ImageVector.Builder(
         name = name,
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
-    ).addPath(
-        pathData = PathParser().parsePathString(pathData).toNodes(),
-        fill = SolidColor(Color.Black),
-    ).build()
+    )
+
+    fun stroke(block: PathBuilder.() -> Unit) {
+        builder.addPath(
+            pathData = PathBuilder().apply(block).nodes,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }
+
+    fun fill(block: PathBuilder.() -> Unit) {
+        builder.addPath(
+            pathData = PathBuilder().apply(block).nodes,
+            fill = SolidColor(Color.Black),
+        )
+    }
+
+    fun build(): ImageVector = builder.build()
+}
+
+private fun ecosystemIcon(
+    name: String,
+    block: EcosystemIconBuilder.() -> Unit,
+): ImageVector = EcosystemIconBuilder(name).apply(block).build()
+
+/** A circle as four cubic segments (PathBuilder has no addOval). */
+private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {
+    val k = r * 0.5522848f
+    moveTo(cx, cy - r)
+    curveTo(cx + k, cy - r, cx + r, cy - k, cx + r, cy)
+    curveTo(cx + r, cy + k, cx + k, cy + r, cx, cy + r)
+    curveTo(cx - k, cy + r, cx - r, cy + k, cx - r, cy)
+    curveTo(cx - r, cy - k, cx - k, cy - r, cx, cy - r)
+    close()
 }

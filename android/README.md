@@ -35,10 +35,13 @@ build so the DTCG source can be compiled and tested on the JVM.
     `EcosystemAvatar.kt`, `EcosystemStates.kt`, `EcosystemDivider.kt` -- the
     generic presentational primitives.
   - `EcosystemIcons.kt` -- the few generic icons the primitives need, as local
-    `ImageVector`s (no `material-icons-extended`, no brand mark).
+    1.8 dp round-stroke `ImageVector`s on a 24 dp grid (no
+    `material-icons-extended`, no brand mark). The expanded shared icon set
+    remains a follow-up.
   - `src/test/kotlin/...` -- JVM tests for the palette/ColorScheme contrast
     matrix (light/dark/high-contrast, default and overridden accent), the
-    typography/shape/spacing/token mappings and the pure helpers.
+    typography/shape/spacing/token mappings, icon instantiation/path data, and
+    the pure helpers.
 - `gradle/libs.versions.toml` -- single source of dependency versions.
 - `gradle/wrapper/` -- Gradle 9.8.2 wrapper (same as the ecosystem Android apps).
 
@@ -82,6 +85,21 @@ Mode and accessibility inputs are parameters (`darkTheme`, `highContrast`,
 forced in previews and tests. There is no dynamic color: the wallpaper palette
 would replace the app identity.
 
+For counted section headers, pass a host-localized description so assistive
+technologies do not announce a bare number:
+
+```kotlin
+EcosystemSectionHeader(
+    title = localizedTitle,
+    count = 3,
+    countDescription = localizedCountDescription,
+)
+```
+
+This is the intended Dispatch migration usage for counted headers: Dispatch
+keeps its localized plural/count strings app-owned, while the kit only carries
+the optional description through semantics.
+
 ## Shared vs app-owned
 
 | Layer | Shared (`:kit`) | App-owned |
@@ -90,14 +108,16 @@ would replace the app identity.
 | Theme | `EcosystemTheme` resolver, Material 3 scheme, system bars, insets | App name, launcher/splash, illustrations |
 | Primitives | Scaffold/content wrapper, top bar, rows, buttons, fields, chip/badge/pill/avatar/key badge, states | Domain composites (status/priority/due mapping), feature screens |
 | Platform helpers | Edge-to-edge insets, high-contrast/reduce-motion detection, tone palette | User-facing strings/localization, navigation, ViewModels, deep links |
-| Icons | Generic glyphs needed by the primitives | Brand mark and app-only icons |
+| Icons | Generic 1.8 dp round-stroke line icons needed by the primitives; expanded set follow-up | Brand mark and app-only icons |
 
 The kit ships **no user-facing English copy**: callers pass localized
 strings/resources (`EcosystemLoadingState(label = ...)`,
 `EcosystemBackButton(contentDescription = ...)`, `EcosystemErrorState(title,
 message, ...)`) or content slots. Tones are generic
 (`Neutral/Accent/Success/Warning/Danger`); an app maps its own statuses onto
-them.
+them. Interactive primitives, filter pills, the error-banner retry, and the
+text field enforce the 48 dp touch-target floor; `touchTarget` and
+`rowMinHeight` are literal accessibility floors, not spacing-token values.
 
 ## Mapping
 
@@ -126,9 +146,14 @@ when exact values matter.
 
 The kit's high-contrast palette is a generic transformation of the same
 tokens: text and on-container colors are moved toward black/white only until
-they pass WCAG AA (text 7:1, on-colors 4.5:1, borders 3:1). The kit never
-changes an app's accent; `AccentScale` must itself be contrast-safe
-(`EcosystemContrast` is available to check it).
+they pass WCAG AA (text 7:1, on-colors 4.5:1, borders 3:1). The `danger`
+foreground is additionally normalized in both standard palettes so destructive
+text/icons and the Material error role meet 4.5:1 on surface and canvas: the
+light token value already passes and is unchanged, while dark danger lightens
+until it passes. The raw `success`/`warning` 500 foregrounds are retained as
+accents and are not guaranteed as text colors; kit text uses their
+on-container pairs. The kit never changes an app's accent; `AccentScale` must
+itself be contrast-safe (`EcosystemContrast` is available to check it).
 
 ## Toolchain
 

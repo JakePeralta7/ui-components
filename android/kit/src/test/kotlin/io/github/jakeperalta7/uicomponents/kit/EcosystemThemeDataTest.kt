@@ -95,7 +95,7 @@ class EcosystemThemeDataTest {
         assertEquals(Spacing.space6, spacing.xxl)
         assertEquals(Spacing.space8, spacing.xxxl)
         assertEquals(Spacing.space12, spacing.huge)
-        assertEquals(Spacing.space12, spacing.touchTarget)
+        assertEquals(48.dp, spacing.touchTarget)
         assertEquals(48.dp, spacing.rowMinHeight)
         assertEquals(720.dp, spacing.contentMaxWidth)
     }

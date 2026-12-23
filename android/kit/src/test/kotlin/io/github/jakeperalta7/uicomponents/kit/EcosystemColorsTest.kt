@@ -59,6 +59,9 @@ class EcosystemColorsTest {
         assertEquals(DarkColors.fgDefault.color, colors.text)
         assertEquals(AccentScale.Default.dark.accent500, colors.accent)
         assertEquals(AccentScale.Default.light.accent500, colors.accentInverse)
+        // Dark danger500 alone fails AA on dark surfaces; resolution lightens it.
+        assertTrue(EcosystemContrast.ratio(colors.danger, colors.surface) >= 4.5)
+        assertTrue(EcosystemContrast.ratio(colors.danger, colors.canvas) >= 4.5)
     }
 
     @Test
@@ -163,6 +166,8 @@ class EcosystemColorsTest {
     private fun pairs(colors: EcosystemColors): List<PairCheck> = listOf(
         PairCheck("text on canvas", colors.text, colors.canvas, highContrastMinimum = 7.0),
         PairCheck("text on surface", colors.text, colors.surface),
+        PairCheck("danger on surface", colors.danger, colors.surface),
+        PairCheck("danger on canvas", colors.danger, colors.canvas),
         PairCheck("textMuted on canvas", colors.textMuted, colors.canvas),
         PairCheck("textFaint on canvas", colors.textFaint, colors.canvas),
         PairCheck("onAccent on accent", colors.onAccent, colors.accent),

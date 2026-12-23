@@ -1,6 +1,7 @@
 package io.github.jakeperalta7.uicomponents.kit
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -38,7 +39,9 @@ public fun EcosystemTextField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = EcosystemTheme.spacing.touchTarget),
         enabled = enabled,
         isError = isError,
         label = { Text(label) },

@@ -21,6 +21,12 @@ import io.github.jakeperalta7.uicomponents.tokens.LightColors
  * [AccentScale]; the kit hardcodes no app colors. Material roles remain
  * available through `MaterialTheme`.
  *
+ * [danger] is normalized during palette resolution so destructive text/icons
+ * and the Material error role meet 4.5:1 on both [surface] and [canvas] in
+ * light and dark modes. [success] and [warning] retain their token 500 values
+ * and are not guaranteed to meet text contrast on surfaces; kit text uses the
+ * matching on-container colors instead.
+ *
  * [hairline] is decorative (row dividers, card edges); [controlBorder] is the
  * boundary of interactive controls and keeps at least 3:1 against surfaces.
  */
@@ -79,6 +85,9 @@ public object EcosystemPalette {
     /** The light palette. [accent] defaults to the shared [AccentScale.Default]. */
     public fun light(accent: AccentScale = AccentScale.Default): EcosystemColors {
         val a = accent.light
+        val danger = LightColors.danger500.color
+            .ensureContrast(LightColors.bgSurface.color, 4.5)
+            .ensureContrast(LightColors.bgApp.color, 4.5)
         return EcosystemColors(
             isDark = false,
             highContrast = false,
@@ -103,7 +112,7 @@ public object EcosystemPalette {
             warning = LightColors.warning500.color,
             warningContainer = LightColors.warning50.color,
             onWarningContainer = LightColors.warning700.color,
-            danger = LightColors.danger500.color,
+            danger = danger,
             dangerContainer = LightColors.danger50.color,
             onDangerContainer = LightColors.danger700.color,
             neutralContainer = LightColors.bgMuted.color,
@@ -115,6 +124,9 @@ public object EcosystemPalette {
     /** The dark palette. [accent] defaults to the shared [AccentScale.Default]. */
     public fun dark(accent: AccentScale = AccentScale.Default): EcosystemColors {
         val a = accent.dark
+        val danger = DarkColors.danger500.color
+            .ensureContrast(DarkColors.bgSurface.color, 4.5)
+            .ensureContrast(DarkColors.bgApp.color, 4.5)
         return EcosystemColors(
             isDark = true,
             highContrast = false,
@@ -139,7 +151,7 @@ public object EcosystemPalette {
             warning = DarkColors.warning500.color,
             warningContainer = DarkColors.warning50.color,
             onWarningContainer = DarkColors.warning700.color,
-            danger = DarkColors.danger500.color,
+            danger = danger,
             dangerContainer = DarkColors.danger50.color,
             onDangerContainer = DarkColors.danger700.color,
             neutralContainer = DarkColors.bgMuted.color,

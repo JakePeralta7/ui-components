@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,12 +102,17 @@ public fun EcosystemListRow(
 /**
  * A section label, optionally with a mono count and a trailing slot. The text
  * is rendered exactly as given (callers pass already-cased, localized text).
+ *
+ * When [countDescription] is supplied, the visible bare count is announced
+ * with that caller-provided description instead (for example a localized
+ * "3 items" string from the host app).
  */
 @Composable
 public fun EcosystemSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     count: Int? = null,
+    countDescription: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -132,6 +138,11 @@ public fun EcosystemSectionHeader(
                 text = count.toString(),
                 style = EcosystemTheme.typography.monoSmall,
                 color = EcosystemTheme.colors.textFaint,
+                modifier = if (countDescription != null) {
+                    Modifier.semantics { contentDescription = countDescription }
+                } else {
+                    Modifier
+                },
             )
         }
         trailing?.invoke()
