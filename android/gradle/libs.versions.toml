@@ -1,0 +1,15 @@
+# Single source of truth for the Android build's dependencies. Modules
+# reference entries here rather than hard-coding coordinates.
+[versions]
+agp = "9.4.1"
+composeBom = "2026.11.01"
+junit = "4.13.2"
+
+[libraries]
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
+compose-ui-unit = { module = "androidx.compose.ui:ui-unit" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-library = { id = "com.android.library", version.ref = "agp" }

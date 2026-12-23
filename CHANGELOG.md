@@ -10,6 +10,12 @@ the library is also published publicly on the npm registry as
 `@jakeperalta7/ui-components` (no authentication needed to install);
 submodule pinning remains in effect until each host migrates to the registry.
 
+## [Unreleased]
+
+### Added
+
+- Android token pipeline (Stage A of the shared Android design system): `scripts/generate-android-tokens.mjs` deterministically emits a committed Kotlin token layer under `android/tokens` (package `io.github.jakeperalta7.uicomponents.tokens`) from the DTCG source `src/styles/tokens.tokens.json`, covering light, dark (overrides plus fully resolved) and reduced-motion modes with `--check` freshness mode and a `--root` test tree. A minimal AGP 9.4.1 Android library build (`android/`) with the Gradle 9.8.2 wrapper, Compose BOM 2026.11.01 and JVM unit tests proves the generated layer compiles and keeps representative WCAG contrast pairs. `AccentScale` carries an app accent override (for example Dispatch amber) instead of forking tokens. New scripts: `generate:tokens-android`, `check:tokens-android`.
+
 ## [2.2.0] - 2026-12-22
 
 ### Added
