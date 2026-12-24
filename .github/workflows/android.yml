@@ -15,6 +15,7 @@ on:
       - "package.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/android.yml"
+      - ".github/workflows/android-publish.yml"
   pull_request:
     paths:
       - "android/**"
@@ -25,6 +26,7 @@ on:
       - "package.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/android.yml"
+      - ".github/workflows/android-publish.yml"
 
 permissions:
   contents: read
@@ -77,3 +79,6 @@ jobs:
       - name: Verify staged release metadata (unsigned CI smoke)
         working-directory: android
         run: bash scripts/verify-release.sh --allow-unsigned
+      - name: Central Portal bundle dry-run (no network, no token)
+        working-directory: android
+        run: bash scripts/central-portal-upload.sh --dry-run

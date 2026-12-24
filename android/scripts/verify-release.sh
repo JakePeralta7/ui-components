@@ -6,19 +6,25 @@
 # Usage (from android/ or anywhere):
 #   scripts/verify-release.sh [--repo <dir>] [--tag android-v<version>]
 #                             [--version <version>] [--allow-unsigned]
-#                             [--gpg-verify]
+#                             [--allow-missing-checksums] [--gpg-verify]
 #
 # Checks:
 #   - version comes from android/gradle.properties (single source, `kitVersion`)
 #   - if --tag is given: `android-v<version>` tag matches kitVersion exactly
 #   - --version, if given, must equal kitVersion (catches drift)
+#   - the repository holds only the expected modules/version (no stale other
+#     module or version directories from an earlier bump)
 #   - io.github.jakeperalta7.uicomponents:{tokens,kit}:<version> files exist:
-#       <module>-<version>.pom, .module, .aar, -sources.jar, -javadoc.jar
-#       and an .asc signature for every one of them (unless --allow-unsigned)
+#       <module>-<version>.pom, .module, .aar, -sources.jar, -javadoc.jar,
+#       an .asc signature for every one (unless --allow-unsigned), and
+#       .md5/.sha1/.sha256/.sha512 checksum sidecars matching the bytes
+#       (unless --allow-missing-checksums, e.g. for a mavenLocal tree)
 #   - POM metadata: coordinates, packaging aar, name, description, project
-#     URL, MIT license, developer, SCM (connection/developerConnection/url/tag),
-#     issue management, no Compose BOM leak, and the :kit -> :tokens dependency
-#   - Gradle Module Metadata: component group/module/version
+#     URL, MIT license, developer, SCM block (connection/developerConnection/
+#     url/tag), issue management, no Compose BOM leak, and the :kit -> :tokens
+#     dependency with explicit versions on every dependency
+#   - Gradle Module Metadata parsed as JSON: component group/module/version
+#     exact, variants present, no compose-bom or platform dependency leak
 #   - no committed private keys / signing config / tokens in staged files
 #   - --gpg-verify: `gpg --batch --verify` on every .asc (requires the signing
 #     public key in the caller's GNUPGHOME/keyring)
@@ -33,6 +39,7 @@ REPO="$ANDROID_DIR/build/staging-deploy"
 TAG=""
 VERSION_OPT=""
 ALLOW_UNSIGNED=0
+ALLOW_MISSING_CHECKSUMS=0
 GPG_VERIFY=0
 GROUP_ID="io.github.jakeperalta7.uicomponents"
 GPG_BIN="${GPG_BIN:-gpg}"
@@ -53,6 +60,7 @@ while [[ $# -gt 0 ]]; do
             [[ $# -ge 2 ]] || { echo "error: --version needs a value" >&2; exit 2; }
             VERSION_OPT="$2"; shift 2 ;;
         --allow-unsigned) ALLOW_UNSIGNED=1; shift ;;
+        --allow-missing-checksums) ALLOW_MISSING_CHECKSUMS=1; shift ;;
         --gpg-verify) GPG_VERIFY=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "error: unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -94,6 +102,91 @@ echo "Staging repository: $REPO"
 
 SIGNED_COUNT=0
 UNSIGNED_MISSING=0
+CHECKSUM_COUNT=0
+CHECKSUM_MISSING=0
+
+MODULE_PY='
+import json, sys
+path, group, module, version = sys.argv[1:5]
+with open(path, encoding="utf-8") as fh:
+    data = json.load(fh)
+component = data.get("component") or {}
+if (component.get("group"), component.get("module"), component.get("version")) != (group, module, version):
+    sys.stderr.write("component mismatch: %r\n" % (component,))
+    sys.exit(1)
+variants = data.get("variants") or []
+if not variants:
+    sys.stderr.write("no variants\n")
+    sys.exit(1)
+for variant in variants:
+    for key in ("dependencies", "dependencyConstraints"):
+        for dep in variant.get(key) or []:
+            if dep.get("module") == "compose-bom":
+                sys.stderr.write("compose-bom dependency leaked\n")
+                sys.exit(1)
+            attrs = dep.get("attributes") or {}
+            if attrs.get("org.gradle.category") == "platform":
+                sys.stderr.write("platform dependency leaked\n")
+                sys.exit(1)
+'
+
+verify_checksum() {
+    local file="$1"
+    local ext="$2"
+    local tool="$3"
+    local sidecar="${file}.${ext}"
+    if [[ ! -s "$sidecar" ]]; then
+        if [[ "$ALLOW_MISSING_CHECKSUMS" -eq 1 ]]; then
+            CHECKSUM_MISSING=$((CHECKSUM_MISSING + 1))
+            return 0
+        fi
+        fail "missing checksum: $sidecar"
+    fi
+    command -v "$tool" >/dev/null 2>&1 || fail "checksum tool '$tool' not found (needed for $sidecar)"
+    local expected actual
+    expected="$(tr -d '[:space:]' < "$sidecar" | tr 'A-F' 'a-f')"
+    actual="$("$tool" "$file" | awk '{print tolower($1)}')"
+    [[ "$expected" == "$actual" ]] || fail "checksum mismatch: $sidecar"
+    CHECKSUM_COUNT=$((CHECKSUM_COUNT + 1))
+    return 0
+}
+
+validate_module_json() {
+    local path="$1"
+    local module="$2"
+    if command -v node >/dev/null 2>&1; then
+        if ! node -e '
+const fs = require("fs");
+const [file, group, module, version] = process.argv.slice(-4);
+const data = JSON.parse(fs.readFileSync(file, "utf8"));
+const c = data.component || {};
+if (c.group !== group || c.module !== module || c.version !== version) {
+  console.error("component mismatch", c);
+  process.exit(1);
+}
+const variants = data.variants || [];
+if (variants.length === 0) { console.error("no variants"); process.exit(1); }
+for (const variant of variants) {
+  for (const key of ["dependencies", "dependencyConstraints"]) {
+    for (const dep of variant[key] || []) {
+      if (dep.module === "compose-bom") { console.error("compose-bom dependency leaked"); process.exit(1); }
+      const attrs = dep.attributes || {};
+      if (attrs["org.gradle.category"] === "platform") { console.error("platform dependency leaked"); process.exit(1); }
+    }
+  }
+}
+' "$path" "$GROUP_ID" "$module" "$KIT_VERSION" >/dev/null 2>&1; then
+            fail "$module .module JSON/component/platform validation failed"
+        fi
+    elif command -v python3 >/dev/null 2>&1; then
+        if ! python3 -c "$MODULE_PY" "$path" "$GROUP_ID" "$module" "$KIT_VERSION" >/dev/null 2>&1; then
+            fail "$module .module JSON/component/platform validation failed"
+        fi
+    else
+        fail "node or python3 is required to parse $module .module JSON"
+    fi
+    ok "$module Gradle Module Metadata ($GROUP_ID:$module:$KIT_VERSION)"
+}
 
 check_asc() {
     local file="$1"
@@ -121,9 +214,26 @@ check_asc() {
     return 0
 }
 
+# Reject stale module/version directories from an earlier local publish: a
+# bumped kitVersion must publish into a clean android/build/staging-deploy.
+group_dir="$REPO/${GROUP_ID//.//}"
+[[ -d "$group_dir" ]] || fail "missing group directory: $group_dir"
+for entry in "$group_dir"/*; do
+    [[ -e "$entry" ]] || continue
+    entry_name="${entry##*/}"
+    if [[ ! -d "$entry" || ( "$entry_name" != "tokens" && "$entry_name" != "kit" ) ]]; then
+        fail "unexpected entry in staging group directory: $entry (only tokens/kit are published)"
+    fi
+done
+
 for module in tokens kit; do
     echo "--- $module ---"
-    dir="$REPO/${GROUP_ID//.//}/$module/$KIT_VERSION"
+    module_dir="$group_dir/$module"
+    [[ -d "$module_dir" ]] || fail "missing module directory: $module_dir"
+    unexpected_version="$(find "$module_dir" -mindepth 1 -maxdepth 1 -type d ! -name "$KIT_VERSION" -print -quit)"
+    [[ -z "$unexpected_version" ]] \
+        || fail "$module staging has unexpected version directory: $unexpected_version (clean android/build/staging-deploy before changing kitVersion)"
+    dir="$module_dir/$KIT_VERSION"
     [[ -d "$dir" ]] || fail "missing module directory: $dir"
 
     declare -a artifacts=(
@@ -137,6 +247,10 @@ for module in tokens kit; do
         path="$dir/$artifact"
         [[ -s "$path" ]] || fail "missing or empty artifact: $path"
         check_asc "$path" "$artifact"
+        verify_checksum "$path" md5 md5sum
+        verify_checksum "$path" sha1 sha1sum
+        verify_checksum "$path" sha256 sha256sum
+        verify_checksum "$path" sha512 sha512sum
     done
     ok "$module: expected AAR, POM, .module, sources jar and javadoc jar present"
     if [[ "$ALLOW_UNSIGNED" -eq 1 ]]; then
@@ -168,10 +282,13 @@ for module in tokens kit; do
     [[ "$pom" == *"<developer>"* && "$pom" == *"<id>JakePeralta7</id>"* ]] || fail "$module POM developer id is missing"
     [[ "$pom" == *"<name>Elad Levi</name>"* ]] || fail "$module POM developer name is missing"
 
-    [[ "$pom" == *"<connection>scm:git:https://github.com/JakePeralta7/ui-components.git</connection>"* ]] || fail "$module POM SCM connection is missing"
-    [[ "$pom" == *"<developerConnection>scm:git:ssh://git@github.com/JakePeralta7/ui-components.git</developerConnection>"* ]] || fail "$module POM SCM developerConnection is missing"
-    [[ "$pom" == *"<url>https://github.com/JakePeralta7/ui-components</url>"* ]] || fail "$module POM SCM url is missing"
-    [[ "$pom" == *"<tag>android-v$KIT_VERSION</tag>"* ]] || fail "$module POM SCM tag is not android-v$KIT_VERSION"
+    # Validate the SCM block itself, not just the shared project URL.
+    scm_block="$(sed -n '/<scm>/,/<\/scm>/p' "$pom_path" | tr -d '\r')"
+    [[ -n "$scm_block" ]] || fail "$module POM SCM block is missing"
+    [[ "$scm_block" == *"<connection>scm:git:https://github.com/JakePeralta7/ui-components.git</connection>"* ]] || fail "$module POM SCM connection is missing"
+    [[ "$scm_block" == *"<developerConnection>scm:git:ssh://git@github.com/JakePeralta7/ui-components.git</developerConnection>"* ]] || fail "$module POM SCM developerConnection is missing"
+    [[ "$scm_block" == *"<url>https://github.com/JakePeralta7/ui-components</url>"* ]] || fail "$module POM SCM url is missing"
+    [[ "$scm_block" == *"<tag>android-v$KIT_VERSION</tag>"* ]] || fail "$module POM SCM tag is not android-v$KIT_VERSION"
     [[ "$pom" == *"<system>GitHub Issues</system>"* ]] || fail "$module POM issueManagement is missing"
 
     # The Compose BOM must stay implementation/test-internal and never leak
@@ -196,21 +313,7 @@ for module in tokens kit; do
     ok "$module POM metadata (coordinates, MIT license, SCM, developers, description)"
 
     module_json_path="$dir/$module-$KIT_VERSION.module"
-    module_json="$(tr -d '\r' < "$module_json_path")"
-    [[ "$module_json" == *'"formatVersion"'* ]] || fail "$module .module is not Gradle Module Metadata"
-    if ! grep -Eq '"group"[[:space:]]*:[[:space:]]*"io\.github\.jakeperalta7\.uicomponents"' <<<"$module_json"; then
-        fail "$module .module component group is wrong"
-    fi
-    if ! grep -Eq '"module"[[:space:]]*:[[:space:]]*"'"$module"'"' <<<"$module_json"; then
-        fail "$module .module component module is wrong"
-    fi
-    if ! grep -Eq '"version"[[:space:]]*:[[:space:]]*"'"${KIT_VERSION//./\\.}"'"' <<<"$module_json"; then
-        fail "$module .module component version is wrong"
-    fi
-    if [[ "$module_json" == *"compose-bom"* ]]; then
-        fail "$module .module leaks the Compose BOM platform"
-    fi
-    ok "$module Gradle Module Metadata ($GROUP_ID:$module:$KIT_VERSION)"
+    validate_module_json "$module_json_path" "$module"
 done
 
 if [[ "$ALLOW_UNSIGNED" -eq 1 ]]; then
@@ -218,17 +321,27 @@ if [[ "$ALLOW_UNSIGNED" -eq 1 ]]; then
 else
     ok "all artifacts signed ($SIGNED_COUNT .asc signatures present)"
 fi
+if [[ "$ALLOW_MISSING_CHECKSUMS" -eq 1 ]]; then
+    ok "checksum sidecars verified where present ($CHECKSUM_COUNT verified; $CHECKSUM_MISSING sidecars absent, allowed)"
+else
+    ok "checksum sidecars verified ($CHECKSUM_COUNT checksum files match artifacts)"
+fi
 
 # No secrets, private keys or credential material may be staged or in the
 # release metadata. A .asc is a signature, never a private key; private key
 # blocks, env-style signing props and Portal tokens are rejected outright.
 secret_pattern='-----BEGIN PGP PRIVATE KEY BLOCK-----|-----BEGIN PRIVATE KEY-----|ORG_GRADLE_PROJECT_|CENTRAL_PORTAL_TOKEN|CENTRAL_PORTAL_USERNAME|signingPassword[[:space:]]*='
-if grep -rIlE "$secret_pattern" "$REPO" >/dev/null 2>&1; then
-    fail "potential secret/private-key material found in $REPO: $(grep -rIlE "$secret_pattern" "$REPO" | tr '\n' ' ')"
+set +e
+secret_matches="$(grep -rIlE -e "$secret_pattern" "$REPO" 2>/dev/null)"
+grep_rc=$?
+set -e
+if [[ "$grep_rc" -eq 0 ]]; then
+    fail "potential secret/private-key material found in $REPO: $(tr '\n' ' ' <<<"$secret_matches")"
+elif [[ "$grep_rc" -ne 1 ]]; then
+    fail "secret scan failed (grep exit $grep_rc) over $REPO"
 fi
-if find "$REPO" -type f \( -name '.env' -o -name '.env.*' -o -name '*.key' -o -name '*.pem' \) | grep -q .; then
-    fail "unexpected secret-like file in $REPO"
-fi
+secret_file="$(find "$REPO" -type f \( -name '.env' -o -name '.env.*' -o -name '*.key' -o -name '*.pem' \) -print -quit)"
+[[ -z "$secret_file" ]] || fail "unexpected secret-like file in $REPO: $secret_file"
 ok "no private keys, credentials or .env files in staged repository"
 
 if [[ "$GPG_VERIFY" -eq 1 ]]; then

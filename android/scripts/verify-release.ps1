@@ -4,7 +4,7 @@
 #
 # Usage:
 #   pwsh -File scripts/verify-release.ps1 [-Repo <dir>] [-Tag android-v<v>]
-#        [-Version <v>] [-AllowUnsigned] [-GpgVerify]
+#        [-Version <v>] [-AllowUnsigned] [-AllowMissingChecksums] [-GpgVerify]
 #
 # Exit code 0 only if every check passes. Default repo:
 # android/build/staging-deploy.
@@ -14,6 +14,7 @@ param(
     [string]$Tag = "",
     [string]$Version = "",
     [switch]$AllowUnsigned,
+    [switch]$AllowMissingChecksums,
     [switch]$GpgVerify,
     [string]$GpgBin = "gpg"
 )
@@ -72,6 +73,25 @@ Write-Host "Staging repository: $Repo"
 
 $signedCount = 0
 $unsignedMissing = 0
+$checksumCount = 0
+$checksumMissing = 0
+
+function Check-Checksum([string]$File, [string]$Extension, [string]$Algorithm) {
+    $sidecar = "$File.$Extension"
+    if (-not (Test-Path $sidecar) -or ((Get-Item $sidecar).Length -eq 0)) {
+        if ($AllowMissingChecksums) {
+            $script:checksumMissing++
+            return
+        }
+        Fail "missing checksum: $sidecar"
+    }
+    $expected = (Get-Content $sidecar -Raw).Trim().ToLowerInvariant()
+    $actual = (Get-FileHash -Path $File -Algorithm $Algorithm).Hash.ToLowerInvariant()
+    if ($expected -ne $actual) {
+        Fail "checksum mismatch: $sidecar"
+    }
+    $script:checksumCount++
+}
 
 function Check-Artifact([string]$File, [string]$Label) {
     $asc = "$File.asc"
@@ -96,9 +116,24 @@ function Check-Artifact([string]$File, [string]$Label) {
     $script:signedCount++
 }
 
+# Reject stale module/version directories from an earlier local publish.
+$groupDir = Join-Path $Repo ($GroupId -replace '\.', '\')
+if (-not (Test-Path $groupDir -PathType Container)) { Fail "missing group directory: $groupDir" }
+foreach ($entry in @(Get-ChildItem -Path $groupDir -Force)) {
+    if (-not $entry.PSIsContainer -or $entry.Name -notin @("tokens", "kit")) {
+        Fail "unexpected entry in staging group directory: $($entry.FullName) (only tokens/kit are published)"
+    }
+}
+
 foreach ($module in @("tokens", "kit")) {
     Write-Host "--- $module ---"
-    $dir = Join-Path $Repo (($GroupId -replace '\.', '\') + "\$module\$kitVersion")
+    $moduleDir = Join-Path $groupDir $module
+    if (-not (Test-Path $moduleDir -PathType Container)) { Fail "missing module directory: $moduleDir" }
+    $unexpectedVersion = @(Get-ChildItem -Path $moduleDir -Directory | Where-Object { $_.Name -ne $kitVersion })
+    if ($unexpectedVersion.Count -gt 0) {
+        Fail "$module staging has unexpected version directory: $($unexpectedVersion[0].FullName) (clean android/build/staging-deploy before changing kitVersion)"
+    }
+    $dir = Join-Path $moduleDir $kitVersion
     if (-not (Test-Path $dir -PathType Container)) { Fail "missing module directory: $dir" }
 
     $artifacts = @(
@@ -114,6 +149,10 @@ foreach ($module in @("tokens", "kit")) {
             Fail "missing or empty artifact: $path"
         }
         Check-Artifact $path $artifact
+        Check-Checksum $path "md5" "MD5"
+        Check-Checksum $path "sha1" "SHA1"
+        Check-Checksum $path "sha256" "SHA256"
+        Check-Checksum $path "sha512" "SHA512"
     }
     Ok "$module`: expected AAR, POM, .module, sources jar and javadoc jar present"
     if ($AllowUnsigned) {
@@ -135,9 +174,13 @@ foreach ($module in @("tokens", "kit")) {
     if ($pom -notmatch '<url>https://opensource\.org/license/mit</url>') { Fail "$module POM MIT license URL is missing" }
     if ($pom -notmatch '<id>JakePeralta7</id>') { Fail "$module POM developer id is missing" }
     if ($pom -notmatch '<name>Elad Levi</name>') { Fail "$module POM developer name is missing" }
-    if ($pom -notmatch '<connection>scm:git:https://github\.com/JakePeralta7/ui-components\.git</connection>') { Fail "$module POM SCM connection is missing" }
-    if ($pom -notmatch '<developerConnection>scm:git:ssh://git@github\.com/JakePeralta7/ui-components\.git</developerConnection>') { Fail "$module POM SCM developerConnection is missing" }
-    if ($pom -notmatch "<tag>android-v$([regex]::Escape($kitVersion))</tag>") { Fail "$module POM SCM tag is not android-v$kitVersion" }
+    $scmMatch = [regex]::Match($pom, '(?s)<scm>(.*?)</scm>')
+    if (-not $scmMatch.Success) { Fail "$module POM SCM block is missing" }
+    $scm = $scmMatch.Groups[1].Value
+    if ($scm -notmatch '<connection>scm:git:https://github\.com/JakePeralta7/ui-components\.git</connection>') { Fail "$module POM SCM connection is missing" }
+    if ($scm -notmatch '<developerConnection>scm:git:ssh://git@github\.com/JakePeralta7/ui-components\.git</developerConnection>') { Fail "$module POM SCM developerConnection is missing" }
+    if ($scm -notmatch '<url>https://github\.com/JakePeralta7/ui-components</url>') { Fail "$module POM SCM url is missing" }
+    if ($scm -notmatch "<tag>android-v$([regex]::Escape($kitVersion))</tag>") { Fail "$module POM SCM tag is not android-v$kitVersion" }
     if ($pom -notmatch '<system>GitHub Issues</system>') { Fail "$module POM issueManagement is missing" }
     if ($pom -match 'compose-bom' -or $pom -match '<dependencyManagement>') { Fail "$module POM leaks the Compose BOM platform (compose-bom/dependencyManagement)" }
     $depsMatch = [regex]::Match($pom, '(?s)<dependencies>(.*?)</dependencies>')
@@ -155,12 +198,32 @@ foreach ($module in @("tokens", "kit")) {
     }
     Ok "$module POM metadata (coordinates, MIT license, SCM, developers, description)"
 
-    $moduleJson = Get-Content (Join-Path $dir "$module-$kitVersion.module") -Raw
-    if ($moduleJson -notmatch '"formatVersion"') { Fail "$module .module is not Gradle Module Metadata" }
-    if ($moduleJson -notmatch '"group"\s*:\s*"io\.github\.jakeperalta7\.uicomponents"') { Fail "$module .module component group is wrong" }
-    if ($moduleJson -notmatch ('"module"\s*:\s*"' + [regex]::Escape($module) + '"')) { Fail "$module .module component module is wrong" }
-    if ($moduleJson -notmatch ('"version"\s*:\s*"' + [regex]::Escape($kitVersion) + '"')) { Fail "$module .module component version is wrong" }
-    if ($moduleJson -match 'compose-bom') { Fail "$module .module leaks the Compose BOM platform" }
+    $moduleJsonPath = Join-Path $dir "$module-$kitVersion.module"
+    try {
+        $moduleData = Get-Content $moduleJsonPath -Raw | ConvertFrom-Json
+    } catch {
+        Fail "$module .module is not valid JSON: $($_.Exception.Message)"
+    }
+    if (-not $moduleData.component) { Fail "$module .module has no component block" }
+    if ($moduleData.component.group -ne $GroupId) { Fail "$module .module component group is wrong" }
+    if ($moduleData.component.module -ne $module) { Fail "$module .module component module is wrong" }
+    if ($moduleData.component.version -ne $kitVersion) { Fail "$module .module component version is wrong" }
+    $variants = @($moduleData.variants)
+    if ($variants.Count -eq 0) { Fail "$module .module has no variants" }
+    foreach ($variant in $variants) {
+        foreach ($depKey in @("dependencies", "dependencyConstraints")) {
+            foreach ($dep in @($variant.$depKey)) {
+                if ($null -eq $dep) { continue }
+                if ($dep.module -eq "compose-bom") { Fail "$module .module leaks the Compose BOM dependency" }
+                if ($dep.attributes) {
+                    $category = $dep.attributes.PSObject.Properties['org.gradle.category']
+                    if ($category -and $category.Value -eq "platform") {
+                        Fail "$module .module leaks a platform dependency"
+                    }
+                }
+            }
+        }
+    }
     Ok "$module Gradle Module Metadata (${GroupId}:$module`:$kitVersion)"
 }
 
@@ -168,6 +231,11 @@ if ($AllowUnsigned) {
     Ok "unsigned artifacts allowed ($unsignedMissing artifact signature(s) absent)"
 } else {
     Ok "all artifacts signed ($signedCount .asc signatures present)"
+}
+if ($AllowMissingChecksums) {
+    Ok "checksum sidecars verified where present ($checksumCount verified; $checksumMissing sidecars absent, allowed)"
+} else {
+    Ok "checksum sidecars verified ($checksumCount checksum files match artifacts)"
 }
 
 $secretPattern = '-----BEGIN PGP PRIVATE KEY BLOCK-----|-----BEGIN PRIVATE KEY-----|ORG_GRADLE_PROJECT_|CENTRAL_PORTAL_TOKEN|CENTRAL_PORTAL_USERNAME|signingPassword\s*='

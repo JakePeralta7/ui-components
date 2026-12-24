@@ -75,6 +75,14 @@ android {
     }
 }
 
+// Make every archive (AAR, sources/javadoc jars, Gradle metadata) reproducible:
+// stable entry order and fixed timestamps, so re-running a release build from
+// the same inputs yields byte-identical archives.
+tasks.withType(org.gradle.api.tasks.bundling.AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
 afterEvaluate {
     if (components.findByName('release') == null) {
         throw new GradleException(

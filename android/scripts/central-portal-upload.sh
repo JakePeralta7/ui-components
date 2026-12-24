@@ -17,12 +17,15 @@
 #                                    [--dry-run | --upload]
 #     --dry-run (default)  validate the staging tree and build the zip bundle
 #                          locally; no token, no network.
-#     --upload             build the bundle, POST it to
+#     --upload             first run scripts/verify-release.sh against --repo
+#                          (requires signed, checksummed, metadata-clean
+#                          staging), then build the bundle, POST it to
 #                          /api/v1/publisher/upload?publishingType=USER_MANAGED
 #                          and poll /api/v1/publisher/status until VALIDATED
 #                          (or FAILED / timeout). Requires
 #                          CENTRAL_PORTAL_USERNAME and CENTRAL_PORTAL_TOKEN.
 #                          The final Publish remains a manual Portal action.
+#   --bundle <zip>         relative paths resolve against the caller's cwd.
 #
 # Environment (upload only; never printed, never committed):
 #   CENTRAL_PORTAL_USERNAME  Central Portal user token username
@@ -70,17 +73,36 @@ version="$(sed -n 's/^[[:space:]]*kitVersion[[:space:]]*=[[:space:]]*//p' "$ANDR
 [[ -d "$REPO" ]] || fail "staging repository not found: $REPO (run publishAllPublicationsToStagingDeployRepository first)"
 REPO="$(CDPATH= cd -- "$REPO" && pwd)"
 
+if [[ "$MODE" == "upload" ]]; then
+    bash "$SCRIPT_DIR/verify-release.sh" --repo "$REPO" --version "$version" \
+        || fail "--upload requires a verified, signed, checksummed release (scripts/verify-release.sh failed)"
+    ok "release verification passed before upload (signatures, checksums and metadata required)"
+fi
+
+group_root="$REPO/${GROUP_ID//.//}"
+[[ -d "$group_root" ]] || fail "missing staged group directory: $group_root"
+for entry in "$group_root"/*; do
+    [[ -e "$entry" ]] || continue
+    entry_name="${entry##*/}"
+    if [[ ! -d "$entry" || ( "$entry_name" != "tokens" && "$entry_name" != "kit" ) ]]; then
+        fail "unexpected entry in staged group directory: $entry (only tokens/kit are published)"
+    fi
+done
 for module in tokens kit; do
-    dir="$REPO/${GROUP_ID//.//}/$module/$version"
+    unexpected_version="$(find "$group_root/$module" -mindepth 1 -maxdepth 1 -type d ! -name "$version" -print -quit 2>/dev/null || true)"
+    [[ -z "$unexpected_version" ]] \
+        || fail "$module staging has unexpected version directory: $unexpected_version (clean android/build/staging-deploy before changing kitVersion)"
+    dir="$group_root/$module/$version"
     [[ -d "$dir" ]] || fail "missing staged module directory: $dir"
     for artifact in "$module-$version.pom" "$module-$version.module" "$module-$version.aar" "$module-$version-sources.jar" "$module-$version-javadoc.jar"; do
         [[ -s "$dir/$artifact" ]] || fail "missing/empty staged artifact: $dir/$artifact"
     done
 done
-ok "staged repository contains :tokens and :kit $version (run scripts/verify-release.sh for full validation)"
+ok "staged repository contains only :tokens and :kit $version (run scripts/verify-release.sh for full validation)"
 
 bundle_dir="$(dirname -- "$BUNDLE")"
 mkdir -p "$bundle_dir"
+BUNDLE="$(CDPATH= cd -- "$bundle_dir" && pwd)/$(basename -- "$BUNDLE")"
 rm -f "$BUNDLE"
 if command -v zip >/dev/null 2>&1; then
     (cd "$REPO" && zip -qr "$BUNDLE" .)
@@ -97,20 +119,24 @@ fi
 ok "built Central bundle with $ZIP_TOOL: $BUNDLE ($(wc -c < "$BUNDLE" | tr -d ' ') bytes)"
 
 # Confirm the archive really carries the Maven layout under the group path.
-entries=""
 if command -v unzip >/dev/null 2>&1; then
+    LIST_TOOL="unzip"
     entries="$(unzip -Z1 "$BUNDLE")"
 elif command -v "${JAR_BIN:-jar}" >/dev/null 2>&1; then
+    LIST_TOOL="${JAR_BIN:-jar}"
     entries="$("${JAR_BIN:-jar}" --list --file "$BUNDLE")"
+else
+    fail "neither unzip nor '${JAR_BIN:-jar}' is available to validate the bundle layout"
 fi
-if [[ -n "$entries" ]]; then
-    printf '%s\n' "$entries" | grep -Eq '^\.?/?io/github/jakeperalta7/uicomponents/(tokens|kit)/'"${version//./\\.}"'/(tokens|kit)-'"${version//./\\.}"'\.pom$' \
-        || fail "bundle does not contain the expected Maven layout (io/github/jakeperalta7/uicomponents/...)"
-    if printf '%s\n' "$entries" | grep -q 'META-INF/MANIFEST.MF'; then
-        fail "bundle contains META-INF/MANIFEST.MF; Central bundles must be the Maven layout only"
-    fi
-    ok "bundle layout checked (io/github/jakeperalta7/uicomponents/{tokens,kit}/$version)"
+[[ -n "$entries" ]] || fail "$LIST_TOOL returned no entries for $BUNDLE"
+for module in tokens kit; do
+    grep -Eq "^\.?/?io/github/jakeperalta7/uicomponents/$module/${version//./\\.}/$module-${version//./\\.}\.pom$" <<<"$entries" \
+        || fail "bundle does not contain the expected $module Maven layout (io/github/jakeperalta7/uicomponents/$module/...)"
+done
+if grep -q 'META-INF/MANIFEST.MF' <<<"$entries"; then
+    fail "bundle contains META-INF/MANIFEST.MF; Central bundles must be the Maven layout only"
 fi
+ok "bundle layout checked with $LIST_TOOL (io/github/jakeperalta7/uicomponents/{tokens,kit}/$version)"
 
 if [[ "$MODE" == "dry-run" ]]; then
     echo "DRY RUN: bundle ready for the Central Publisher Portal; nothing was uploaded."

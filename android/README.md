@@ -19,8 +19,10 @@ build so the DTCG source can be compiled and tested on the JVM.
     layer compiles, maps units, resolves aliases/modes and keeps representative
     WCAG contrast pairs (including the tightest non-text pair).
 - `kit/` -- `:kit` Android library (Compose UI), namespace
-  `io.github.jakeperalta7.uicomponents.kit`. Depends on `api(project(":tokens"))`
-  and the Compose BOM's `ui`, `foundation`, `material3` and `core-ktx`.
+  `io.github.jakeperalta7.uicomponents.kit`. Depends on `api(project(":tokens"))`;
+  its published `api` Compose dependencies (`ui`, `foundation`, `material3`) and
+  runtime `core-ktx` carry explicit versions (the Compose BOM is internal
+  compile/test alignment only and is never published).
   - `EcosystemTheme.kt` -- `EcosystemTheme` composable, `EcosystemTheme`
     accessors and the composition locals (colors, typography, shapes, spacing,
     tokens, reduce motion, high contrast).
@@ -222,8 +224,20 @@ DSL).
   been verified yet; it is a human gate before the first upload.
 - **Artifacts per module/version:** `<module>-<v>.aar` (`tokens-<v>.aar`,
   `kit-<v>.aar`), `.pom`, `.module` (Gradle Module Metadata),
-  `-sources.jar`, `-javadoc.jar`, checksums, and an `.asc` detached signature
-  for every published file when signing is enabled.
+  `-sources.jar`, `-javadoc.jar`, `.md5`/`.sha1`/`.sha256`/`.sha512` checksum
+  sidecars, and an `.asc` detached signature for every published file when
+  signing is enabled. `scripts/verify-release.sh` checks the core files,
+  verifies signatures (unless `--allow-unsigned`), and hashes the artifact
+  bytes against all four checksum sidecars (unless `--allow-missing-checksums`,
+  for a `mavenLocal` tree that Gradle does not write checksums for). Archive
+  tasks are reproducible (`preserveFileTimestamps = false`,
+  `reproducibleFileOrder = true`).
+- **Staging cleanliness:** publish into a clean `android/build/staging-deploy`;
+  verification rejects unexpected module directories or other versions under
+  `io/github/jakeperalta7/uicomponents/{tokens,kit}`, so remove that directory
+  before changing `kitVersion`. `scripts/central-portal-upload.sh --upload`
+  re-runs `verify-release.sh` (signatures, checksums, metadata) before building
+  the bundle; `--dry-run` also rejects stale version/module directories.
 - **POM metadata:** MIT license, project URL (`https://github.com/JakePeralta7/ui-components`),
   developer (`JakePeralta7` / Elad Levi), SCM (`connection`, `developerConnection`,
   `url`, `tag = android-v<v>`), issue management, module name/description.
@@ -268,16 +282,25 @@ bash scripts/verify-release.sh --tag android-v0.1.0 --gpg-verify
 # mavenLocal without touching ~/.m2 (override the local repo path)
 ./gradlew -Dmaven.repo.local=/tmp/ui-components-m2 \
           :tokens:publishToMavenLocal :kit:publishToMavenLocal
+# mavenLocal writes no checksum sidecars and this unsigned tree needs both flags
+# (omit --allow-unsigned if you published it with the signing env above)
+bash scripts/verify-release.sh --repo /tmp/ui-components-m2 --allow-unsigned --allow-missing-checksums
 
 # Central bundle dry-run (builds build/central-publishing-bundle.zip; no token, no upload)
 bash scripts/central-portal-upload.sh --dry-run
 ```
 
+Remove `android/build/staging-deploy` before publishing a different
+`kitVersion` (verification and the dry-run reject leftover version/module
+directories).
+
 Windows PowerShell uses `.\gradlew.bat` and
 `pwsh -File scripts/verify-release.ps1 -Tag android-v0.1.0` (add
-`-AllowUnsigned` for the unsigned CI smoke; `-GpgVerify` verifies `.asc`
-against the caller's keyring). `verify-release.sh` can be run from Git Bash or
-WSL; `--gpg-verify` requires `gpg` with the signing public key in `GNUPGHOME`.
+`-AllowUnsigned` for the unsigned CI smoke, `-AllowMissingChecksums` for a
+`mavenLocal` tree; `-GpgVerify` verifies `.asc` against the caller's keyring).
+`verify-release.sh` can be run from Git Bash or WSL; it parses `.module` JSON
+with `node` or `python3`, hashes with `md5sum`/`sha1sum`/`sha256sum`/`sha512sum`,
+and `--gpg-verify` requires `gpg` with the signing public key in `GNUPGHOME`.
 For the local proof, an ephemeral throwaway key was generated under the
 session temp directory and deleted afterwards; no namespace, token or real
 release key has been created.
@@ -309,8 +332,9 @@ Human approval gates (nothing below has been done yet):
    `.github/workflows/android-publish.yml` job verifies `tag == kitVersion`,
    runs `:tokens:test :tokens:assembleDebug :kit:test :kit:assembleDebug
    :kit:lintDebug`, signs and stages the release to
-   `android/build/staging-deploy`, runs `scripts/verify-release.sh --tag
-   "$GITHUB_REF_NAME"`, builds the bundle, uploads it with
+   `android/build/staging-deploy` (clean directory for each new version), runs
+   `scripts/verify-release.sh --tag "$GITHUB_REF_NAME"`, builds the bundle,
+   runs verification again before uploading it with
    `publishingType=USER_MANAGED`, and polls until `VALIDATED`.
 4. A human reviews the validated deployment in
    `https://central.sonatype.com/publishing/deployments` and clicks Publish in
