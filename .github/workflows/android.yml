@@ -1,0 +1,79 @@
+name: Android CI
+
+# Path-filtered Android verify job. Runs only when android/** or one of the
+# DTCG -> Kotlin token pipeline inputs changes; the web verify job in ci.yml
+# stays independent. No secrets are referenced here.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "scripts/generate-android-tokens.mjs"
+      - "scripts/generate-android-tokens.test.mjs"
+      - "scripts/generate-tokens.mjs"
+      - "src/styles/tokens.tokens.json"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "android/**"
+      - "scripts/generate-android-tokens.mjs"
+      - "scripts/generate-android-tokens.test.mjs"
+      - "scripts/generate-tokens.mjs"
+      - "src/styles/tokens.tokens.json"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install web dependencies (token generator checks)
+        run: pnpm install --frozen-lockfile
+      - name: Generated Kotlin token freshness
+        run: pnpm run check:tokens-android
+      - name: Android token generator tests
+        run: pnpm exec vitest run scripts/generate-android-tokens.test.mjs
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: platform-tools
+      - name: Install Android SDK packages
+        run: yes | sdkmanager "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Android module tests, assemble and lint
+        working-directory: android
+        run: ./gradlew :tokens:test :tokens:assembleDebug :kit:test :kit:assembleDebug :kit:lintDebug --no-daemon --stacktrace
+      # Proves the publishing configuration and metadata assertions on every
+      # Android change. Unsigned on purpose: signing secrets exist only in the
+      # protected tag publish environment (android-publish.yml).
+      - name: Android unsigned publishing dry-run
+        working-directory: android
+        run: ./gradlew :tokens:publishAllPublicationsToStagingDeployRepository :kit:publishAllPublicationsToStagingDeployRepository --no-daemon --stacktrace
+      - name: Verify staged release metadata (unsigned CI smoke)
+        working-directory: android
+        run: bash scripts/verify-release.sh --allow-unsigned

@@ -43,7 +43,19 @@ build so the DTCG source can be compiled and tested on the JVM.
     typography/shape/spacing/token mappings, icon instantiation/path data, and
     the pure helpers.
 - `gradle/libs.versions.toml` -- single source of dependency versions.
+- `gradle/publishing.gradle` -- shared `maven-publish` + `signing` convention
+  applied by `:tokens` and `:kit` (coordinates, POM, sources/javadoc jars,
+  conditional PGP signing, `StagingDeploy` file repo at
+  `android/build/staging-deploy`).
 - `gradle/wrapper/` -- Gradle 9.8.2 wrapper (same as the ecosystem Android apps).
+- `scripts/verify-release.sh` / `scripts/verify-release.ps1` -- offline release
+  verification (tag/version parity, coordinates, POM/Module Metadata metadata,
+  artifact and `.asc` presence; optional `gpg --verify`).
+- `scripts/central-portal-upload.sh` -- builds the Central bundle; `--dry-run`
+  needs no token/network, `--upload` sends the `USER_MANAGED` Portal API upload
+  and polls validation (never auto-publishes).
+- `.github/workflows/android.yml` and `android-publish.yml` (repository root)
+  -- path-filtered Android CI and the human-gated `android-v*` publish job.
 
 ## Consuming the modules
 
@@ -163,7 +175,7 @@ itself be contrast-safe (`EcosystemContrast` is available to check it).
 | Android Gradle Plugin | 9.4.1 | `com.android.library` only; no build-logic in this stage. |
 | Kotlin | **2.2.10** (AGP built-in) | The ecosystem matrix pins 2.4.21, but `org.jetbrains.kotlin.android` 2.4.21 is incompatible with AGP 9's new DSL (`android.newDsl=true`); the only bypass is the deprecated `android.newDsl=false`. This is a deliberate, tracked skew: revisit when AGP ships newer built-in Kotlin or AGP 10 removes the bypass. Verified through `:tokens:kotlinCompilerClasspath` -> `kotlin-compiler-embeddable:2.2.10`. |
 | Compose compiler plugin | **2.2.10** | Must match the built-in Kotlin compiler, not the ecosystem's 2.4.21 pin. |
-| Compose BOM | 2026.11.01 | `:tokens`: `ui-graphics` + `ui-unit`. `:kit`: `ui`, `foundation`, `material3`. |
+| Compose BOM | 2026.11.01 | Internal build/test alignment only (`compileOnly`/`testImplementation`); never published. Published `api` Compose coordinates pin explicit versions (ui/foundation/ui-graphics/ui-unit 1.13.0, material3 1.5.0), so POM and Gradle Module Metadata carry concrete dependencies and no compose-bom import/platform. |
 | core-ktx | 1.19.1 | `:kit` only (window insets controller, main executor). |
 | compileSdk / minSdk | 37.1 / 24 | Platform `android-37.1`. |
 | JVM target | 17 | No toolchain and no JDK auto-download. |
@@ -181,20 +193,195 @@ cd android
 ```
 
 From the repository root, `pnpm check:tokens-android` is the freshness gate for
-the generated Kotlin; it runs in the web verify CI job (Node only, no Android
-SDK). The Gradle build is local-only until an Android CI job lands.
+the generated Kotlin; it also runs in the Android CI workflow (`.github/workflows/android.yml`, path-filtered on `android/**` and token-pipeline inputs, Node + JDK 17 + SDK 37.1/build-tools 37.0.0) alongside the Gradle tests,
+assemble and lint tasks, an unsigned staging publish and
+`scripts/verify-release.sh --allow-unsigned`. The web verify job in `ci.yml`
+keeps running `check:tokens-android` too.
+
+## Publishing (Maven Central, human-gated)
+
+`ui-components/android` publishes both Android libraries to Maven Central as
+exact-pinned, PGP-signed AARs. Publishing is configured with plain Gradle
+`maven-publish` + `signing` (not a third-party publish plugin: AGP 9.4.1
+compatibility is verified only for the built-in `publishing { singleVariant }`
+DSL).
+
+| Coordinate | Module | Namespace |
+| --- | --- | --- |
+| `io.github.jakeperalta7.uicomponents:tokens:<version>` | `:tokens` | `io.github.jakeperalta7.uicomponents.tokens` |
+| `io.github.jakeperalta7.uicomponents:kit:<version>` | `:kit` | `io.github.jakeperalta7.uicomponents.kit` |
+
+- **Single version source:** `kitVersion` in `android/gradle.properties`
+  (`0.1.0` for the first proof). Android release tags are
+  `android-v<kitVersion>` (for example `android-v0.1.0`), independent of the
+  web npm `v*` tags and `package.json` version. `:tokens` and `:kit` always
+  publish the same version.
+- **Central namespace:** `io.github.jakeperalta7` must be confirmed in the
+  Central Publisher Portal (GitHub-sign-up namespaces are case-sensitive in
+  the Portal check, even though Maven coordinates are lowercase). This has not
+  been verified yet; it is a human gate before the first upload.
+- **Artifacts per module/version:** `<module>-<v>.aar` (`tokens-<v>.aar`,
+  `kit-<v>.aar`), `.pom`, `.module` (Gradle Module Metadata),
+  `-sources.jar`, `-javadoc.jar`, checksums, and an `.asc` detached signature
+  for every published file when signing is enabled.
+- **POM metadata:** MIT license, project URL (`https://github.com/JakePeralta7/ui-components`),
+  developer (`JakePeralta7` / Elad Levi), SCM (`connection`, `developerConnection`,
+  `url`, `tag = android-v<v>`), issue management, module name/description.
+  `:kit`'s POM depends on `io.github.jakeperalta7.uicomponents:tokens:<v>`.
+- **Dependencies in published metadata:** the Compose BOM is build/test-internal
+  and never appears in the POM or `.module`; published API dependencies carry
+  explicit versions (`androidx.compose.ui`/`ui-graphics`/`ui-unit`/`foundation`
+  1.13.0, `androidx.compose.material3:material3` 1.5.0, runtime
+  `androidx.core:core-ktx` 1.19.1, `kotlin-stdlib` 2.2.10). `:tokens` is
+  `api` in `:kit` and published as a compile dependency.
+
+### Local dry-run proof (no network, no real secrets)
+
+Signing is conditional so ordinary builds and the Android CI job need no
+secrets:
+
+- **In-memory PGP key (CI and signed dry runs):** set
+  `ORG_GRADLE_PROJECT_signingKey` (ASCII-armored private key) and
+  `ORG_GRADLE_PROJECT_signingPassword` (Gradle maps these env vars to the
+  `signingKey`/`signingPassword` project properties, so `useInMemoryPgpKeys`
+  is used; the key is never written into this repo or logged).
+- **Local gpg keyring (optional developer path):** put
+  `signing.gnupg.keyName=<fingerprint>` in `~/.gradle/gradle.properties` and
+  keep the key in gpg; the convention calls `useGpgCmd()`.
+- **Neither set:** publishing works unsigned; `scripts/verify-release.sh`
+  rejects unsigned artifacts unless `--allow-unsigned` is passed.
+
+```bash
+cd android
+
+# Unsigned staging repo (what .github/workflows/android.yml does on every Android change)
+./gradlew :tokens:publishAllPublicationsToStagingDeployRepository \
+          :kit:publishAllPublicationsToStagingDeployRepository
+bash scripts/verify-release.sh --allow-unsigned
+
+# Signed staging repo (in-memory PGP props; never commit the key/passphrase)
+ORG_GRADLE_PROJECT_signingKey=... ORG_GRADLE_PROJECT_signingPassword=... \
+  ./gradlew :tokens:publishAllPublicationsToStagingDeployRepository \
+            :kit:publishAllPublicationsToStagingDeployRepository
+bash scripts/verify-release.sh --tag android-v0.1.0 --gpg-verify
+
+# mavenLocal without touching ~/.m2 (override the local repo path)
+./gradlew -Dmaven.repo.local=/tmp/ui-components-m2 \
+          :tokens:publishToMavenLocal :kit:publishToMavenLocal
+
+# Central bundle dry-run (builds build/central-publishing-bundle.zip; no token, no upload)
+bash scripts/central-portal-upload.sh --dry-run
+```
+
+Windows PowerShell uses `.\gradlew.bat` and
+`pwsh -File scripts/verify-release.ps1 -Tag android-v0.1.0` (add
+`-AllowUnsigned` for the unsigned CI smoke; `-GpgVerify` verifies `.asc`
+against the caller's keyring). `verify-release.sh` can be run from Git Bash or
+WSL; `--gpg-verify` requires `gpg` with the signing public key in `GNUPGHOME`.
+For the local proof, an ephemeral throwaway key was generated under the
+session temp directory and deleted afterwards; no namespace, token or real
+release key has been created.
+
+### Release flow (Central Publisher Portal, `USER_MANAGED`)
+
+OSSRH is retired (2025-06-30); Central accepts uploads through the Central
+Publisher Portal API only. There is no official Gradle publishing plugin and no
+OIDC/Sigstore trusted-publishing assumption: the flow uses the Portal user
+token plus the PGP key that signs the artifacts. This repo drives the Portal
+API staging flow directly with `android/scripts/central-portal-upload.sh`
+(`POST /api/v1/publisher/upload?publishingType=USER_MANAGED&name=...`,
+`Authorization: Bearer base64(user:token)`, then
+`GET /api/v1/publisher/status?id=...` until `VALIDATED`); JReleaser 1.27.0 is
+not required for this proof and no JReleaser config is committed.
+
+Human approval gates (nothing below has been done yet):
+
+1. Confirm the `io.github.jakeperalta7` namespace in Central Portal; create
+   the Portal user token and an operator-custodied PGP release key outside
+   this repo; publish the public key to a keyserver
+   (`keyserver.ubuntu.com`/`keys.openpgp.org`); record the fingerprint.
+2. Create the GitHub environment `android-maven-central` with **required
+   reviewers** and a deployment tag rule limited to `android-v*`; store
+   `CENTRAL_PORTAL_USERNAME`, `CENTRAL_PORTAL_TOKEN`,
+   `ORG_GRADLE_PROJECT_signingKey`, `ORG_GRADLE_PROJECT_signingPassword` as
+   environment secrets only. Protect `android-v*` tags.
+3. After separate approval, push the `android-v<kitVersion>` tag. The tag-only
+   `.github/workflows/android-publish.yml` job verifies `tag == kitVersion`,
+   runs `:tokens:test :tokens:assembleDebug :kit:test :kit:assembleDebug
+   :kit:lintDebug`, signs and stages the release to
+   `android/build/staging-deploy`, runs `scripts/verify-release.sh --tag
+   "$GITHUB_REF_NAME"`, builds the bundle, uploads it with
+   `publishingType=USER_MANAGED`, and polls until `VALIDATED`.
+4. A human reviews the validated deployment in
+   `https://central.sonatype.com/publishing/deployments` and clicks Publish in
+   the Portal. The script/workflow never publishes automatically. Afterwards
+   verify anonymous resolution, checksums and signatures for
+   `io.github.jakeperalta7.uicomponents:{tokens,kit}:0.1.0`, then bump
+   consumers. Snapshots are not supported by this release flow.
+
+### Consuming the published AARs
+
+```kotlin
+// Host app build.gradle.kts (Maven Central; exact pin, no submodule needed)
+dependencies {
+    implementation("io.github.jakeperalta7.uicomponents:kit:0.1.0") // brings :tokens transitively
+}
+```
+
+- Consumers need no credentials: Maven Central is anonymous. Gradle consumes
+  the `.module` (variant-aware); Maven consumes the POM. Hosts keep their own
+  Compose BOM (`implementation(platform("androidx.compose:compose-bom:<v>"))`)
+  to align Compose transitives; this library no longer publishes a BOM import,
+  and its `api` Compose dependencies carry explicit versions. Requirements:
+  `minSdk 24`, JVM 17 bytecode, Compose UI/foundation 1.13.0 and Material3
+  1.5.0 (or host BOM alignment), `androidx.core:core-ktx` 1.19.1 at runtime.
+- **Verification metadata plan:** once the release PGP key exists and is
+  published to a keyserver, each Android host commits
+  `gradle/verification-metadata.xml` plus `gradle/verification-keyring.keys`
+  derived from `./gradlew --write-verification-metadata sha256,pgp
+  --export-keys help` (review bootstrapped keys, never trust repositories
+  blindly), adds
+  `<trusted-key id="<40-hex-fingerprint>" group="io.github.jakeperalta7.uicomponents"/>`
+  (version stripped) and allows sources/javadoc via `<trusted-artifacts>`.
+  Keep `--dependency-verification` enabled in CI (never `off`); checksums and
+  PGP signatures are enforced for the published coordinates. Until the first
+  real release and key are approved, hosts must not pin unverified Central
+  coordinates; the staged local proof above is the contract.
+- **Local development override (`-PuseLocalKit`):** for iterating against a
+  local ui-components checkout, a host may opt in to a composite build in its
+  `settings.gradle.kts` (never in CI, never committed as the release path):
+  ```kotlin
+  // Consumer settings.gradle.kts -- local development only
+  if (providers.gradleProperty("useLocalKit").isPresent) {
+      includeBuild("../ui-components/android") {
+          dependencySubstitution {
+              substitute(module("io.github.jakeperalta7.uicomponents:kit")).using(project(":kit"))
+              substitute(module("io.github.jakeperalta7.uicomponents:tokens")).using(project(":tokens"))
+          }
+      }
+  }
+  ```
+  Run only with `-PuseLocalKit` (for example `./gradlew -PuseLocalKit
+  assembleDebug`); omit it in CI so the exact published artifact and
+  verification metadata govern. Included builds are configuration-isolated
+  and the host build's verification metadata still applies.
 
 ## Scope and phases
 
 Stage A (landed) generated the Kotlin token layer from the DTCG source with
-parity and contrast gates. This change adds the first Stage B slice: the
-generic presentational `:kit` module (theme, primitives, states, JVM tests)
-built on `:tokens`. No app consumes it yet, and this stage deliberately adds
-no Maven publishing, version tags, signing or Android CI job.
+parity and contrast gates. Stage B's first slice added the generic
+presentational `:kit` module (theme, primitives, states, JVM tests) built on
+`:tokens`. The publishing proof now stages signed Maven Central artifacts,
+verification scripts, the Portal `USER_MANAGED` flow and Android CI workflows;
+no app consumes it yet and nothing has been tagged or published externally
+(human-gated).
 
-Remaining phases: migrate Dispatch's `:core` design/UI onto `:tokens`/`:kit`
-(keeping its amber accent as an `AccentScale` and its domain composites
-app-owned), then consume the kit as an exact-pinned AAR
-(`includeBuild`/submodule only as a developer/offline fallback). AAR
-consumption requires an ADR extending ADR 0026 and a typed `edges:` entry in
-the hub's `repos.yaml`; those files are not changed here.
+Remaining phases: approve and execute the first human-gated `android-v0.1.0`
+release (namespace, PGP key, Portal token, protected environment, tag, Portal
+validation/publish), then migrate Dispatch's `:core` design/UI onto
+`:tokens`/`:kit` (keeping its amber accent as an `AccentScale` and its domain
+composites app-owned) and consume the kit as an exact-pinned AAR with
+committed dependency verification (using a `-PuseLocalKit` composite override
+only during local development). AAR consumption requires an ADR extending ADR
+0026 and a typed `edges:` entry in the hub's `repos.yaml`; those files are not
+changed here.

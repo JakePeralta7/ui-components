@@ -8,17 +8,23 @@ agp = "9.4.1"
 # The Compose compiler Gradle plugin must match the Kotlin compiler that AGP's
 # built-in Kotlin provides (2.2.10), not the ecosystem's 2.4.21 pin.
 composeCompiler = "2.2.10"
+# Compose BOM 2026.11.01 aligns the Compose libraries for this build (tests and
+# compile-time constraints) but must not leak into published metadata: the
+# library api coordinates carry explicit versions below so POM and Gradle
+# Module Metadata have concrete dependencies and no compose-bom import/platform.
 composeBom = "2026.11.01"
+composeUi = "1.13.0" # compose-bom 2026.11.01 -> ui/foundation/ui-graphics/ui-unit
+composeMaterial3 = "1.5.0" # compose-bom 2026.11.01 -> material3
 coreKtx = "1.19.1"
 junit = "4.13.2"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
-compose-ui = { module = "androidx.compose.ui:ui" }
-compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
-compose-ui-unit = { module = "androidx.compose.ui:ui-unit" }
-compose-foundation = { module = "androidx.compose.foundation:foundation" }
-compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-ui = { module = "androidx.compose.ui:ui", version.ref = "composeUi" }
+compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics", version.ref = "composeUi" }
+compose-ui-unit = { module = "androidx.compose.ui:ui-unit", version.ref = "composeUi" }
+compose-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "composeUi" }
+compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "composeMaterial3" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 junit = { module = "junit:junit", version.ref = "junit" }
 

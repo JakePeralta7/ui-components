@@ -1,0 +1,108 @@
+name: Publish Android libraries
+
+# Human-gated Maven Central release for :tokens and :kit. Triggers only on an
+# `android-v<kitVersion>` tag (web releases use `v*` in publish.yml); the tag is
+# independent of npm package versions. Tag push is operator-gated, the job also
+# runs in the protected `android-maven-central` GitHub environment (configure
+# required reviewers and a deployment tag rule limited to `android-v*`), and
+# the Central upload is USER_MANAGED so final publication is a manual Portal
+# action after validation.
+#
+# Required environment secrets (names only; never committed, never printed):
+#   CENTRAL_PORTAL_USERNAME             Central Portal user token username
+#   CENTRAL_PORTAL_TOKEN                Central Portal user token password
+#   ORG_GRADLE_PROJECT_signingKey       ASCII-armored PGP private key (in-memory)
+#   ORG_GRADLE_PROJECT_signingPassword  PGP key passphrase
+#
+# No OIDC/Sigstore trusted publishing is assumed (Central requires PGP; OSSRH
+# is retired). The public PGP key must be published to a keyserver and the
+# `io.github.jakeperalta7` namespace confirmed in the Portal before the first
+# release. Artifacts are never uploaded from pull requests.
+on:
+  push:
+    tags:
+      - "android-v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: android-maven-central
+      url: https://central.sonatype.com/publishing/deployments
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: platform-tools
+      - name: Install Android SDK packages
+        run: yes | sdkmanager "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Verify tag matches android/gradle.properties kitVersion
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^[[:space:]]*kitVersion[[:space:]]*=[[:space:]]*//p' gradle.properties | head -n1 | tr -d '\r' | sed 's/[[:space:]]*$//')"
+          tag="$GITHUB_REF_NAME"
+          if [[ "$tag" != android-v* ]]; then
+            echo "::error::Expected an android-v* tag, got '$tag'"
+            exit 1
+          fi
+          tag_version="${tag#android-v}"
+          if [[ -z "$version" || "$tag_version" != "$version" ]]; then
+            echo "::error::Tag $tag does not match android/gradle.properties kitVersion '$version'"
+            exit 1
+          fi
+          echo "Tag $tag matches kitVersion $version"
+      - name: Android module tests, assemble and lint
+        working-directory: android
+        run: ./gradlew :tokens:test :tokens:assembleDebug :kit:test :kit:assembleDebug :kit:lintDebug --no-daemon --stacktrace
+      - name: Require publish secrets
+        env:
+          CENTRAL_PORTAL_USERNAME: ${{ secrets.CENTRAL_PORTAL_USERNAME }}
+          CENTRAL_PORTAL_TOKEN: ${{ secrets.CENTRAL_PORTAL_TOKEN }}
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.ORG_GRADLE_PROJECT_signingKey }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.ORG_GRADLE_PROJECT_signingPassword }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in CENTRAL_PORTAL_USERNAME CENTRAL_PORTAL_TOKEN ORG_GRADLE_PROJECT_signingKey ORG_GRADLE_PROJECT_signingPassword; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required publish secret: $name"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
+            exit 1
+          fi
+          echo "All required publish secrets are present (values not printed)"
+      - name: Sign and stage release artifacts (file repository)
+        working-directory: android
+        env:
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.ORG_GRADLE_PROJECT_signingKey }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.ORG_GRADLE_PROJECT_signingPassword }}
+        run: ./gradlew :tokens:publishAllPublicationsToStagingDeployRepository :kit:publishAllPublicationsToStagingDeployRepository --no-daemon --stacktrace
+      - name: Verify staged release (tag, coordinates, POM, signatures)
+        working-directory: android
+        run: bash scripts/verify-release.sh --tag "$GITHUB_REF_NAME"
+      - name: Upload release bundle to Central Publisher Portal (USER_MANAGED)
+        working-directory: android
+        env:
+          CENTRAL_PORTAL_USERNAME: ${{ secrets.CENTRAL_PORTAL_USERNAME }}
+          CENTRAL_PORTAL_TOKEN: ${{ secrets.CENTRAL_PORTAL_TOKEN }}
+        run: bash scripts/central-portal-upload.sh --upload

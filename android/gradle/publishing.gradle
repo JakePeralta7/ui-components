@@ -1,0 +1,156 @@
+// Shared Maven Central publishing configuration for the Android libraries
+// (:tokens and :kit). Applied from each module's build.gradle.kts after the
+// Android, `maven-publish` and `signing` plugins are applied.
+//
+// Why plain maven-publish instead of a third-party plugin: AGP 9.4.1's
+// `publishing { singleVariant("release") }` DSL and Gradle's `signing` plugin
+// are first-party; vanniktech's plugin has no verified AGP 9.4.1 support.
+//
+// This is a Groovy script plugin on purpose: `apply(from = ...)` scripts do
+// not get AGP on their compile classpath, while Groovy's dynamic DSL reaches
+// the Android extension without importing AGP types.
+//
+// Coordinates: io.github.jakeperalta7.uicomponents:<module>:<kitVersion>.
+// `kitVersion` is the single version source in android/gradle.properties and
+// must match the `android-v<version>` release tag (checked by
+// scripts/verify-release.sh and the tag publish workflow).
+//
+// Signing is conditional so ordinary builds and unsigned CI checks need no
+// secrets:
+//   1. In-memory PGP key (CI and local dry runs):
+//        ORG_GRADLE_PROJECT_signingKey=<ASCII-armored private key>
+//        ORG_GRADLE_PROJECT_signingPassword=<passphrase>
+//      (Gradle maps those env vars to the `signingKey`/`signingPassword`
+//      project properties; `-PsigningKey=...` works too.) The key is never
+//      written to a file or logged.
+//   2. Local gpg keyring (optional developer path):
+//        signing.gnupg.keyName=<fingerprint/key id> in ~/.gradle/gradle.properties
+//      uses `gpg --detach-sign` via `useGpgCmd()`.
+//   3. Neither set: artifacts publish unsigned (local smoke builds only;
+//      scripts/verify-release.sh fails unless `--allow-unsigned`).
+//
+// Repositories:
+//   - `publishToMavenLocal` -> ~/.m2/repository (Gradle's built-in task)
+//   - `StagingDeploy` -> android/build/staging-deploy (file repo, Maven layout)
+//     Task: publishAllPublicationsToStagingDeployRepository
+//     This is the dry-run / Central bundle source. Nothing here uploads over
+//     the network. The Central Publisher Portal upload is a separate,
+//     human-approved step (scripts/central-portal-upload.sh / workflow).
+
+import org.gradle.api.publish.maven.MavenPublication
+
+def publishGroupId = 'io.github.jakeperalta7.uicomponents'
+def publishVersion = providers.gradleProperty('kitVersion').orNull?.trim()
+if (!publishVersion) {
+    throw new GradleException('kitVersion must be set in android/gradle.properties (or -PkitVersion=...)')
+}
+if (publishVersion.endsWith('-SNAPSHOT')) {
+    throw new GradleException('Android publishing is release-only; SNAPSHOT versions are not supported by this flow')
+}
+
+def moduleName = name
+def moduleDisplay
+def moduleDescription
+if (moduleName == 'tokens') {
+    moduleDisplay = 'ui-components Android tokens'
+    moduleDescription = 'Shared DTCG design tokens for ui-components Android libraries: generated HSL color, ' +
+        'typography, dimension, motion and shadow tokens with light, dark and reduced-motion modes.'
+} else if (moduleName == 'kit') {
+    moduleDisplay = 'ui-components Android kit'
+    moduleDescription = 'Shared Compose design-system kit for ui-components Android apps: EcosystemTheme, ' +
+        'Material 3 scheme from the shared tokens, and generic presentational primitives.'
+} else {
+    moduleDisplay = "ui-components Android ${moduleName}"
+    moduleDescription = 'Shared Android design-system module for ui-components.'
+}
+
+// AGP only publishes the release variant, with sources and javadoc jars
+// (Central requires both; Gradle Module Metadata is published automatically).
+android {
+    publishing {
+        singleVariant('release') {
+            withSourcesJar()
+            withJavadocJar()
+        }
+    }
+}
+
+afterEvaluate {
+    if (components.findByName('release') == null) {
+        throw new GradleException(
+            "AGP did not register a 'release' software component for :${moduleName}; " +
+                'cannot publish. Check android.publishing.singleVariant("release").'
+        )
+    }
+
+    publishing {
+        publications {
+            release(MavenPublication) {
+                from components.release
+                groupId = publishGroupId
+                artifactId = moduleName
+                version = publishVersion
+                pom {
+                    name = moduleDisplay
+                    description = moduleDescription
+                    url = 'https://github.com/JakePeralta7/ui-components'
+                    licenses {
+                        license {
+                            name = 'MIT License'
+                            url = 'https://opensource.org/license/mit'
+                        }
+                    }
+                    developers {
+                        developer {
+                            id = 'JakePeralta7'
+                            name = 'Elad Levi'
+                            url = 'https://github.com/JakePeralta7'
+                        }
+                    }
+                    scm {
+                        connection = 'scm:git:https://github.com/JakePeralta7/ui-components.git'
+                        developerConnection = 'scm:git:ssh://git@github.com/JakePeralta7/ui-components.git'
+                        url = 'https://github.com/JakePeralta7/ui-components'
+                        tag = "android-v${publishVersion}"
+                    }
+                    issueManagement {
+                        system = 'GitHub Issues'
+                        url = 'https://github.com/JakePeralta7/ui-components/issues'
+                    }
+                }
+            }
+        }
+        repositories {
+            maven {
+                name = 'StagingDeploy'
+                url = uri(rootProject.layout.buildDirectory.dir('staging-deploy').get().asFile)
+            }
+        }
+    }
+
+    def releasePublication = publishing.publications.getByName('release')
+    def signingKey = providers.gradleProperty('signingKey').orNull
+    def signingPassword = providers.gradleProperty('signingPassword').orNull
+    def gnupgKeyName = providers.gradleProperty('signing.gnupg.keyName').orNull
+    if (signingKey?.trim()) {
+        if (signingPassword == null) {
+            throw new GradleException(
+                'signingPassword (ORG_GRADLE_PROJECT_signingPassword) is required when signingKey is set'
+            )
+        }
+        signing {
+            useInMemoryPgpKeys(signingKey, signingPassword)
+            sign releasePublication
+        }
+    } else if (gnupgKeyName?.trim()) {
+        signing {
+            useGpgCmd()
+            sign releasePublication
+        }
+    } else {
+        logger.lifecycle(
+            ":${moduleName} publishing will be UNSIGNED (set signingKey/signingPassword or " +
+                'signing.gnupg.keyName to produce .asc signatures)'
+        )
+    }
+}

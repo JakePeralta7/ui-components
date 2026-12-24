@@ -3,6 +3,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    `maven-publish`
+    signing
 }
 
 android {
@@ -44,9 +46,13 @@ dependencies {
     // The token layer is part of the kit's public API (`AccentScale`,
     // `HslColor`, generated token objects all appear in signatures).
     api(project(":tokens"))
-    implementation(platform(libs.compose.bom))
-    // Compose types appear throughout the public API; hosts get them
-    // transitively without inheriting the BOM platform itself.
+    // The Compose BOM stays build/test-internal (compileOnly/testImplementation)
+    // and never reaches published POM or Gradle Module Metadata (no BOM import
+    // or platform variant in consumer metadata). Compose types appear
+    // throughout the public API, so they are api with explicit versions
+    // (BOM 2026.11.01 aligns ui/foundation to 1.13.0 and material3 to 1.5.0).
+    compileOnly(platform(libs.compose.bom))
+    testImplementation(platform(libs.compose.bom))
     api(libs.compose.ui)
     api(libs.compose.foundation)
     api(libs.compose.material3)
@@ -54,3 +60,7 @@ dependencies {
 
     testImplementation(libs.junit)
 }
+
+// Shared publishing: io.github.jakeperalta7.uicomponents:kit:<kitVersion>.
+// See android/gradle/publishing.gradle.kts and android/README.md.
+apply(from = rootProject.file("gradle/publishing.gradle"))
