@@ -176,9 +176,9 @@ especially when custom cursor mapping is required.
 
 - **Finding:** Compose BOM `2026.11.01` (UI/Foundation `1.13.0`, Material3
   `1.5.0`) deprecates `androidx.compose.ui.text.input.VisualTransformation`
-  (and `TransformedText`/`OffsetMapping`) with the message *"The TextField
+  (and `TransformedText`/`OffsetMapping`) with the message _"The TextField
   flavors that use VisualTransformation are deprecated. Please refer to
-  OutputTransformation."*
+  OutputTransformation."_
 - **Replacement availability:** `androidx.compose.foundation.text.input.OutputTransformation`
   and the `OutlinedTextField(state = ...)` overload are present in this BOM
   and compile without opt-in/experimental warnings at `minSdk 24` /
@@ -213,13 +213,13 @@ especially when custom cursor mapping is required.
 
 ## Shared vs app-owned
 
-| Layer | Shared (`:kit`) | App-owned |
-| --- | --- | --- |
-| Design tokens | Every semantic token from the DTCG source | The accent scale and brand assets |
-| Theme | `EcosystemTheme` resolver, Material 3 scheme, system bars, insets | App name, launcher/splash, illustrations |
-| Primitives | Scaffold/content wrapper, top bar, rows, buttons, fields, chip/badge/pill/avatar/key badge, states | Domain composites (status/priority/due mapping), feature screens |
-| Platform helpers | Edge-to-edge insets, high-contrast/reduce-motion detection, tone palette | User-facing strings/localization, navigation, ViewModels, deep links |
-| Icons | Shared generic 1.8 dp round-stroke line icons (navigation, actions, status/security and objects; see `EcosystemIcons`) | Brand mark, app-specific, domain-status and app-only icons |
+| Layer            | Shared (`:kit`)                                                                                                        | App-owned                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Design tokens    | Every semantic token from the DTCG source                                                                              | The accent scale and brand assets                                    |
+| Theme            | `EcosystemTheme` resolver, Material 3 scheme, system bars, insets                                                      | App name, launcher/splash, illustrations                             |
+| Primitives       | Scaffold/content wrapper, top bar, rows, buttons, fields, chip/badge/pill/avatar/key badge, states                     | Domain composites (status/priority/due mapping), feature screens     |
+| Platform helpers | Edge-to-edge insets, high-contrast/reduce-motion detection, tone palette                                               | User-facing strings/localization, navigation, ViewModels, deep links |
+| Icons            | Shared generic 1.8 dp round-stroke line icons (navigation, actions, status/security and objects; see `EcosystemIcons`) | Brand mark, app-specific, domain-status and app-only icons           |
 
 The kit ships **no user-facing English copy**: callers pass localized
 strings/resources (`EcosystemLoadingState(label = ...)`,
@@ -244,17 +244,17 @@ non-empty paths, the stroke style and distinct names.
 
 The generator header documents the full representation table. In short:
 
-| DTCG representation | Kotlin |
-| --- | --- |
-| `hsl-channels` | `HslColor(h, s%, l%)`; `.color` maps to Compose `Color.hsl(h, s/100, l/100)` |
-| `css-var-reference` | alias getter to the referenced token, resolved per mode |
-| `dimension` (`rem`) | `Dp` (1rem = 16dp), or `TextUnit` sp for typography (1rem = 16sp) |
-| `dimension` (`em`) | tracking factor `Float` (relative to font size) |
-| `font-family` / `font-weight` | `FontStack` / `Int` |
-| `duration` | `Int` milliseconds |
-| `cubic-bezier` | `Easing(x1, y1, x2, y2)` (the kit maps it to `CubicBezierEasing`) |
-| `number` | `Int` (z-index) |
-| `shadow` | `TokenShadow(listOf(ShadowLayer(...)))` |
+| DTCG representation           | Kotlin                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| `hsl-channels`                | `HslColor(h, s%, l%)`; `.color` maps to Compose `Color.hsl(h, s/100, l/100)` |
+| `css-var-reference`           | alias getter to the referenced token, resolved per mode                      |
+| `dimension` (`rem`)           | `Dp` (1rem = 16dp), or `TextUnit` sp for typography (1rem = 16sp)            |
+| `dimension` (`em`)            | tracking factor `Float` (relative to font size)                              |
+| `font-family` / `font-weight` | `FontStack` / `Int`                                                          |
+| `duration`                    | `Int` milliseconds                                                           |
+| `cubic-bezier`                | `Easing(x1, y1, x2, y2)` (the kit maps it to `CubicBezierEasing`)            |
+| `number`                      | `Int` (z-index)                                                              |
+| `shadow`                      | `TokenShadow(listOf(ShadowLayer(...)))`                                      |
 
 Light is the base set; `DarkColors`/`DarkShadows` are fully resolved layered
 views and `*Overrides` expose only the dark deltas. `ReducedMotionDurations`
@@ -278,18 +278,18 @@ itself be contrast-safe (`EcosystemContrast` is available to check it).
 
 ## Toolchain
 
-| Component | Pin | Note |
-| --- | --- | --- |
-| Gradle wrapper | 9.8.2 | Same as the ecosystem Android apps. |
-| Android Gradle Plugin | 9.4.1 | `com.android.library` only; no build-logic in this stage. |
-| Kotlin | **2.2.10** (AGP built-in) | The ecosystem matrix pins **2.4.21**, but `org.jetbrains.kotlin.android` 2.4.21 is incompatible with AGP 9's new DSL (`android.newDsl=true`); the only bypass is the deprecated `android.newDsl=false`. This is a deliberate, tracked skew. **Convergence trigger:** revisit when AGP ships built-in Kotlin `>= 2.4.x` (or supports an explicit external KGP 2.4.x on the new DSL), and re-check this pin on every AGP bump; until then this module stays on 2.2.10. Verified through `:kit:kotlinCompilerClasspath` -> `kotlin-compiler-embeddable:2.2.10`. The hub `docs/toolchain-baseline.md` currently has no Android/Kotlin rows, so a hub follow-up should register this Android exception there. |
-| Compose compiler plugin | **2.2.10** | Must match the built-in Kotlin compiler (`2.2.10`), not the ecosystem's `2.4.21` pin; same convergence trigger as Kotlin above. |
-| Compose BOM | 2026.11.01 | Internal build/test alignment only (`compileOnly`/`testImplementation`); never published. Published `api` Compose coordinates pin explicit versions (ui/foundation/ui-graphics/ui-unit 1.13.0, material3 1.5.0), so POM and Gradle Module Metadata carry concrete dependencies and no compose-bom import/platform. |
-| core-ktx | 1.19.1 | `:kit` only (window insets controller, main executor). |
-| Robolectric | 4.18.1 | `:kit` `testImplementation` only (runs Compose UI tests on the JVM; tests pin Robolectric SDK 34 and download `android-all` on first run). Never published. |
-| Compose UI test | `ui-test-junit4` / `ui-test-manifest` 1.13.0 | Test/debug-only, aligned to the BOM (`composeUi` 1.13.0); `ui-test-manifest` is `debugImplementation` only. Never published. |
-| compileSdk / minSdk | 37.1 / 24 | Platform `android-37.1`. |
-| JVM target | 17 | No toolchain and no JDK auto-download. |
+| Component               | Pin                                          | Note                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gradle wrapper          | 9.8.2                                        | Same as the ecosystem Android apps.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Android Gradle Plugin   | 9.4.1                                        | `com.android.library` only; no build-logic in this stage.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Kotlin                  | **2.2.10** (AGP built-in)                    | The ecosystem matrix pins **2.4.21**, but `org.jetbrains.kotlin.android` 2.4.21 is incompatible with AGP 9's new DSL (`android.newDsl=true`); the only bypass is the deprecated `android.newDsl=false`. This is a deliberate, tracked skew. **Convergence trigger:** revisit when AGP ships built-in Kotlin `>= 2.4.x` (or supports an explicit external KGP 2.4.x on the new DSL), and re-check this pin on every AGP bump; until then this module stays on 2.2.10. Verified through `:kit:kotlinCompilerClasspath` -> `kotlin-compiler-embeddable:2.2.10`. The hub `docs/toolchain-baseline.md` currently has no Android/Kotlin rows, so a hub follow-up should register this Android exception there. |
+| Compose compiler plugin | **2.2.10**                                   | Must match the built-in Kotlin compiler (`2.2.10`), not the ecosystem's `2.4.21` pin; same convergence trigger as Kotlin above.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Compose BOM             | 2026.11.01                                   | Internal build/test alignment only (`compileOnly`/`testImplementation`); never published. Published `api` Compose coordinates pin explicit versions (ui/foundation/ui-graphics/ui-unit 1.13.0, material3 1.5.0), so POM and Gradle Module Metadata carry concrete dependencies and no compose-bom import/platform.                                                                                                                                                                                                                                                                                                                                                                                       |
+| core-ktx                | 1.19.1                                       | `:kit` only (window insets controller, main executor).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Robolectric             | 4.18.1                                       | `:kit` `testImplementation` only (runs Compose UI tests on the JVM; tests pin Robolectric SDK 34 and download `android-all` on first run). Never published.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Compose UI test         | `ui-test-junit4` / `ui-test-manifest` 1.13.0 | Test/debug-only, aligned to the BOM (`composeUi` 1.13.0); `ui-test-manifest` is `debugImplementation` only. Never published.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| compileSdk / minSdk     | 37.1 / 24                                    | Platform `android-37.1`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| JVM target              | 17                                           | No toolchain and no JDK auto-download.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Tests
 
@@ -342,10 +342,10 @@ exact-pinned, PGP-signed AARs. Publishing is configured with plain Gradle
 compatibility is verified only for the built-in `publishing { singleVariant }`
 DSL).
 
-| Coordinate | Module | Namespace |
-| --- | --- | --- |
+| Coordinate                                             | Module    | Namespace                                    |
+| ------------------------------------------------------ | --------- | -------------------------------------------- |
 | `io.github.jakeperalta7.uicomponents:tokens:<version>` | `:tokens` | `io.github.jakeperalta7.uicomponents.tokens` |
-| `io.github.jakeperalta7.uicomponents:kit:<version>` | `:kit` | `io.github.jakeperalta7.uicomponents.kit` |
+| `io.github.jakeperalta7.uicomponents:kit:<version>`    | `:kit`    | `io.github.jakeperalta7.uicomponents.kit`    |
 
 - **Single version source:** `kitVersion` in `android/gradle.properties`
   (`0.1.0` for the first proof). Android release tags are
@@ -508,6 +508,7 @@ dependencies {
 - **Local development override (`-PuseLocalKit`):** for iterating against a
   local ui-components checkout, a host may opt in to a composite build in its
   `settings.gradle.kts` (never in CI, never committed as the release path):
+
   ```kotlin
   // Consumer settings.gradle.kts -- local development only
   if (providers.gradleProperty("useLocalKit").isPresent) {
@@ -519,6 +520,7 @@ dependencies {
       }
   }
   ```
+
   Run only with `-PuseLocalKit` (for example `./gradlew -PuseLocalKit
   assembleDebug`); omit it in CI so the exact published artifact and
   verification metadata govern. Included builds are configuration-isolated
