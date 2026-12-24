@@ -1,5 +1,5 @@
 # Windows/PowerShell counterpart of verify-release.sh. Same read-only,
-# offline checks; see scripts/verify-release.sh (or android/README.md) for the
+# offline checks; see scripts/verify-release.sh (or docs/android.md) for the
 # contract. No network calls; no secrets printed.
 #
 # Usage:

@@ -3,5 +3,14 @@ coverage/
 storybook-static/
 test-results/
 playwright-report/
+dist/
 *.tsbuildinfo
+.cache/
 .DS_Store
+.venv/
+.superpowers/
+
+# Secrets: never commit environment files (keep the documented example)
+.env
+.env.*
+!.env.example

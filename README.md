@@ -7,7 +7,7 @@ Shared React primitives, layouts, and design tokens for the ui-components produc
 ## Install
 
 ```sh
-pnpm add @jakeperalta7/ui-components@2.0.0
+pnpm add @jakeperalta7/ui-components@2.2.0
 ```
 
 Required peers: React and React DOM 19, `lucide-react`, `tailwind-merge`, Radix UI (`dialog`, `dropdown-menu`, `popover`, `slot`, `switch`), and Tailwind CSS 4 with `@tailwindcss/vite` and `tw-animate-css`. The package is public and installs without authentication.
@@ -89,6 +89,15 @@ Subpath-only helpers keep host web code in sync without pulling optional peers i
 ## Tokens and tooling
 
 `src/styles/tokens.tokens.json` is the token source of truth; `tokens.css` is generated. Edit the JSON and run `pnpm run generate:tokens` to update it. Import shared host Vite, Vitest, theme, and icon helpers from `@jakeperalta7/ui-components/tooling/*` instead of copying their configuration into each app. See [tooling/README.md](tooling/README.md) for host setup details.
+
+## Android design system
+
+The Android Gradle build publishes `io.github.jakeperalta7.uicomponents:{tokens,kit}`
+to Maven Central through the human-gated `android-v<kitVersion>` release flow
+(current live release `0.1.0`; nothing publishes automatically). See
+[docs/android.md](docs/android.md) for the full build, release and consumption
+contract, and [android/README.md](android/README.md) / [android/AGENTS.md](android/AGENTS.md)
+for the package-local layout and commands.
 
 ## Development
 

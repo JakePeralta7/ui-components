@@ -53,5 +53,5 @@ dependencies {
 }
 
 // Shared publishing: io.github.jakeperalta7.uicomponents:tokens:<kitVersion>.
-// See android/gradle/publishing.gradle and android/README.md.
+// See android/gradle/publishing.gradle and docs/android.md.
 apply(from = rootProject.file("gradle/publishing.gradle"))

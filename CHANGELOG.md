@@ -2,6 +2,8 @@
 
 All notable changes to `@jakeperalta7/ui-components` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
+Android artifact release notes live in
+[android/CHANGELOG.md](android/CHANGELOG.md).
 
 This library is consumed from source via git submodule, so host apps pin it by
 commit SHA (or a git tag) rather than by a published npm version. The version
