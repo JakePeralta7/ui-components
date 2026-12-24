@@ -352,10 +352,11 @@ DSL).
   `android-v<kitVersion>` (for example `android-v0.1.0`), independent of the
   web npm `v*` tags and `package.json` version. `:tokens` and `:kit` always
   publish the same version.
-- **Central namespace:** `io.github.jakeperalta7` must be confirmed in the
-  Central Publisher Portal (GitHub-sign-up namespaces are case-sensitive in
-  the Portal check, even though Maven coordinates are lowercase). This has not
-  been verified yet; it is a human gate before the first upload.
+- **Central namespace:** `io.github.jakeperalta7` is confirmed in the
+  Central Publisher Portal (GitHub sign-up namespaces are case-sensitive in
+  the Portal check, even though Maven coordinates are lowercase). The first
+  release `android-v0.1.0` (`0.1.0`) was published on 2026-12-24; the
+  namespace stays an operator-confirmed human gate for future releases.
 - **Artifacts per module/version:** `<module>-<v>.aar` (`tokens-<v>.aar`,
   `kit-<v>.aar`), `.pom`, `.module` (Gradle Module Metadata),
   `-sources.jar`, `-javadoc.jar`, `.md5`/`.sha1`/`.sha256`/`.sha512` checksum
@@ -435,9 +436,11 @@ Windows PowerShell uses `.\gradlew.bat` and
 `verify-release.sh` can be run from Git Bash or WSL; it parses `.module` JSON
 with `node` or `python3`, hashes with `md5sum`/`sha1sum`/`sha256sum`/`sha512sum`,
 and `--gpg-verify` requires `gpg` with the signing public key in `GNUPGHOME`.
-For the local proof, an ephemeral throwaway key was generated under the
-session temp directory and deleted afterwards; no namespace, token or real
-release key has been created.
+The original local proof used an ephemeral throwaway key generated under the
+session temp directory and deleted afterwards. The live `android-v0.1.0`
+release was then approved and executed with the operator-custodied release key
+and Central Portal token described below; no key, token or passphrase belongs
+in this repository or any consumer build.
 
 ### Release flow (Central Publisher Portal, `USER_MANAGED`)
 
@@ -451,31 +454,46 @@ API staging flow directly with `android/scripts/central-portal-upload.sh`
 `GET /api/v1/publisher/status?id=...` until `VALIDATED`); JReleaser 1.27.0 is
 not required for this proof and no JReleaser config is committed.
 
-Human approval gates (nothing below has been done yet):
+**Live release `0.1.0` (published 2026-12-24, human-gated):**
 
-1. Confirm the `io.github.jakeperalta7` namespace in Central Portal; create
-   the Portal user token and an operator-custodied PGP release key outside
-   this repo; publish the public key to a keyserver
-   (`keyserver.ubuntu.com`/`keys.openpgp.org`); record the fingerprint.
-2. Create the GitHub environment `android-maven-central` with **required
+- Release tag: annotated `android-v0.1.0` at ui-components `e625d1f`
+  (`kitVersion=0.1.0`).
+- Central deployment: `17cc6c14-8240-4db9-9dbf-fc9ac9291b8a` (PUBLISHED via
+  the Central Portal `USER_MANAGED` flow after manual Publish).
+- Coordinates: `io.github.jakeperalta7.uicomponents:{tokens,kit}:0.1.0`.
+- Release PGP key: primary `D029DB1C1A45D41AECB9B583BB64C3F5CD029787`,
+  signing subkey `7E900E149F82FEF29A2CB793CBDD775D0B1E9FB5`.
+- Anonymous repo1 resolution verified: POM, Gradle Module Metadata, AAR,
+  sources jar and javadoc jar all resolve without credentials; 40/40 checksum
+  files matched and 10/10 PGP signatures verified.
+
+Human-gated release contract (required for every release; nothing publishes
+automatically):
+
+1. Keep the `io.github.jakeperalta7` namespace confirmed in Central Portal;
+   custody the Portal user token and PGP release key outside this repo and
+   keep the public key published to a keyserver
+   (`keyserver.ubuntu.com`/`keys.openpgp.org`).
+2. Keep the GitHub environment `android-maven-central` with **required
    reviewers** and a deployment tag rule limited to `android-v*`; store
    `CENTRAL_PORTAL_USERNAME`, `CENTRAL_PORTAL_TOKEN`,
    `ORG_GRADLE_PROJECT_signingKey`, `ORG_GRADLE_PROJECT_signingPassword` as
    environment secrets only. Protect `android-v*` tags.
-3. After separate approval, push the `android-v<kitVersion>` tag. The tag-only
-   `.github/workflows/android-publish.yml` job verifies `tag == kitVersion`,
-   runs `:tokens:test :tokens:assembleDebug :kit:test :kit:assembleDebug
-   :kit:lintDebug`, signs and stages the release to
-   `android/build/staging-deploy` (clean directory for each new version), runs
-   `scripts/verify-release.sh --tag "$GITHUB_REF_NAME"`, builds the bundle,
-   runs verification again before uploading it with
+3. After separate human approval, push the `android-v<kitVersion>` tag. The
+   tag-only `.github/workflows/android-publish.yml` job verifies
+   `tag == kitVersion`, runs `:tokens:test :tokens:assembleDebug :kit:test
+   :kit:assembleDebug :kit:lintDebug`, signs and stages the release to
+   `android/build/staging-deploy` (clean directory for each new version),
+   runs `scripts/verify-release.sh --tag "$GITHUB_REF_NAME"`, builds the
+   bundle, runs verification again before uploading it with
    `publishingType=USER_MANAGED`, and polls until `VALIDATED`.
 4. A human reviews the validated deployment in
    `https://central.sonatype.com/publishing/deployments` and clicks Publish in
    the Portal. The script/workflow never publishes automatically. Afterwards
-   verify anonymous resolution, checksums and signatures for
-   `io.github.jakeperalta7.uicomponents:{tokens,kit}:0.1.0`, then bump
-   consumers. Snapshots are not supported by this release flow.
+   verify anonymous resolution, checksums and signatures for the released
+   `io.github.jakeperalta7.uicomponents:{tokens,kit}:<version>`, then bump
+   consumers (one consumer at a time, exact pin + verification metadata).
+   Snapshots are not supported by this release flow.
 
 ### Consuming the published AARs
 
@@ -493,21 +511,37 @@ dependencies {
   and its `api` Compose dependencies carry explicit versions. Requirements:
   `minSdk 24`, JVM 17 bytecode, Compose UI/foundation 1.13.0 and Material3
   1.5.0 (or host BOM alignment), `androidx.core:core-ktx` 1.19.1 at runtime.
-- **Verification metadata plan:** once the release PGP key exists and is
-  published to a keyserver, each Android host commits
-  `gradle/verification-metadata.xml` plus `gradle/verification-keyring.keys`
-  derived from `./gradlew --write-verification-metadata sha256,pgp
-  --export-keys help` (review bootstrapped keys, never trust repositories
-  blindly), adds
-  `<trusted-key id="<40-hex-fingerprint>" group="io.github.jakeperalta7.uicomponents"/>`
-  (version stripped) and allows sources/javadoc via `<trusted-artifacts>`.
-  Keep `--dependency-verification` enabled in CI (never `off`); checksums and
-  PGP signatures are enforced for the published coordinates. Until the first
-  real release and key are approved, hosts must not pin unverified Central
-  coordinates; the staged local proof above is the contract.
-- **Local development override (`-PuseLocalKit`):** for iterating against a
-  local ui-components checkout, a host may opt in to a composite build in its
-  `settings.gradle.kts` (never in CI, never committed as the release path):
+- **Verification contract (committed metadata + keyring):** release
+  `android-v0.1.0` (`0.1.0`) is live, so each Android host that consumes it
+  commits:
+  - `gradle/verification-metadata.xml` plus
+    `gradle/verification-keyring.keys`, bootstrapped with resolving gate
+    tasks, **not `help`** (which may miss resolving Android configurations):
+    `./gradlew --write-verification-metadata sha256,pgp --export-keys
+    assembleDebug lintDebug testDebugUnitTest` (substitute the host's real gate
+    tasks). Review the bootstrapped entries; never trust repositories blindly.
+  - a `<trusted-key>` entry scoped to
+    `group="io.github.jakeperalta7.uicomponents"` that accounts for the
+    signing subkey as well as the primary key: include
+    `id="D029DB1C1A45D41AECB9B583BB64C3F5CD029787"` (primary) and/or
+    `id="7E900E149F82FEF29A2CB793CBDD775D0B1E9FB5"` (signing subkey) as needed
+    for Gradle key matching; the version is stripped from the group/id.
+  - `<trusted-artifacts>` entries allowing `-sources.jar` and `-javadoc.jar`
+    so IDE sync and source attachment do not fail verification.
+  - Gradle dependency verification stays enabled in CI; never pass
+    `--dependency-verification=off` in CI. Checksums and PGP signatures are
+    enforced for the published coordinates, and consumers need no credentials.
+- **Current host status:** Dispatch consumes the published `0.1.0` artifacts
+  as an exact pin (EAB-136; local Dispatch main `f353b87`). Committing
+  Dispatch's `gradle/verification-metadata.xml` and
+  `gradle/verification-keyring.keys` is currently an operator-approved
+  **deferred follow-up**; until it lands, Gradle verification is not enforced
+  for these artifacts in Dispatch CI.
+- **Local development override (`-PuseLocalKit`):** strictly opt-in,
+  local-only development path (never CI, never committed as the release path;
+  CI always resolves the exact published artifact under verification
+  metadata). For iterating against a local ui-components checkout, a host may
+  opt in to a composite build in its `settings.gradle.kts`:
 
   ```kotlin
   // Consumer settings.gradle.kts -- local development only
@@ -533,17 +567,17 @@ parity and contrast gates. Stage B's first slice added the generic
 presentational `:kit` module (theme, primitives, states, JVM tests) built on
 `:tokens`; maintenance added the Robolectric Compose UI test harness and moved
 `EcosystemTextField` onto the state-based `TextFieldState`/`OutputTransformation`
-API with a compat overload. The publishing proof now stages signed Maven
-Central artifacts, verification scripts, the Portal `USER_MANAGED` flow and
-Android CI workflows; no app consumes it yet and nothing has been tagged or
-published externally (human-gated).
+API with a compat overload. The human-gated `android-v0.1.0` release (`0.1.0`)
+was published to Maven Central on 2026-12-24 (deployment
+`17cc6c14-8240-4db9-9dbf-fc9ac9291b8a`, anonymous repo1 resolution, checksums
+and signatures verified). Dispatch's Android companion consumes the
+exact-pinned `0.1.0` artifacts (EAB-136; local Dispatch main `f353b87`),
+keeping its amber accent as an `AccentScale` and its domain composites
+app-owned.
 
-Remaining phases: approve and execute the first human-gated `android-v0.1.0`
-release (namespace, PGP key, Portal token, protected environment, tag, Portal
-validation/publish), then migrate Dispatch's `:core` design/UI onto
-`:tokens`/`:kit` (keeping its amber accent as an `AccentScale` and its domain
-composites app-owned) and consume the kit as an exact-pinned AAR with
-committed dependency verification (using a `-PuseLocalKit` composite override
-only during local development). AAR consumption requires an ADR extending ADR
-0026 and a typed `edges:` entry in the hub's `repos.yaml`; those files are not
-changed here.
+Remaining phases: commit Dispatch's Gradle verification metadata and keyring
+(currently an operator-approved deferred follow-up) using the gate-task
+bootstrap above, keeping `--dependency-verification` enabled and
+`-PuseLocalKit` local-only/never CI. A second Android consumer revisits the
+kit's API and release-cadence decision; the consumption contract is recorded
+in hub ADR 0028 and the typed `edges:` entry in `repos.yaml`.
