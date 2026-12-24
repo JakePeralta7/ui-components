@@ -2,8 +2,11 @@ package io.github.jakeperalta7.uicomponents.kit
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -11,18 +14,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.input.VisualTransformation
 
 /**
  * The shared text field: token control corners, a 48 dp minimum touch height,
  * an error border from the control-outline role (>= 3:1) and inline supporting
  * text. [label] is required and caller-localized; errors are the caller's
  * user-facing message.
+ *
+ * State is owned by the caller via [state] (`TextFieldState`), and output
+ * formatting/masking uses Compose's non-deprecated [OutputTransformation]
+ * (`transformOutput`) instead of the deprecated `VisualTransformation`.
+ * [lineLimits] defaults to single-line to match the kit's prior behavior; pass
+ * [TextFieldLineLimits.Default] or [TextFieldLineLimits.MultiLine] for
+ * multi-line input.
+ *
+ * A value/onValueChange compatibility overload remains available for existing
+ * callers; see `EcosystemTextFieldCompat.kt`.
  */
 @Composable
 public fun EcosystemTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -31,30 +42,29 @@ public fun EcosystemTextField(
     placeholder: String? = null,
     leadingIcon: ImageVector? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    outputTransformation: OutputTransformation? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    singleLine: Boolean = true,
+    onKeyboardAction: KeyboardActionHandler? = null,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
 ) {
     OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = state,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = EcosystemTheme.spacing.touchTarget),
         enabled = enabled,
-        isError = isError,
-        label = { Text(label) },
+        label = { Text(text = label) },
         placeholder = placeholder?.let { text -> { Text(text) } },
         supportingText = supportingText?.let { text -> { Text(text) } },
         leadingIcon = leadingIcon?.let { icon ->
             { Icon(icon, contentDescription = null) }
         },
         trailingIcon = trailingIcon,
-        visualTransformation = visualTransformation,
+        isError = isError,
+        outputTransformation = outputTransformation,
         keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        singleLine = singleLine,
+        onKeyboardAction = onKeyboardAction,
+        lineLimits = lineLimits,
         shape = MaterialTheme.shapes.small,
     )
 }

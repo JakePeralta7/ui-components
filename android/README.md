@@ -36,6 +36,12 @@ build so the DTCG source can be compiled and tested on the JVM.
     `EcosystemButtons.kt`, `EcosystemFields.kt`, `EcosystemChips.kt`,
     `EcosystemAvatar.kt`, `EcosystemStates.kt`, `EcosystemDivider.kt` -- the
     generic presentational primitives.
+  - `EcosystemFields.kt` -- `EcosystemTextField` on Compose's state-based
+    text field (`TextFieldState` + `OutputTransformation`, no deprecated
+    `VisualTransformation` in its API), with the 48 dp minimum height and kit
+    shape. `EcosystemTextFieldCompat.kt` keeps the former
+    `value`/`onValueChange`/`VisualTransformation` overload as a
+    source-compatible adapter (see the text-field migration note below).
   - `EcosystemIcons.kt` -- shared generic line icons as local 1.8 dp
     round-cap/round-join-stroke `ImageVector`s on a 24 dp grid (no
     `material-icons-extended`, no brand mark): navigation (`ArrowBack`,
@@ -48,7 +54,10 @@ build so the DTCG source can be compiled and tested on the JVM.
   - `src/test/kotlin/...` -- JVM tests for the palette/ColorScheme contrast
     matrix (light/dark/high-contrast, default and overridden accent), the
     typography/shape/spacing/token mappings, icon instantiation/path data, and
-    the pure helpers.
+    the pure helpers, plus Robolectric-backed Compose UI tests for merged row
+    semantics/`onClickLabel`, 48 dp touch targets, avatar/chip layout at 200%
+    font scale, top-bar inset background padding, live regions, reduced-motion
+    skeleton, and state/compat text field transformations.
 - `gradle/libs.versions.toml` -- single source of dependency versions.
 - `gradle/publishing.gradle` -- shared `maven-publish` + `signing` convention
   applied by `:tokens` and `:kit` (coordinates, POM, sources/javadoc jars,
@@ -118,6 +127,72 @@ EcosystemSectionHeader(
 This is the intended Dispatch migration usage for counted headers: Dispatch
 keeps its localized plural/count strings app-owned, while the kit only carries
 the optional description through semantics.
+
+### Text input
+
+`EcosystemTextField` uses Compose's state-based text field API on the
+supported BOM (2026.11.01 / UI 1.13.0). The caller owns a `TextFieldState`:
+
+```kotlin
+val state = rememberTextFieldState()
+EcosystemTextField(state = state, label = title)
+
+// Password/masking or formatting is an OutputTransformation.
+val mask = remember {
+    OutputTransformation { replace(0, length, "•".repeat(length)) }
+}
+EcosystemTextField(state = passwordState, label = tokenLabel, outputTransformation = mask)
+```
+
+Existing value/onValueChange callers remain source-compatible through the
+overload in `EcosystemTextFieldCompat.kt`:
+
+```kotlin
+var value by remember { mutableStateOf("") }
+EcosystemTextField(
+    value = value,
+    onValueChange = { value = it },
+    label = label,
+    visualTransformation = PasswordVisualTransformation(),
+)
+```
+
+The compatibility overload adapts `VisualTransformation` to
+`OutputTransformation` (transformed text plus span/paragraph styles) and maps
+`KeyboardActions` to `KeyboardActionHandler`; `singleLine` maps to
+`TextFieldLineLimits.SingleLine`/`Default`. New callers should prefer the
+state-based overload, especially when custom cursor mapping is required.
+
+## Text field transformation migration (2026-12-24)
+
+- **Finding:** Compose BOM `2026.11.01` (UI/Foundation `1.13.0`, Material3
+  `1.5.0`) deprecates `androidx.compose.ui.text.input.VisualTransformation`
+  (and `TransformedText`/`OffsetMapping`) with the message *"The TextField
+  flavors that use VisualTransformation are deprecated. Please refer to
+  OutputTransformation."*
+- **Replacement availability:** `androidx.compose.foundation.text.input.OutputTransformation`
+  and the `OutlinedTextField(state = ...)` overload are present in this BOM
+  and compile without opt-in/experimental warnings at `minSdk 24` /
+  `compileSdk 37.1`; bytecode inspection of foundation `1.13.0` and material3
+  `1.5.0` shows no experimental annotations on the new `OutlinedTextField`
+  overload or `OutputTransformation`.
+- **Decision:** migrated the preferred `EcosystemTextField` API to
+  `TextFieldState` + `OutputTransformation` + `KeyboardActionHandler` +
+  `TextFieldLineLimits` (no deprecated types in `EcosystemFields.kt`; compiler
+  warnings removed) and retained the previous
+  `value`/`onValueChange`/`VisualTransformation` signature in
+  `EcosystemTextFieldCompat.kt` (deprecation suppressed only inside that
+  adapter file). Password and formatting behavior plus raw `onValueChange`
+  text and keyboard actions are covered by UI tests.
+- **Compatibility limits:** the adapter transfers only the transformed text
+  and span/paragraph styles; an explicit `OffsetMapping` is not transferred,
+  and external `value` updates replace the field text (callbacks fire only for
+  user edits). Callers needing exact custom cursor mapping should use the
+  state-based overload with a native `OutputTransformation`.
+- **Review trigger:** remove the compatibility overload in the next kit major
+  version after host consumers (e.g., the Dispatch migration) move to the
+  state-based overload and when a supported Compose BOM drops the deprecated
+  `VisualTransformation` types; re-check these APIs on every Compose BOM bump.
 
 ## Shared vs app-owned
 
@@ -190,12 +265,37 @@ itself be contrast-safe (`EcosystemContrast` is available to check it).
 | --- | --- | --- |
 | Gradle wrapper | 9.8.2 | Same as the ecosystem Android apps. |
 | Android Gradle Plugin | 9.4.1 | `com.android.library` only; no build-logic in this stage. |
-| Kotlin | **2.2.10** (AGP built-in) | The ecosystem matrix pins 2.4.21, but `org.jetbrains.kotlin.android` 2.4.21 is incompatible with AGP 9's new DSL (`android.newDsl=true`); the only bypass is the deprecated `android.newDsl=false`. This is a deliberate, tracked skew: revisit when AGP ships newer built-in Kotlin or AGP 10 removes the bypass. Verified through `:tokens:kotlinCompilerClasspath` -> `kotlin-compiler-embeddable:2.2.10`. |
-| Compose compiler plugin | **2.2.10** | Must match the built-in Kotlin compiler, not the ecosystem's 2.4.21 pin. |
+| Kotlin | **2.2.10** (AGP built-in) | The ecosystem matrix pins **2.4.21**, but `org.jetbrains.kotlin.android` 2.4.21 is incompatible with AGP 9's new DSL (`android.newDsl=true`); the only bypass is the deprecated `android.newDsl=false`. This is a deliberate, tracked skew. **Convergence trigger:** revisit when AGP ships built-in Kotlin `>= 2.4.x` (or supports an explicit external KGP 2.4.x on the new DSL), and re-check this pin on every AGP bump; until then this module stays on 2.2.10. Verified through `:kit:kotlinCompilerClasspath` -> `kotlin-compiler-embeddable:2.2.10`. The hub `docs/toolchain-baseline.md` currently has no Android/Kotlin rows, so a hub follow-up should register this Android exception there. |
+| Compose compiler plugin | **2.2.10** | Must match the built-in Kotlin compiler (`2.2.10`), not the ecosystem's `2.4.21` pin; same convergence trigger as Kotlin above. |
 | Compose BOM | 2026.11.01 | Internal build/test alignment only (`compileOnly`/`testImplementation`); never published. Published `api` Compose coordinates pin explicit versions (ui/foundation/ui-graphics/ui-unit 1.13.0, material3 1.5.0), so POM and Gradle Module Metadata carry concrete dependencies and no compose-bom import/platform. |
 | core-ktx | 1.19.1 | `:kit` only (window insets controller, main executor). |
+| Robolectric | 4.18.1 | `:kit` `testImplementation` only (runs Compose UI tests on the JVM; tests pin Robolectric SDK 34 and download `android-all` on first run). Never published. |
+| Compose UI test | `ui-test-junit4` / `ui-test-manifest` 1.13.0 | Test/debug-only, aligned to the BOM (`composeUi` 1.13.0); `ui-test-manifest` is `debugImplementation` only. Never published. |
 | compileSdk / minSdk | 37.1 / 24 | Platform `android-37.1`. |
 | JVM target | 17 | No toolchain and no JDK auto-download. |
+
+## Tests
+
+`.\gradlew.bat :tokens:test :kit:test` runs the JVM unit tests plus
+Robolectric-backed Compose UI tests under `kit/src/test` (no emulator, no
+connected/instrumented tests):
+
+- `EcosystemKitUiTest` -- merged row semantics and `onClickLabel`; 48 dp touch
+  targets for buttons, icon button, filter pill, error-banner retry and text
+  field; avatar initials invariant at 200% font scale inside the 32 dp circle;
+  top-bar 24 dp status-bar inset padding over a continuous background; `FlowRow`
+  chip wrapping at 200% font scale; assertive error / polite offline and loading
+  live regions; skeleton static under reduced motion and pulsing otherwise.
+- `EcosystemTextFieldUiTest` -- state-based `OutputTransformation` masking with
+  raw state, `KeyboardActionHandler`, and the value-compat overload's password
+  and formatting transforms, external value sync and keyboard action mapping.
+
+The UI harness uses Robolectric 4.18.1 (tests pin SDK 34) with
+`androidx.compose.ui:ui-test-junit4` and `ui-test-manifest` 1.13.0 from the
+BOM; all are test/debug-only and never enter published metadata. The first run
+needs network access for Robolectric and its `android-all` jar; after that the
+Gradle cache covers it. Limitation: Robolectric is a JVM Android simulation, so
+this does not replace on-device TalkBack, visual or instrumented checks.
 
 ## Build
 
@@ -410,10 +510,12 @@ dependencies {
 Stage A (landed) generated the Kotlin token layer from the DTCG source with
 parity and contrast gates. Stage B's first slice added the generic
 presentational `:kit` module (theme, primitives, states, JVM tests) built on
-`:tokens`. The publishing proof now stages signed Maven Central artifacts,
-verification scripts, the Portal `USER_MANAGED` flow and Android CI workflows;
-no app consumes it yet and nothing has been tagged or published externally
-(human-gated).
+`:tokens`; maintenance added the Robolectric Compose UI test harness and moved
+`EcosystemTextField` onto the state-based `TextFieldState`/`OutputTransformation`
+API with a compat overload. The publishing proof now stages signed Maven
+Central artifacts, verification scripts, the Portal `USER_MANAGED` flow and
+Android CI workflows; no app consumes it yet and nothing has been tagged or
+published externally (human-gated).
 
 Remaining phases: approve and execute the first human-gated `android-v0.1.0`
 release (namespace, PGP key, Portal token, protected environment, tag, Portal

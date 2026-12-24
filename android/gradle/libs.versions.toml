@@ -13,10 +13,12 @@ composeCompiler = "2.2.10"
 # library api coordinates carry explicit versions below so POM and Gradle
 # Module Metadata have concrete dependencies and no compose-bom import/platform.
 composeBom = "2026.11.01"
-composeUi = "1.13.0" # compose-bom 2026.11.01 -> ui/foundation/ui-graphics/ui-unit
+composeUi = "1.13.0" # compose-bom 2026.11.01 -> ui/foundation/ui-graphics/ui-unit + ui-test-junit4/manifest
 composeMaterial3 = "1.5.0" # compose-bom 2026.11.01 -> material3
 coreKtx = "1.19.1"
 junit = "4.13.2"
+# Test-only JVM Robolectric runner for :kit Compose UI tests; never published.
+robolectric = "4.18.1"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -26,7 +28,10 @@ compose-ui-unit = { module = "androidx.compose.ui:ui-unit", version.ref = "compo
 compose-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "composeUi" }
 compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "composeMaterial3" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "composeUi" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "composeUi" }
 junit = { module = "junit:junit", version.ref = "junit" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }

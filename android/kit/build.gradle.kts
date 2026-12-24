@@ -24,10 +24,14 @@ android {
     buildFeatures {
         compose = true
     }
-    // The theme tests exercise pure JVM logic (Compose Color/Dp/TextUnit are
-    // plain classes); android.jar stubs return defaults instead of throwing.
+    // JVM tests exercise pure JVM logic (Compose Color/Dp/TextUnit are plain
+    // classes) plus Robolectric-backed Compose UI semantics/layout tests.
+    // android.jar stubs return defaults only for the non-Robolectric tests.
     testOptions {
-        unitTests.isReturnDefaultValues = true
+        unitTests {
+            isReturnDefaultValues = true
+            isIncludeAndroidResources = true
+        }
     }
     lint {
         abortOnError = true
@@ -59,6 +63,11 @@ dependencies {
     implementation(libs.androidx.core.ktx)
 
     testImplementation(libs.junit)
+    // Compose UI tests run on the JVM via Robolectric (no emulator/device).
+    // These stay test/debug-only and never enter published metadata.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }
 
 // Shared publishing: io.github.jakeperalta7.uicomponents:kit:<kitVersion>.
