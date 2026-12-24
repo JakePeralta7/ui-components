@@ -133,7 +133,55 @@ class EcosystemTextFieldUiTest {
     }
 
     @Test
-    fun `value compat overload forwards keyboard actions`() {
+    fun `value compat overload forwards every keyboard action`() {
+        val rawValue = mutableStateOf("")
+        val events = mutableListOf<String>()
+        val keyboardActions = KeyboardActions(
+            onDone = { events += "done" },
+            onGo = { events += "go" },
+            onNext = { events += "next" },
+            onPrevious = { events += "previous" },
+            onSearch = { events += "search" },
+            onSend = { events += "send" },
+        )
+        val options = mutableStateOf(KeyboardOptions(imeAction = ImeAction.Done))
+        composeRule.setContent {
+            EcosystemTheme(darkTheme = false, highContrast = false, reduceMotion = true) {
+                EcosystemTextField(
+                    value = rawValue.value,
+                    onValueChange = { rawValue.value = it },
+                    label = "Query",
+                    modifier = Modifier.testTag("query"),
+                    keyboardOptions = options.value,
+                    keyboardActions = keyboardActions,
+                )
+            }
+        }
+        val field = composeRule.onNodeWithTag("query")
+        field.performTextInput("abc")
+        composeRule.waitForIdle()
+        assertEquals("abc", rawValue.value)
+
+        listOf(
+            ImeAction.Done to "done",
+            ImeAction.Go to "go",
+            ImeAction.Next to "next",
+            ImeAction.Previous to "previous",
+            ImeAction.Search to "search",
+            ImeAction.Send to "send",
+        ).forEach { (action, expected) ->
+            composeRule.runOnIdle {
+                options.value = KeyboardOptions(imeAction = action)
+            }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("query").performImeAction()
+            assertEquals("callback for $action", expected, events.last())
+        }
+        assertEquals(6, events.size)
+    }
+
+    @Test
+    fun `value compat overload maps default keyboard options to onDone`() {
         val rawValue = mutableStateOf("")
         var doneCount = 0
         composeRule.setContent {
@@ -143,8 +191,9 @@ class EcosystemTextFieldUiTest {
                     onValueChange = { rawValue.value = it },
                     label = "Query",
                     modifier = Modifier.testTag("query"),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardOptions = KeyboardOptions.Default,
                     keyboardActions = KeyboardActions(onDone = { doneCount++ }),
+                    singleLine = true,
                 )
             }
         }
@@ -154,6 +203,100 @@ class EcosystemTextFieldUiTest {
         composeRule.waitForIdle()
         assertEquals("abc", rawValue.value)
         assertEquals(1, doneCount)
+    }
+
+    @Test
+    fun `value compat overload restores parent value when edit is rejected`() {
+        val rawValue = mutableStateOf("abc")
+        val emitted = mutableListOf<String>()
+        composeRule.setContent {
+            EcosystemTheme(darkTheme = false, highContrast = false, reduceMotion = true) {
+                EcosystemTextField(
+                    value = rawValue.value,
+                    onValueChange = { emitted += it },
+                    label = "Code",
+                    modifier = Modifier.testTag("code"),
+                )
+            }
+        }
+        val field = composeRule.onNodeWithTag("code")
+        field.performTextReplacement("abcX")
+        composeRule.waitForIdle()
+        assertEquals("abc", rawValue.value)
+        assertEquals(listOf("abcX"), emitted)
+        val config = composeRule.onNodeWithTag("code").fetchSemanticsNode().config
+        assertEquals("abc", config[SemanticsProperties.EditableText].text)
+        assertEquals("abc", config[SemanticsProperties.InputText].text)
+    }
+
+    @Test
+    fun `value compat overload restores normalized parent value`() {
+        val rawValue = mutableStateOf("")
+        val emitted = mutableListOf<String>()
+        composeRule.setContent {
+            EcosystemTheme(darkTheme = false, highContrast = false, reduceMotion = true) {
+                EcosystemTextField(
+                    value = rawValue.value,
+                    onValueChange = { candidate ->
+                        emitted += candidate
+                        rawValue.value = candidate.uppercase()
+                    },
+                    label = "Upper",
+                    modifier = Modifier.testTag("upper"),
+                )
+            }
+        }
+        val field = composeRule.onNodeWithTag("upper")
+        field.performTextInput("abc")
+        composeRule.waitForIdle()
+        assertEquals("ABC", rawValue.value)
+        assertEquals(listOf("abc"), emitted)
+        val config = composeRule.onNodeWithTag("upper").fetchSemanticsNode().config
+        assertEquals("ABC", config[SemanticsProperties.EditableText].text)
+        assertEquals("ABC", config[SemanticsProperties.InputText].text)
+    }
+
+    @Test
+    fun `value compat overload reconciles accepted and rejected formatted edits`() {
+        val rawValue = mutableStateOf("")
+        val emitted = mutableListOf<String>()
+        composeRule.setContent {
+            EcosystemTheme(darkTheme = false, highContrast = false, reduceMotion = true) {
+                EcosystemTextField(
+                    value = rawValue.value,
+                    onValueChange = { candidate ->
+                        emitted += candidate
+                        if (candidate.length <= 4) rawValue.value = candidate
+                    },
+                    label = "Card",
+                    modifier = Modifier.testTag("card"),
+                    visualTransformation = object : VisualTransformation {
+                        override fun filter(text: AnnotatedString): TransformedText {
+                            val raw = text.text
+                            if (raw.length <= 3) return TransformedText(text, OffsetMapping.Identity)
+                            val formatted = raw.substring(0, 3) + "-" + raw.substring(3)
+                            return TransformedText(AnnotatedString(formatted), OffsetMapping.Identity)
+                        }
+                    },
+                )
+            }
+        }
+        val field = composeRule.onNodeWithTag("card")
+        field.performTextInput("1234")
+        composeRule.waitForIdle()
+        assertEquals("1234", rawValue.value)
+        assertEquals(listOf("1234"), emitted)
+        val accepted = composeRule.onNodeWithTag("card").fetchSemanticsNode().config
+        assertEquals("123-4", accepted[SemanticsProperties.EditableText].text)
+        assertEquals("1234", accepted[SemanticsProperties.InputText].text)
+
+        field.performTextInput("5")
+        composeRule.waitForIdle()
+        assertEquals("1234", rawValue.value)
+        assertEquals(listOf("1234", "12345"), emitted)
+        val rejected = composeRule.onNodeWithTag("card").fetchSemanticsNode().config
+        assertEquals("123-4", rejected[SemanticsProperties.EditableText].text)
+        assertEquals("1234", rejected[SemanticsProperties.InputText].text)
     }
 
     @Test

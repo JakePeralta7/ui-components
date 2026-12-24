@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -189,36 +190,53 @@ class EcosystemKitUiTest {
     }
 
     @Test
-    fun `chip group wraps chips instead of clipping at 200 percent font scale`() {
+    fun `chip group wraps chips when font scale grows to 200 percent`() {
+        var fontScale by mutableFloatStateOf(1f)
+        var containerWidth by mutableStateOf(400.dp)
         composeRule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 2f)) {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale)) {
                 EcosystemTheme(darkTheme = false, highContrast = false, reduceMotion = true) {
-                    EcosystemChipGroup(modifier = Modifier.width(160.dp).testTag("chips")) {
+                    EcosystemChipGroup(
+                        modifier = Modifier.width(containerWidth).testTag("chips"),
+                    ) {
                         EcosystemChip(
-                            text = "First long chip",
-                            modifier = Modifier.width(100.dp).testTag("chipA"),
+                            text = "Label One",
+                            modifier = Modifier.testTag("chipA"),
                         )
                         EcosystemChip(
-                            text = "Second long chip",
-                            modifier = Modifier.width(100.dp).testTag("chipB"),
+                            text = "Label Two",
+                            modifier = Modifier.testTag("chipB"),
                         )
                     }
                 }
             }
         }
-        val chipsBounds = composeRule.onNodeWithTag("chips").getUnclippedBoundsInRoot()
-        val chipA = composeRule.onNodeWithTag("chipA").getUnclippedBoundsInRoot()
-        val chipB = composeRule.onNodeWithTag("chipB").getUnclippedBoundsInRoot()
-        val chipsWidth = chipsBounds.right - chipsBounds.left
-        val chipsHeight = chipsBounds.bottom - chipsBounds.top
-        val chipAHeight = chipA.bottom - chipA.top
-        val chipBHeight = chipB.bottom - chipB.top
-        assertTrue("second chip wraps below the first: A=$chipA B=$chipB", chipB.top >= chipA.bottom)
-        assertTrue("chips stay inside their 160 dp container: $chipsBounds", chipsWidth <= 160.dp)
-        assertTrue(
-            "two rows are taller than one chip: group=$chipsBounds A=$chipA B=$chipB",
-            chipsHeight >= chipAHeight + chipBHeight,
-        )
+        composeRule.waitForIdle()
+        val initialGroup = composeRule.onNodeWithTag("chips").getUnclippedBoundsInRoot()
+        val initialA = composeRule.onNodeWithTag("chipA").getUnclippedBoundsInRoot()
+        val initialB = composeRule.onNodeWithTag("chipB").getUnclippedBoundsInRoot()
+        assertTrue("chips sit side by side at 100%: A=$initialA B=$initialB", initialB.left >= initialA.right)
+        assertTrue("chips share one row at 100%: A=$initialA B=$initialB", initialB.top < initialA.bottom)
+
+        // Fit the container tightly to both chips at 100% so only font scale drives wrapping.
+        val fittedWidth = (initialB.right - initialGroup.left) + 1.dp
+        composeRule.runOnIdle { containerWidth = fittedWidth }
+        composeRule.waitForIdle()
+        val fittedA = composeRule.onNodeWithTag("chipA").getUnclippedBoundsInRoot()
+        val fittedB = composeRule.onNodeWithTag("chipB").getUnclippedBoundsInRoot()
+        assertTrue("both chips still fit at 100%: A=$fittedA B=$fittedB", fittedB.left >= fittedA.right)
+        assertTrue("chips still share one row at 100%: A=$fittedA B=$fittedB", fittedB.top < fittedA.bottom)
+
+        composeRule.runOnIdle { fontScale = 2f }
+        composeRule.waitForIdle()
+        val scaledGroup = composeRule.onNodeWithTag("chips").getUnclippedBoundsInRoot()
+        val scaledA = composeRule.onNodeWithTag("chipA").getUnclippedBoundsInRoot()
+        val scaledB = composeRule.onNodeWithTag("chipB").getUnclippedBoundsInRoot()
+        val scaledGroupWidth = scaledGroup.right - scaledGroup.left
+        assertTrue("group width stays at the fitted container: $scaledGroup", scaledGroupWidth <= fittedWidth + 0.1.dp)
+        assertTrue("second chip wraps below the first at 200%: A=$scaledA B=$scaledB", scaledB.top >= scaledA.bottom)
+        assertTrue("first chip is not clipped at 200%: A=$scaledA group=$scaledGroup", scaledA.left >= scaledGroup.left && scaledA.right <= scaledGroup.right + 0.1.dp)
+        assertTrue("second chip is not clipped at 200%: B=$scaledB group=$scaledGroup", scaledB.left >= scaledGroup.left && scaledB.right <= scaledGroup.right + 0.1.dp)
     }
 
     @Test

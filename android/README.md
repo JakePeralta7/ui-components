@@ -39,9 +39,11 @@ build so the DTCG source can be compiled and tested on the JVM.
   - `EcosystemFields.kt` -- `EcosystemTextField` on Compose's state-based
     text field (`TextFieldState` + `OutputTransformation`, no deprecated
     `VisualTransformation` in its API), with the 48 dp minimum height and kit
-    shape. `EcosystemTextFieldCompat.kt` keeps the former
-    `value`/`onValueChange`/`VisualTransformation` overload as a
-    source-compatible adapter (see the text-field migration note below).
+    shape, plus the former `value`/`onValueChange`/`VisualTransformation`
+    overload as a source-compatible adapter in the same file (preserving the
+    `EcosystemFieldsKt` facade; deprecation suppression is scoped to the
+    compatibility declarations and its compatibility tests). See the text-field
+    migration note below.
   - `EcosystemIcons.kt` -- shared generic line icons as local 1.8 dp
     round-cap/round-join-stroke `ImageVector`s on a 24 dp grid (no
     `material-icons-extended`, no brand mark): navigation (`ArrowBack`,
@@ -145,7 +147,7 @@ EcosystemTextField(state = passwordState, label = tokenLabel, outputTransformati
 ```
 
 Existing value/onValueChange callers remain source-compatible through the
-overload in `EcosystemTextFieldCompat.kt`:
+overload in `EcosystemFields.kt`:
 
 ```kotlin
 var value by remember { mutableStateOf("") }
@@ -160,8 +162,15 @@ EcosystemTextField(
 The compatibility overload adapts `VisualTransformation` to
 `OutputTransformation` (transformed text plus span/paragraph styles) and maps
 `KeyboardActions` to `KeyboardActionHandler`; `singleLine` maps to
-`TextFieldLineLimits.SingleLine`/`Default`. New callers should prefer the
-state-based overload, especially when custom cursor mapping is required.
+`TextFieldLineLimits.SingleLine`/`Default`. It preserves controlled semantics:
+`onValueChange` fires only for user edits with untransformed text, and when the
+parent rejects or normalizes an edit (leaves or assigns a different `value`)
+the field restores the parent `value` instead of keeping the rejected text.
+For keyboard actions, the requested `imeAction` selects the matching callback;
+single-line `ImeAction.Default`/`ImeAction.Unspecified` (including
+`KeyboardOptions.Default`) maps to `onDone`, while multi-line falls through to
+the default action. New callers should prefer the state-based overload,
+especially when custom cursor mapping is required.
 
 ## Text field transformation migration (2026-12-24)
 
@@ -178,17 +187,25 @@ state-based overload, especially when custom cursor mapping is required.
   overload or `OutputTransformation`.
 - **Decision:** migrated the preferred `EcosystemTextField` API to
   `TextFieldState` + `OutputTransformation` + `KeyboardActionHandler` +
-  `TextFieldLineLimits` (no deprecated types in `EcosystemFields.kt`; compiler
+  `TextFieldLineLimits` (no deprecated types in the state-based API; compiler
   warnings removed) and retained the previous
-  `value`/`onValueChange`/`VisualTransformation` signature in
-  `EcosystemTextFieldCompat.kt` (deprecation suppressed only inside that
-  adapter file). Password and formatting behavior plus raw `onValueChange`
-  text and keyboard actions are covered by UI tests.
+  `value`/`onValueChange`/`VisualTransformation` signature as a
+  source-compatible overload in `EcosystemFields.kt` (preserving the original
+  `EcosystemFieldsKt` facade; deprecation suppression is scoped to the
+  compatibility declarations there and the compatibility tests in
+  `EcosystemTextFieldUiTest.kt`). Password and formatting behavior, controlled
+  reject/accept/normalize behavior, raw `onValueChange` text, keyboard actions
+  (every explicit `ImeAction`, plus default options resolving to `onDone` on
+  single-line fields) are covered by UI tests.
 - **Compatibility limits:** the adapter transfers only the transformed text
   and span/paragraph styles; an explicit `OffsetMapping` is not transferred,
   and external `value` updates replace the field text (callbacks fire only for
-  user edits). Callers needing exact custom cursor mapping should use the
-  state-based overload with a native `OutputTransformation`.
+  user edits; rejected or normalized edits restore the parent `value`). The
+  state-based keyboard action handler does not receive the action the IME
+  actually emitted, so legacy's "platform may emit a different action than
+  requested" dispatch cannot be reproduced. Callers needing exact custom cursor
+  mapping should use the state-based overload with a native
+  `OutputTransformation` and `KeyboardActionHandler`.
 - **Review trigger:** remove the compatibility overload in the next kit major
   version after host consumers (e.g., the Dispatch migration) move to the
   state-based overload and when a supported Compose BOM drops the deprecated
@@ -288,7 +305,9 @@ connected/instrumented tests):
   live regions; skeleton static under reduced motion and pulsing otherwise.
 - `EcosystemTextFieldUiTest` -- state-based `OutputTransformation` masking with
   raw state, `KeyboardActionHandler`, and the value-compat overload's password
-  and formatting transforms, external value sync and keyboard action mapping.
+  and formatting transforms, external value sync, controlled rejected/normalized
+  edit restoration, accepted edits, keyboard action forwarding for every
+  `ImeAction`, and default keyboard options mapping to `onDone`.
 
 The UI harness uses Robolectric 4.18.1 (tests pin SDK 34) with
 `androidx.compose.ui:ui-test-junit4` and `ui-test-manifest` 1.13.0 from the
