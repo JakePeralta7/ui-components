@@ -11,7 +11,30 @@ import org.junit.Test
 class EcosystemIconsTest {
     private val icons = listOf(
         EcosystemIcons.ArrowBack,
+        EcosystemIcons.ArrowForward,
         EcosystemIcons.ChevronRight,
+        EcosystemIcons.ChevronLeft,
+        EcosystemIcons.ChevronDown,
+        EcosystemIcons.Search,
+        EcosystemIcons.Refresh,
+        EcosystemIcons.Close,
+        EcosystemIcons.Check,
+        EcosystemIcons.Info,
+        EcosystemIcons.Warning,
+        EcosystemIcons.Lock,
+        EcosystemIcons.Visibility,
+        EcosystemIcons.VisibilityOff,
+        EcosystemIcons.Key,
+        EcosystemIcons.MoreVert,
+        EcosystemIcons.MoreHoriz,
+        EcosystemIcons.Add,
+        EcosystemIcons.Delete,
+        EcosystemIcons.Edit,
+        EcosystemIcons.Copy,
+        EcosystemIcons.ExternalLink,
+        EcosystemIcons.Settings,
+        EcosystemIcons.Shield,
+        EcosystemIcons.Person,
         EcosystemIcons.ErrorCircle,
         EcosystemIcons.Folder,
         EcosystemIcons.CloudOff,
@@ -46,7 +69,17 @@ class EcosystemIconsTest {
     @Test
     fun `icon names are present and distinct`() {
         val names = icons.map { it.name }
+        assertEquals(28, icons.size)
         assertTrue(names.all { it.isNotBlank() })
         assertEquals(names.size, names.distinct().size)
+    }
+
+    @Test
+    fun `existing primitive icons remain available under their original names`() {
+        assertEquals("arrow_back", EcosystemIcons.ArrowBack.name)
+        assertEquals("chevron_right", EcosystemIcons.ChevronRight.name)
+        assertEquals("error_circle", EcosystemIcons.ErrorCircle.name)
+        assertEquals("folder", EcosystemIcons.Folder.name)
+        assertEquals("cloud_off", EcosystemIcons.CloudOff.name)
     }
 }

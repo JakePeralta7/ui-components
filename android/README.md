@@ -36,10 +36,15 @@ build so the DTCG source can be compiled and tested on the JVM.
     `EcosystemButtons.kt`, `EcosystemFields.kt`, `EcosystemChips.kt`,
     `EcosystemAvatar.kt`, `EcosystemStates.kt`, `EcosystemDivider.kt` -- the
     generic presentational primitives.
-  - `EcosystemIcons.kt` -- the few generic icons the primitives need, as local
-    1.8 dp round-stroke `ImageVector`s on a 24 dp grid (no
-    `material-icons-extended`, no brand mark). The expanded shared icon set
-    remains a follow-up.
+  - `EcosystemIcons.kt` -- shared generic line icons as local 1.8 dp
+    round-cap/round-join-stroke `ImageVector`s on a 24 dp grid (no
+    `material-icons-extended`, no brand mark): navigation (`ArrowBack`,
+    `ArrowForward`, `ChevronLeft`, `ChevronRight`, `ChevronDown`), actions
+    (`Search`, `Refresh`, `Close`, `Check`, `Add`, `Delete`, `Edit`, `Copy`,
+    `ExternalLink`, `Settings`, `MoreVert`, `MoreHoriz`), status/security
+    (`Info`, `Warning`, `ErrorCircle`, `Lock`, `Shield`, `Visibility`,
+    `VisibilityOff`, `Key`, `CloudOff`) and objects (`Folder`, `Person`).
+    Domain, status-mapping, app-specific and brand icons stay app-owned.
   - `src/test/kotlin/...` -- JVM tests for the palette/ColorScheme contrast
     matrix (light/dark/high-contrast, default and overridden accent), the
     typography/shape/spacing/token mappings, icon instantiation/path data, and
@@ -122,7 +127,7 @@ the optional description through semantics.
 | Theme | `EcosystemTheme` resolver, Material 3 scheme, system bars, insets | App name, launcher/splash, illustrations |
 | Primitives | Scaffold/content wrapper, top bar, rows, buttons, fields, chip/badge/pill/avatar/key badge, states | Domain composites (status/priority/due mapping), feature screens |
 | Platform helpers | Edge-to-edge insets, high-contrast/reduce-motion detection, tone palette | User-facing strings/localization, navigation, ViewModels, deep links |
-| Icons | Generic 1.8 dp round-stroke line icons needed by the primitives; expanded set follow-up | Brand mark and app-only icons |
+| Icons | Shared generic 1.8 dp round-stroke line icons (navigation, actions, status/security and objects; see `EcosystemIcons`) | Brand mark, app-specific, domain-status and app-only icons |
 
 The kit ships **no user-facing English copy**: callers pass localized
 strings/resources (`EcosystemLoadingState(label = ...)`,
@@ -132,6 +137,16 @@ message, ...)`) or content slots. Tones are generic
 them. Interactive primitives, filter pills, the error-banner retry, and the
 text field enforce the 48 dp touch-target floor; `touchTarget` and
 `rowMinHeight` are literal accessibility floors, not spacing-token values.
+
+`EcosystemIcons` holds hand-authored vectors sharing one stroke language
+(1.8 dp, round cap/join, 24 dp viewport, `Icon`-tinted) so primitives and host
+apps do not pull `material-icons-extended`. Host apps keep their own domain,
+status/priority mapping and brand icons local (for example a Dispatch
+priority/due/status icon or brand mark) and may pass any `ImageVector` into
+kit slots; add an icon to the kit only when it is generic across hosts. There
+is no generator script for these vectors; edit `EcosystemIcons.kt` directly
+and extend `EcosystemIconsTest`, which instantiates every icon and asserts
+non-empty paths, the stroke style and distinct names.
 
 ## Mapping
 
