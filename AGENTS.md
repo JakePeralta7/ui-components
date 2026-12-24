@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Shared React UI library for the ui-components product family: primitives, app layouts, router/theme/toast adapters, a React Flow canvas, and design tokens. The **web** library is a source library, not a published package — consumers compile `src/` themselves, so there is no build artifact to keep in sync. The **Android** modules (`:tokens`, `:kit`) publish through a human-gated Maven Central path (`io.github.jakeperalta7.uicomponents:{tokens,kit}`, `android-v*` tags); release `0.1.0` (`android-v0.1.0`, tag at `e625d1f`, Central deployment `17cc6c14-8240-4db9-9dbf-fc9ac9291b8a`, release key primary `D029DB1C1A45D41AECB9B583BB64C3F5CD029787` / signing subkey `7E900E149F82FEF29A2CB793CBDD775D0B1E9FB5`, anonymously verified on repo1) is live and exact-pinned by Dispatch; future releases require explicit human approval and nothing publishes automatically.
+Shared React UI library for the ui-components product family: primitives, app layouts, router/theme/toast adapters, a React Flow canvas, and design tokens. The **web** library is consumed from source and published to npm as `@jakeperalta7/ui-components` (currently 2.2.0) TypeScript source with no build step — consumers compile `src/` themselves, so there is no build artifact to keep in sync (see [Documented deviations](#documented-deviations)). The **Android** modules (`:tokens`, `:kit`) publish through a human-gated Maven Central path (`io.github.jakeperalta7.uicomponents:{tokens,kit}`, `android-v*` tags); release `0.1.0` (`android-v0.1.0`, tag at `e625d1f`, Central deployment `17cc6c14-8240-4db9-9dbf-fc9ac9291b8a`, release key primary `D029DB1C1A45D41AECB9B583BB64C3F5CD029787` / signing subkey `7E900E149F82FEF29A2CB793CBDD775D0B1E9FB5`, anonymously verified on repo1) is live and exact-pinned by Dispatch; future releases require explicit human approval and nothing publishes automatically.
 
 ## Repository layout
 
@@ -54,7 +54,7 @@ pnpm run test:storybook-a11y          # axe over every built Storybook story
 pnpm run test:storybook-a11y          # axe over every built Storybook story (serious/critical gate)
 ```
 
-There is no `lint:tokens` script; the token guardrail is `check:tokens`. The contrast gate is `check:contrast` (`scripts/check-contrast.mjs`, optionally run against a host accent file). `check-tokens.mjs` also runs against a consumer tree, e.g. `node web/ui-components/scripts/check-tokens.mjs web/src`. `src/styles/tokens.css` is generated from `src/styles/tokens.tokens.json`: edit the JSON `$value`, run `pnpm run generate:tokens`, and commit both files. HSL channel triples stay verbatim in the JSON (never hex) because consumers compose `hsl(var(--name) / alpha)`.
+There is no `lint:tokens` script; the token guardrail is `check:tokens`. The contrast gate is `check:contrast` (`scripts/check-contrast.mjs`, optionally run against a host accent file). `check-tokens.mjs` also runs against a consumer tree, e.g. `node node_modules/@jakeperalta7/ui-components/scripts/check-tokens.mjs src` from a host `web/`. `src/styles/tokens.css` is generated from `src/styles/tokens.tokens.json`: edit the JSON `$value`, run `pnpm run generate:tokens`, and commit both files. HSL channel triples stay verbatim in the JSON (never hex) because consumers compose `hsl(var(--name) / alpha)`.
 
 ## Verification
 
@@ -92,11 +92,11 @@ Before committing, run `pnpm run typecheck`, `pnpm run check:tokens`, `pnpm run 
 
 ## Consumption
 
-The five apps — **ampy3, dispatch, dossier, mcp-gateway, plogger** — consume this repo as a Git submodule at `web/ui-components`, imported through the `@ui` alias pointing at the submodule's `src` barrel. The app's own Vite/Tailwind build compiles the source; there is no package build or bundle to keep in sync.
+The six consumer apps — **ampy3, anchor, dispatch, dossier, mcp-gateway, plogger** — consume the published npm package `@jakeperalta7/ui-components` (currently exact-pinned at `2.2.0` in `web/package.json`), imported through the `@ui` alias pointing at the installed package's `src` barrel (`node_modules/@jakeperalta7/ui-components/src`). No host consumes a `web/ui-components` git submodule anymore; Dossier migrated from that submodule to the npm package. Each app's Vite/Tailwind build compiles the TypeScript source directly; there is no build artifact to keep in sync.
 
-- Global stylesheet contract: exactly four imports in order — `tailwindcss`, `tw-animate-css`, `tokens.css`, `theme.css` — plus `@source '../ui-components/src';` so Tailwind sees utilities used inside the submodule.
+- Global stylesheet contract: exactly four imports in order — `tailwindcss`, `tw-animate-css`, `tokens.css`, `theme.css` — plus an `@source` pointing at the installed package `src` (`../node_modules/@jakeperalta7/ui-components/src` from the host stylesheet) so Tailwind sees utilities used inside the package.
 - Apps may override **only** `--accent-50/100/500/600/700` and `--accent-fg`, in light and dark, imported after the shared styles. All other tokens, layout, and typography come from the library.
-- Submodules pin a commit, not a branch. Update deliberately: `cd web/ui-components && git fetch origin && git checkout origin/main`, then stage `web/ui-components` in the parent and commit. Clones need `--recurse-submodules`; CI needs `submodules: true`; Docker builds must start from a populated submodule.
+- Package pins are exact versions, not ranges; bump deliberately one host at a time with its lockfile. `web/icons` remains a commit-pinned git submodule in **ampy3, dispatch, dossier, mcp-gateway, plogger** (Anchor keeps a plain `web/icons` directory): update with `cd web/icons && git fetch origin && git checkout origin/main`, then stage `web/icons` in the parent and commit. Hosts using the icons submodule need `--recurse-submodules` clones, CI `submodules: true`, and populated submodule checkouts for Docker builds.
 
 The library compiles with TypeScript `^7.0.2`, React `^19.3.1`, and Vite `^8.4.2`, aligned with the consumer apps' ecosystem matrix. Lint/format is Biome (`biome check .` / `biome format --write .`); there is no ESLint config.
 
