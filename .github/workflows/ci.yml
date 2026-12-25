@@ -37,6 +37,7 @@ jobs:
       - run: pnpm run check:manifest
       - run: pnpm run check:storybook-themes
       - run: pnpm run check:deprecated-aliases
+      - run: pnpm run check:presentational
       - run: pnpm run lint
       - run: pnpm run build-storybook
 

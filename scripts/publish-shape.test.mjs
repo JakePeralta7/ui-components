@@ -230,6 +230,7 @@ describe('publish workflow', () => {
       'pnpm run check:contrast',
       'pnpm run check:icons',
       'pnpm run check:manifest',
+      'pnpm run check:presentational',
       'pnpm run lint',
       'pnpm run build-storybook',
     ];

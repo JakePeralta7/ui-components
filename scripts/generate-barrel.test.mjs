@@ -20,7 +20,6 @@ const basePkg = {
   },
   exports: {
     '.': './src/index.ts',
-    './flow': './src/flow/index.ts',
     './adapters/*': './src/adapters/*',
   },
 };
@@ -51,6 +50,7 @@ const buttonEntry = {
   entry: './ui/Button',
   exports: ['Button', 'type ButtonProps'],
 };
+const buttonSource = 'export interface ButtonProps { label?: string }\nexport const Button = 1;\n';
 const flowEntry = {
   name: 'flow',
   entry: './flow/index',
@@ -62,6 +62,11 @@ const flowEntry = {
 const flowPkg = {
   ...basePkg,
   peerDependenciesMeta: { '@xyflow/react': { optional: true }, sonner: { optional: true } },
+  exports: {
+    '.': './src/index.ts',
+    './flow': './src/flow/index.ts',
+    './adapters/*': './src/adapters/*',
+  },
 };
 
 describe('renderBarrel', () => {
@@ -151,13 +156,64 @@ describe('validateManifest', () => {
     expect(problems.join('\n')).toContain("peer 'react' is not an optional peer");
     expect(problems.join('\n')).toContain("subpath './missing' is not declared");
   });
+
+  it('accepts a new subpath row when package.json exports declares it (registry extensibility)', () => {
+    const extraEntry = {
+      name: 'extras',
+      entry: './extras/index',
+      subpath: './extras',
+      target: './src/extras/index.ts',
+      barrel: false,
+    };
+    const pkg = {
+      peerDependenciesMeta: {},
+      exports: {
+        '.': './src/index.ts',
+        './extras': './src/extras/index.ts',
+      },
+    };
+    expect(validateManifest({ version: 1, entries: [buttonEntry, extraEntry] }, pkg)).toEqual([]);
+  });
+
+  it('flags undeclared extra package exports and allows documented built-ins', () => {
+    const allowed = {
+      ...flowPkg,
+      exports: {
+        '.': './src/index.ts',
+        './flow': './src/flow/index.ts',
+        './adapters/*': './src/adapters/*',
+        './package.json': './package.json',
+      },
+    };
+    expect(validateManifest({ version: 1, entries: [buttonEntry, flowEntry] }, allowed)).toEqual(
+      [],
+    );
+    const extra = validateManifest(
+      { version: 1, entries: [buttonEntry, flowEntry] },
+      {
+        ...flowPkg,
+        exports: {
+          '.': './src/index.ts',
+          './flow': './src/flow/index.ts',
+          './surprise': './src/surprise.ts',
+          './mystery/*': './src/mystery/*',
+        },
+      },
+    );
+    const joined = extra.join('\n');
+    expect(joined).toContain("package.json exports['./surprise'] is not declared");
+    expect(joined).toContain("package.json exports['./mystery/*'] is not declared");
+  });
 });
 
 describe('generate-barrel CLI', () => {
   it('add-a-component: a manifest row produces a barrel export, then --check passes', () => {
     const root = makeTree({
-      entries: [buttonEntry],
-      entryFiles: { 'ui/Button.tsx': 'export const Button = 1;\n' },
+      entries: [{ ...buttonEntry, story: 'ui/Button.stories.tsx' }],
+      entryFiles: {
+        'ui/Button.tsx': buttonSource,
+        'ui/Button.stories.tsx': 'export default {};\n',
+      },
     });
     const generated = runCli(['--root', root]);
     expect(generated.status).toBe(0);
@@ -172,7 +228,7 @@ describe('generate-barrel CLI', () => {
   it('drift: a manifest edited without regeneration fails --check', () => {
     const root = makeTree({
       entries: [buttonEntry],
-      entryFiles: { 'ui/Button.tsx': 'export const Button = 1;\n' },
+      entryFiles: { 'ui/Button.tsx': buttonSource },
     });
     expect(runCli(['--root', root]).status).toBe(0);
     writeFileSync(
@@ -180,7 +236,7 @@ describe('generate-barrel CLI', () => {
       JSON.stringify(
         {
           version: 1,
-          entries: [{ ...buttonEntry, exports: [...buttonEntry.exports, 'Extra'] }],
+          entries: [{ ...buttonEntry, multiline: true }],
         },
         null,
         2,
@@ -196,5 +252,109 @@ describe('generate-barrel CLI', () => {
     const generated = runCli(['--root', root]);
     expect(generated.status).toBe(1);
     expect(generated.stderr).toContain("no file resolves for './ui/Button'");
+  });
+
+  it('fails --check when a declared story file was deleted', () => {
+    const withStory = { ...buttonEntry, story: 'ui/Button.stories.tsx' };
+    const root = makeTree({
+      entries: [withStory],
+      entryFiles: {
+        'ui/Button.tsx': buttonSource,
+        'ui/Button.stories.tsx': 'export default {};\n',
+      },
+    });
+    expect(runCli(['--root', root]).status).toBe(0);
+    rmSync(path.join(root, 'src/ui/Button.stories.tsx'));
+    const checked = runCli(['--root', root, '--check']);
+    expect(checked.status).toBe(1);
+    expect(checked.stderr).toContain("story 'ui/Button.stories.tsx' does not exist under src/");
+  });
+
+  it('fails --check when a declared source export was removed', () => {
+    const root = makeTree({
+      entries: [buttonEntry],
+      entryFiles: { 'ui/Button.tsx': buttonSource },
+    });
+    expect(runCli(['--root', root]).status).toBe(0);
+    writeFileSync(
+      path.join(root, 'src/ui/Button.tsx'),
+      'export const Other = 1;\nexport type ButtonProps = { label?: string };\n',
+    );
+    const checked = runCli(['--root', root, '--check']);
+    expect(checked.status).toBe(1);
+    expect(checked.stderr).toContain("declared export 'Button' does not exist in './ui/Button'");
+  });
+
+  it('fails --check when package.json exports has an undeclared extra subpath', () => {
+    const root = makeTree({
+      entries: [buttonEntry],
+      entryFiles: { 'ui/Button.tsx': buttonSource },
+    });
+    expect(runCli(['--root', root]).status).toBe(0);
+    const pkgPath = path.join(root, 'package.json');
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+    pkg.exports['./surprise'] = './src/surprise.ts';
+    writeFileSync(pkgPath, JSON.stringify(pkg, null, 2));
+    const checked = runCli(['--root', root, '--check']);
+    expect(checked.status).toBe(1);
+    expect(checked.stderr).toContain(
+      "package.json exports['./surprise'] is not declared by a manifest subpath or the documented allowlist",
+    );
+  });
+
+  it('fails --check when package.json exports misses a manifest-derived subpath', () => {
+    const entries = [buttonEntry, flowEntry];
+    const root = makeTree({
+      entries,
+      pkg: flowPkg,
+      entryFiles: {
+        'ui/Button.tsx': buttonSource,
+        'flow/index.ts': 'export const FlowCanvas = 1;\n',
+      },
+    });
+    expect(runCli(['--root', root]).status).toBe(0);
+    const pkgPath = path.join(root, 'package.json');
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+    delete pkg.exports['./flow'];
+    writeFileSync(pkgPath, JSON.stringify(pkg, null, 2));
+    const checked = runCli(['--root', root, '--check']);
+    expect(checked.status).toBe(1);
+    expect(checked.stderr).toContain("subpath './flow' is not declared in package.json exports");
+  });
+
+  it('keeps optional-peer subpath checks intact on a valid tree', () => {
+    const adapterEntry = {
+      name: 'adapter-sonner',
+      entry: './adapters/sonner',
+      peer: 'sonner',
+      subpath: './adapters/sonner',
+      target: './src/adapters/sonner',
+      barrel: false,
+    };
+    const root = makeTree({
+      entries: [buttonEntry, flowEntry, adapterEntry],
+      pkg: flowPkg,
+      entryFiles: {
+        'ui/Button.tsx': buttonSource,
+        'ui/Button.stories.tsx': 'export default {};\n',
+        'flow/index.ts': 'export const FlowCanvas = 1;\n',
+        'adapters/sonner.tsx': 'export const Toaster = 1;\n',
+      },
+    });
+    expect(runCli(['--root', root]).status).toBe(0);
+    const checked = runCli(['--root', root, '--check']);
+    expect(checked.status).toBe(0);
+    expect(checked.stdout).toContain(
+      'Barrel check passed (1 barrel entries, 2 derived subpaths in sync).',
+    );
+
+    const badPeerRoot = makeTree({
+      entries: [{ ...flowEntry, peer: 'react' }],
+      pkg: flowPkg,
+      entryFiles: { 'flow/index.ts': 'export const FlowCanvas = 1;\n' },
+    });
+    const badPeer = runCli(['--root', badPeerRoot, '--check']);
+    expect(badPeer.status).toBe(1);
+    expect(badPeer.stderr).toContain("peer 'react' is not an optional peer");
   });
 });

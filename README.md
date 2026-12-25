@@ -109,6 +109,8 @@ pnpm run typecheck
 pnpm test
 pnpm run lint
 pnpm run check:tokens
+pnpm run check:manifest
+pnpm run check:presentational
 pnpm run check:contrast
 pnpm run build-storybook
 ```

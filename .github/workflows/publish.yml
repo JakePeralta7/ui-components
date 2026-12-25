@@ -54,7 +54,8 @@ jobs:
       - run: pnpm run check:tokens-dtcg
       - run: pnpm run check:storybook-themes
       - run: pnpm run check:deprecated-aliases
-      # Fail-closed publish gates (all must pass): typecheck, coverage tests, token/contrast/icon/manifest/alias checks, lint, Storybook build + a11y test-mode.
+      - run: pnpm run check:presentational
+      # Fail-closed publish gates (all must pass): typecheck, coverage tests, token/contrast/icon/manifest/alias/presentational checks, lint, Storybook build + a11y test-mode.
       - run: pnpm run lint
       - run: pnpm run build-storybook
       - run: pnpm exec playwright install --with-deps chromium

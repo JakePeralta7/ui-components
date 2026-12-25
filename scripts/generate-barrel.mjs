@@ -21,6 +21,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseSync } from 'oxc-parser';
 
 export const TRAILING_COMMENT = [
   '// The react-router adapter lives behind `@ui/adapters/react-router` on purpose:',
@@ -35,8 +36,158 @@ const GENERATED_HEADER = [
 const LINE_WIDTH = 100;
 const EXPORT_SPEC_RE = /^type [A-Za-z_$][\w$]*$|^[A-Za-z_$][\w$]*$/;
 
+/**
+ * package.json `exports` keys that are intentionally broader than the
+ * manifest's `subpath` rows. Every other `exports` key must be derived from a
+ * manifest entry so an accidental extra/forgotten subpath fails the check.
+ *
+ * - `.`: the generated root barrel (`src/index.ts`)
+ * - `./package.json`: package metadata required by Node/tooling
+ * - `./adapters/*`, `./flow/*`, `./styles/*`, `./test/*`, `./tooling/*`,
+ *   `./ui/*`, `./layout/*`, `./hooks/*`, `./lib/*`: source/tooling deep-import
+ *   patterns kept for the `@ui` alias contract and optional-peer subpaths
+ */
+export const ALLOWED_EXTRA_EXPORTS = Object.freeze({
+  '.': 'generated root barrel',
+  './package.json': 'package metadata',
+  './adapters/*': 'optional-peer adapter source',
+  './flow/*': 'flow source and css assets',
+  './styles/*': 'published token/theme stylesheets',
+  './test/*': 'shared host test helpers',
+  './tooling/*': 'shared host tooling',
+  './ui/*': 'ui source deep imports',
+  './layout/*': 'layout source deep imports',
+  './hooks/*': 'hooks source deep imports',
+  './lib/*': 'lib source deep imports',
+});
+
 function bareName(spec) {
   return spec.startsWith('type ') ? spec.slice('type '.length) : spec;
+}
+
+/**
+ * Collects a module's named exports using oxc-parser (the TS-7-safe parser
+ * used by Storybook/oxc; never the TypeScript compiler API). Follows
+ * relative `export *` re-exports so a barrel-like entry still reports the
+ * names it really exposes. Returns `{ names, unknownWildcard, parseError }`,
+ * where `names` maps a name to `{ value, type }` flags.
+ */
+export function collectModuleExports(filePath, visited = new Set()) {
+  const resolved = path.resolve(filePath);
+  if (visited.has(resolved)) return { names: new Map(), unknownWildcard: false };
+  const nextVisited = new Set(visited);
+  nextVisited.add(resolved);
+  let source;
+  try {
+    source = readFileSync(filePath, 'utf8');
+  } catch (error) {
+    return {
+      names: new Map(),
+      unknownWildcard: false,
+      parseError: `cannot read: ${error.message}`,
+    };
+  }
+  const lang = /\.(tsx|jsx)$/.test(filePath) ? 'tsx' : 'ts';
+  let parsed;
+  try {
+    parsed = parseSync(filePath, source, { sourceType: 'module', lang });
+  } catch (error) {
+    return { names: new Map(), unknownWildcard: false, parseError: error.message };
+  }
+  if (parsed.errors.length > 0) {
+    return {
+      names: new Map(),
+      unknownWildcard: false,
+      parseError: parsed.errors[0].message ?? 'parse error',
+    };
+  }
+  const names = new Map();
+  const record = (name, kind) => {
+    const existing = names.get(name) ?? { value: false, type: false };
+    existing[kind] = true;
+    names.set(name, existing);
+  };
+  let unknownWildcard = false;
+  for (const statement of parsed.module.staticExports) {
+    for (const entry of statement.entries) {
+      if (entry.exportName.kind === 'Name' && entry.exportName.name) {
+        record(entry.exportName.name, entry.isType ? 'type' : 'value');
+      } else if (entry.exportName.kind === 'Default') {
+        record('default', entry.isType ? 'type' : 'value');
+      } else if (entry.importName.kind === 'AllButDefault' && entry.moduleRequest) {
+        const request = entry.moduleRequest.value;
+        if (!request.startsWith('.')) {
+          unknownWildcard = true;
+          continue;
+        }
+        const target = resolveModuleFile(path.dirname(filePath), request);
+        if (!target) {
+          unknownWildcard = true;
+          continue;
+        }
+        const nested = collectModuleExports(target, nextVisited);
+        if (nested.parseError) {
+          return { names: new Map(), unknownWildcard: false, parseError: nested.parseError };
+        }
+        if (nested.unknownWildcard) unknownWildcard = true;
+        for (const [name, kinds] of nested.names) {
+          if (name === 'default') continue;
+          if (entry.isType) {
+            if (kinds.type) record(name, 'type');
+          } else {
+            if (kinds.value) record(name, 'value');
+            if (kinds.type) record(name, 'type');
+          }
+        }
+      }
+    }
+  }
+  return { names, unknownWildcard };
+}
+
+function resolveModuleFile(fromDir, request) {
+  const base = path.resolve(fromDir, request);
+  const candidates = [
+    `${base}.ts`,
+    `${base}.tsx`,
+    path.join(base, 'index.ts'),
+    path.join(base, 'index.tsx'),
+  ];
+  return (
+    candidates.find((candidate) => existsSync(candidate)) ?? (existsSync(base) ? base : undefined)
+  );
+}
+
+function verifyDeclaredExports(entry, entryFile) {
+  if (!Array.isArray(entry.exports) || entry.exports.length === 0) return [];
+  const collected = collectModuleExports(entryFile);
+  if (collected.parseError) {
+    return [`entry '${entry.name}': cannot parse '${entry.entry}': ${collected.parseError}`];
+  }
+  // A non-relative `export *` hides the full export list from static parsing;
+  // avoid false positives rather than guessing.
+  if (collected.unknownWildcard) return [];
+  const problems = [];
+  for (const spec of entry.exports) {
+    if (typeof spec !== 'string') continue;
+    const typeOnly = spec.startsWith('type ');
+    const name = bareName(spec);
+    const kinds = collected.names.get(name);
+    if (!kinds) {
+      problems.push(
+        `entry '${entry.name}': declared export '${name}' does not exist in '${entry.entry}'`,
+      );
+    } else if (typeOnly && !kinds.type) {
+      problems.push(
+        `entry '${entry.name}': declared type export '${name}' is not a type export in '${entry.entry}'`,
+      );
+    } else if (!typeOnly && !kinds.value) {
+      problems.push(
+        `entry '${entry.name}': declared export '${name}' is type-only in '${entry.entry}'`,
+      );
+    }
+  }
+  return problems;
 }
 
 function renderBlock(entry) {
@@ -184,6 +335,17 @@ export function validateManifest(manifest, pkg) {
       problems.push(`${where}: story must be a string when present`);
     }
   });
+  const derivedSubpaths = new Set(
+    entries
+      .map((entry) => entry?.subpath)
+      .filter((subpath) => typeof subpath === 'string' && subpath.startsWith('./')),
+  );
+  for (const key of Object.keys(exportsField)) {
+    if (derivedSubpaths.has(key) || Object.hasOwn(ALLOWED_EXTRA_EXPORTS, key)) continue;
+    problems.push(
+      `package.json exports['${key}'] is not declared by a manifest subpath or the documented allowlist`,
+    );
+  }
   return problems;
 }
 
@@ -250,8 +412,19 @@ export function main(argv = process.argv.slice(2)) {
   const problems = validateManifest(manifest, pkg);
   const srcDir = path.join(root, 'src');
   for (const entry of manifest.entries ?? []) {
-    if (typeof entry?.entry === 'string' && !resolveEntryFile(srcDir, entry.entry)) {
-      problems.push(`entry '${entry.name}': no file resolves for '${entry.entry}' under src/`);
+    if (typeof entry?.entry === 'string') {
+      const entryFile = resolveEntryFile(srcDir, entry.entry);
+      if (!entryFile) {
+        problems.push(`entry '${entry.name}': no file resolves for '${entry.entry}' under src/`);
+      } else {
+        problems.push(...verifyDeclaredExports(entry, entryFile));
+      }
+    }
+    if (typeof entry?.story === 'string') {
+      const storyPath = path.join(srcDir, entry.story);
+      if (!existsSync(storyPath)) {
+        problems.push(`entry '${entry.name}': story '${entry.story}' does not exist under src/`);
+      }
     }
   }
   if (problems.length > 0) {
