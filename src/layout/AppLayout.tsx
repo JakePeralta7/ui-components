@@ -29,7 +29,11 @@ export interface AppLayoutProps {
   currentPath?: string;
   /** Overrides the navigation function supplied by the router adapter. */
   onNavigate?: (to: string) => void;
-  /** Optional slot rendered above the routed page content. */
+  /**
+   * Optional content rendered in the same header row as the command-palette
+   * trigger (to its start side), above the routed page content. With
+   * `showCommandPaletteTrigger` off, this renders alone in that row.
+   */
   header?: ReactNode;
   /** Scroll the `<main>` container to the top when the pathname changes. Default: true. */
   resetScrollOnNavigate?: boolean;
@@ -144,12 +148,14 @@ export function AppLayout({
         id="main-content"
         className={`scrollbar-thin flex min-w-0 flex-1 flex-col overflow-y-auto ${hideNav ? '' : 'pt-12 sm:pt-0'}`}
       >
-        {showCommandPaletteTrigger ? (
-          <div className="flex justify-end px-4 pt-3">
-            <CommandPaletteTrigger onOpen={() => setPaletteOpen(true)} />
+        {showCommandPaletteTrigger || header ? (
+          <div className="flex items-center justify-end gap-2 px-4 pt-3">
+            {header}
+            {showCommandPaletteTrigger ? (
+              <CommandPaletteTrigger onOpen={() => setPaletteOpen(true)} />
+            ) : null}
           </div>
         ) : null}
-        {header}
         <ErrorBoundary>{children}</ErrorBoundary>
       </main>
       <CommandPalette

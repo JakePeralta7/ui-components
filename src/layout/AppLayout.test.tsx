@@ -194,6 +194,24 @@ describe('app chrome pathnames', () => {
     expect(screen.getByLabelText('Search commands')).toBeInTheDocument();
   });
 
+  it('renders the header slot in the same row as the palette trigger, not stacked below it', () => {
+    render(
+      <AppLayout
+        items={items}
+        currentPath="/home"
+        onNavigate={vi.fn()}
+        showCommandPaletteTrigger
+        header={<button type="button">Toggle theme</button>}
+      >
+        <p>page body</p>
+      </AppLayout>,
+    );
+
+    const toggle = screen.getByRole('button', { name: 'Toggle theme' });
+    const trigger = screen.getByRole('button', { name: /Search/ });
+    expect(toggle.parentElement).toBe(trigger.parentElement);
+  });
+
   it('renders a skip link targeting main and a live navigation announcement', () => {
     render(
       <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()}>
