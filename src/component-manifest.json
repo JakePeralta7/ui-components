@@ -180,6 +180,12 @@
       "story": "ui/Breadcrumbs.stories.tsx"
     },
     {
+      "name": "BreakdownBar",
+      "entry": "./ui/BreakdownBar",
+      "exports": ["BreakdownBar", "type BreakdownBarProps", "type BreakdownBarSegment"],
+      "story": "ui/BreakdownBar.stories.tsx"
+    },
+    {
       "name": "Button",
       "entry": "./ui/Button",
       "exports": [

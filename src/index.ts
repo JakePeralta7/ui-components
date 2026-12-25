@@ -94,6 +94,7 @@ export {
   Breadcrumbs,
   type BreadcrumbsProps,
 } from './ui/Breadcrumbs';
+export { BreakdownBar, type BreakdownBarProps, type BreakdownBarSegment } from './ui/BreakdownBar';
 export {
   Button,
   type ButtonProps,
