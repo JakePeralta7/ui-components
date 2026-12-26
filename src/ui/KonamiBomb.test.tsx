@@ -756,7 +756,15 @@ describe('KonamiBomb', () => {
     expect(Number.isFinite(parse(fallback[0]).x)).toBe(true);
   });
 
-  it('code-splits the overlay CSS and markup into a lazy internal module', () => {
+  it('code-splits the listener and overlay into lazy chunks', () => {
+    const layoutSource = readFileSync('src/layout/AppLayout.tsx', 'utf8');
+    expect(layoutSource).not.toMatch(/from\s+['"]\.\.\/ui\/KonamiBomb['"]/);
+    expect(layoutSource).not.toContain('KonamiBomb.css');
+    expect(layoutSource).not.toContain('<svg');
+    expect(layoutSource).toContain("import('../ui/KonamiBomb')");
+    expect(layoutSource).toContain('lazy(');
+    expect(layoutSource).toContain('Suspense');
+
     const triggerSource = readFileSync('src/ui/KonamiBomb.tsx', 'utf8');
     expect(triggerSource).not.toContain("import './KonamiBomb.css'");
     expect(triggerSource).not.toContain('ui-konami-overlay');

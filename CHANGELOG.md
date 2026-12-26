@@ -14,6 +14,10 @@ submodule pinning remains in effect until each host migrates to the registry.
 
 ## [Unreleased]
 
+### Fixed
+
+- `AppLayout` now lazy-loads the `KonamiBomb` listener/trigger chunk in addition to the lazy overlay so host main bundles do not pay for the listener; it attaches as soon as the tiny async chunk resolves and `konamiBomb={false}` still skips loading it entirely.
+
 ### Added
 
 - Bi-directional manifest/export checks (P0): `scripts/generate-barrel.mjs --check` now fails when a manifest `story` file is missing, when `package.json` `exports` has an undeclared extra subpath or misses a manifest-derived subpath (with a documented allowlist for `.`, `./package.json`, and intentional source/tooling patterns), or when a manifest-declared export name is absent/type-mismatched in its entry module. Entry exports are parsed with the pinned `oxc-parser` devDependency (TS 7-safe, no TypeScript compiler API). Added the `check:presentational` guard (`scripts/check-presentational-layer.mjs`) preventing `src/ui/**` and `src/layout/**` production modules from importing `lib/http`, `lib/query-client`, `lib/openapi`, router/optional-peer adapters, or `flow/`, wired into package scripts and CI; focused negative/positive tests cover each case.

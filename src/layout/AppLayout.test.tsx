@@ -435,6 +435,12 @@ describe('app chrome pathnames', () => {
         <p>page body</p>
       </AppLayout>,
     );
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(container.querySelector('.ui-konami-overlay')).toBeNull();
 
     for (const key of [
@@ -453,6 +459,9 @@ describe('app chrome pathnames', () => {
     }
     await act(async () => {
       await vi.dynamicImportSettled();
+    });
+    await act(async () => {
+      await Promise.resolve();
     });
     expect(container.querySelector('.ui-konami-overlay')).not.toBeNull();
     expect(container.querySelectorAll('.ui-konami-overlay')).toHaveLength(1);
@@ -488,9 +497,18 @@ describe('app chrome pathnames', () => {
         <p>page body</p>
       </AppLayout>,
     );
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
     for (const key of keys) fireEvent.keyDown(document, { key });
     await act(async () => {
       await vi.dynamicImportSettled();
+    });
+    await act(async () => {
+      await Promise.resolve();
     });
     expect(view.container.querySelectorAll('.ui-konami-overlay')).toHaveLength(1);
   });

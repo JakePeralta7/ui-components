@@ -1,10 +1,19 @@
 import { ChevronRight } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useUiNavigate, useUiPathname, useUiRouter } from '../router';
 import { CommandPalette, CommandPaletteTrigger, type PaletteItem } from '../ui/CommandPalette';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
-import { KonamiBomb } from '../ui/KonamiBomb';
 import { Nav, type NavFooterLink, type NavGroup, type NavItem } from './Nav';
+
+/**
+ * Lazily load the Konami listener/trigger chunk so every host main bundle
+ * avoids its event-listener machinery until AppLayout mounts. The lazy
+ * component is only rendered when `konamiBomb` is enabled, so opting out also
+ * skips loading the chunk entirely.
+ */
+const LazyKonamiBomb = lazy(() =>
+  import('../ui/KonamiBomb').then((module) => ({ default: module.KonamiBomb })),
+);
 
 export interface AppLayoutProps {
   items?: NavItem[];
@@ -216,7 +225,11 @@ export function AppLayout({
         />
       )}
       {toaster}
-      {konamiBomb ? <KonamiBomb /> : null}
+      {konamiBomb ? (
+        <Suspense fallback={null}>
+          <LazyKonamiBomb />
+        </Suspense>
+      ) : null}
     </div>
   );
 }
