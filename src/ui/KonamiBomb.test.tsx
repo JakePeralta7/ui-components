@@ -191,15 +191,197 @@ describe('KonamiBomb', () => {
     expect(onTrigger).toHaveBeenCalledTimes(1);
   });
 
-  it('only prevents arrow defaults while a sequence is actively matching', () => {
+  it('keeps repeated arrows scrolling until the intentional ↑↑↓↓ prefix is matched', () => {
     render(<KonamiBomb />);
 
-    // The first Up stays a normal scroll key.
+    // Repeated Up presses (including mismatch restarts) stay normal scroll keys.
     expect(fireEvent.keyDown(document, { key: 'ArrowUp' })).toBe(true);
-    // A matched second Up is part of the sequence and suppresses scrolling.
-    expect(fireEvent.keyDown(document, { key: 'ArrowUp' })).toBe(false);
-    // A mismatched arrow outside a match is not hijacked.
-    expect(fireEvent.keyDown(document, { key: 'ArrowLeft' })).toBe(true);
+    expect(fireEvent.keyDown(document, { key: 'ArrowUp' })).toBe(true);
+    expect(fireEvent.keyDown(document, { key: 'ArrowUp' })).toBe(true);
+    expect(fireEvent.keyDown(document, { key: 'ArrowUp' })).toBe(true);
+    expect(fireEvent.keyDown(document, { key: 'ArrowDown' })).toBe(true);
+    expect(fireEvent.keyDown(document, { key: 'ArrowDown' })).toBe(true);
+
+    // After ↑↑↓↓ the sequence is intentional, so matched arrows suppress scrolling.
+    expect(fireEvent.keyDown(document, { key: 'ArrowLeft' })).toBe(false);
+    // A mismatched arrow outside a match is never hijacked.
+    expect(fireEvent.keyDown(document, { key: 'ArrowUp' })).toBe(true);
+  });
+
+  it('walks ancestors for nearest contenteditable and honors nested contenteditable=false', () => {
+    const onTrigger = vi.fn();
+    const { container } = render(
+      <>
+        <KonamiBomb onTrigger={onTrigger} />
+        <div contentEditable suppressContentEditableWarning>
+          <span data-testid="editable-child">Editable child</span>
+          <div contentEditable={false}>
+            <span data-testid="locked-child">Locked child</span>
+          </div>
+        </div>
+      </>,
+    );
+
+    enterSequence(screen.getByTestId('editable-child'));
+    expect(onTrigger).not.toHaveBeenCalled();
+    expect(container.querySelector('.ui-konami-overlay')).toBeNull();
+
+    // The nested contenteditable="false" island is non-editable, so the code
+    // can complete there even though the outer editor is editable.
+    enterSequence(screen.getByTestId('locked-child'));
+    expect(onTrigger).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('.ui-konami-overlay')).not.toBeNull();
+  });
+
+  it('still triggers from non-editable controls such as buttons and links', () => {
+    const onTrigger = vi.fn();
+    const { container } = render(
+      <>
+        <KonamiBomb onTrigger={onTrigger} />
+        <button type="button">Action</button>
+        <a href="#docs">Docs</a>
+      </>,
+    );
+
+    enterSequence(screen.getByRole('button', { name: 'Action' }));
+    expect(onTrigger).toHaveBeenCalledTimes(1);
+
+    enterSequence(screen.getByRole('link', { name: 'Docs' }));
+    expect(onTrigger).toHaveBeenCalledTimes(2);
+    expect(container.querySelectorAll('.ui-konami-overlay')).toHaveLength(1);
+  });
+
+  it('treats shadow-DOM and isContentEditable targets as editable where practical', () => {
+    const onTrigger = vi.fn();
+    const { container } = render(<KonamiBomb onTrigger={onTrigger} />);
+
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    const shadowInput = document.createElement('input');
+    shadow.appendChild(shadowInput);
+    const propertyEditable = document.createElement('div');
+    Object.defineProperty(propertyEditable, 'isContentEditable', {
+      configurable: true,
+      value: true,
+    });
+    const reachedDocument = vi.fn();
+    document.addEventListener('keydown', reachedDocument);
+    document.body.append(host, propertyEditable);
+    try {
+      for (const key of KONAMI_KEYS) {
+        shadowInput.dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true }),
+        );
+      }
+      // The composed event reached the document listener but was ignored.
+      expect(reachedDocument).toHaveBeenCalledTimes(KONAMI_KEYS.length);
+      expect(onTrigger).not.toHaveBeenCalled();
+
+      enterSequence(propertyEditable);
+      expect(onTrigger).not.toHaveBeenCalled();
+      expect(container.querySelector('.ui-konami-overlay')).toBeNull();
+    } finally {
+      document.removeEventListener('keydown', reachedDocument);
+      host.remove();
+      propertyEditable.remove();
+    }
+
+    enterSequence(document);
+    expect(onTrigger).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets partial progress when a key event was already prevented', () => {
+    const onTrigger = vi.fn();
+    render(<KonamiBomb onTrigger={onTrigger} />);
+
+    enterSequence(document, {}, ['ArrowUp', 'ArrowUp', 'ArrowDown']);
+    const prevented = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+    });
+    prevented.preventDefault();
+    document.dispatchEvent(prevented);
+
+    // If progress had survived, these remaining keys would complete the code.
+    enterSequence(document, {}, [
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowLeft',
+      'ArrowRight',
+      'b',
+      'a',
+    ]);
+    expect(onTrigger).not.toHaveBeenCalled();
+
+    enterSequence();
+    expect(onTrigger).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets partial progress on pointerdown and focusin interactions', () => {
+    const onTrigger = vi.fn();
+    render(<KonamiBomb onTrigger={onTrigger} />);
+    const prefix = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown'] as const;
+    const suffix = ['ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'] as const;
+
+    enterSequence(document, {}, prefix);
+    fireEvent.pointerDown(document.body);
+    enterSequence(document, {}, suffix);
+    expect(onTrigger).not.toHaveBeenCalled();
+
+    enterSequence(document, {}, prefix);
+    fireEvent.focusIn(document.body);
+    enterSequence(document, {}, suffix);
+    expect(onTrigger).not.toHaveBeenCalled();
+
+    enterSequence();
+    expect(onTrigger).toHaveBeenCalledTimes(1);
+  });
+
+  it('discards partial progress after 3s of inactivity and cleans up its timer', () => {
+    vi.useFakeTimers();
+    const onTrigger = vi.fn();
+    const view = render(<KonamiBomb onTrigger={onTrigger} />);
+
+    enterSequence(document, {}, ['ArrowUp', 'ArrowUp']);
+    expect(vi.getTimerCount()).toBe(1);
+
+    // A matched key inside the window refreshes the idle timer.
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    fireEvent.keyDown(document, { key: 'ArrowDown' });
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    fireEvent.keyDown(document, { key: 'ArrowDown' });
+    expect(vi.getTimerCount()).toBe(1);
+
+    // Inactivity resets progress, so the remaining keys no longer complete.
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(vi.getTimerCount()).toBe(0);
+    enterSequence(document, {}, ['ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']);
+    expect(onTrigger).not.toHaveBeenCalled();
+
+    // Completing clears the idle timer and leaves only overlay/shake timers.
+    enterSequence();
+    expect(onTrigger).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(3);
+    view.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('clears the inactivity timer on unmount while progress is partial', () => {
+    vi.useFakeTimers();
+    const { unmount } = render(<KonamiBomb />);
+    enterSequence(document, {}, ['ArrowUp', 'ArrowUp']);
+    expect(vi.getTimerCount()).toBe(1);
+
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('mounts the overlay through its timeline and unmounts it cleanly', () => {
@@ -238,6 +420,7 @@ describe('KonamiBomb', () => {
     });
     expect(container.querySelector('.ui-konami-overlay')).toBeNull();
     expect(document.documentElement).not.toHaveClass('ui-konami-screen-shake');
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('retriggers after completion and restarts cleanly when triggered mid-animation', () => {
@@ -348,6 +531,8 @@ describe('KonamiBomb', () => {
     const css = readFileSync('src/ui/KonamiBomb.css', 'utf8');
     for (const keyframe of [
       'ui-konami-drop',
+      'ui-konami-fuse-glow',
+      'ui-konami-spark',
       'ui-konami-flash',
       'ui-konami-shockwave',
       'ui-konami-fireball',
@@ -362,6 +547,21 @@ describe('KonamiBomb', () => {
     expect(css).toMatch(
       /\.ui-konami-overlay\s*\{[^}]*position:\s*fixed[^}]*z-index:\s*var\(--z-tooltip\)[^}]*pointer-events:\s*none/,
     );
+
+    // Fuse loops are finite and match the 900ms drop, so nothing keeps
+    // compositing on the transparent bomb after impact.
+    const glowRule = css.match(/\.ui-konami-bomb-fuse-glow\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(glowRule).toMatch(
+      /animation:\s*ui-konami-fuse-glow\s+180ms\s+ease-in-out\s+5\s+alternate\s+both;/,
+    );
+    expect(glowRule).not.toContain('infinite');
+    const sparkRule = css.match(/\.ui-konami-fuse-spark\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(sparkRule).toMatch(
+      /animation:\s*ui-konami-spark\s+90ms\s+ease-in-out\s+10\s+alternate\s+both;/,
+    );
+    expect(sparkRule).not.toContain('infinite');
+    expect(css).not.toContain('infinite');
+    expect(css).toMatch(/animation:\s*ui-konami-drop\s+900ms/);
 
     const reducedStart = css.indexOf('@media (prefers-reduced-motion: reduce)');
     expect(reducedStart).toBeGreaterThan(-1);

@@ -55,6 +55,11 @@ export interface AppLayoutProps {
   header?: ReactNode;
   /** Scroll the `<main>` container to the top when the pathname changes. Default: true. */
   resetScrollOnNavigate?: boolean;
+  /**
+   * Mount the shared Konami-code bomb easter egg (↑↑↓↓←→←→BA) automatically.
+   * Default: `true`. Set to `false` to opt a host or test out of the easter egg.
+   */
+  konamiBomb?: boolean;
 }
 
 function derivePaletteItems(navItems: NavItem[], parentLabel?: string): PaletteItem[] {
@@ -100,6 +105,7 @@ export function AppLayout({
   onNavigate,
   header,
   resetScrollOnNavigate = true,
+  konamiBomb = true,
 }: AppLayoutProps) {
   const router = useUiRouter();
   const adapterPathname = useUiPathname();
@@ -210,7 +216,7 @@ export function AppLayout({
         />
       )}
       {toaster}
-      <KonamiBomb />
+      {konamiBomb ? <KonamiBomb /> : null}
     </div>
   );
 }

@@ -452,9 +452,40 @@ describe('app chrome pathnames', () => {
       fireEvent.keyDown(document, { key });
     }
     expect(container.querySelector('.ui-konami-overlay')).not.toBeNull();
+    expect(container.querySelectorAll('.ui-konami-overlay')).toHaveLength(1);
 
     // The easter egg listener ignores modified chords, so the palette shortcut still works.
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
     expect(screen.getByLabelText('Search commands')).toBeInTheDocument();
+  });
+
+  it('opts out of the Konami bomb with konamiBomb={false} and mounts one instance by default', () => {
+    const keys = [
+      'ArrowUp',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowLeft',
+      'ArrowRight',
+      'b',
+      'a',
+    ];
+    const view = render(
+      <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()} konamiBomb={false}>
+        <p>page body</p>
+      </AppLayout>,
+    );
+    for (const key of keys) fireEvent.keyDown(document, { key });
+    expect(view.container.querySelector('.ui-konami-overlay')).toBeNull();
+
+    view.rerender(
+      <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()}>
+        <p>page body</p>
+      </AppLayout>,
+    );
+    for (const key of keys) fireEvent.keyDown(document, { key });
+    expect(view.container.querySelectorAll('.ui-konami-overlay')).toHaveLength(1);
   });
 });

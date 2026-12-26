@@ -1,9 +1,10 @@
 /* KonamiBomb — self-contained easter-egg overlay.
    All colors come from shared semantic tokens (overlay-scrim/overlay-fg stay
    dark/light in both themes; warning/danger adapt) and every class/keyframe is
-   ui-konami-* scoped so hosts cannot collide. Timeline: 0-900ms drop, 900ms
-   impact with flash/shockwaves/fireball/debris/smoke, overlay unmounts at
-   2700ms (KONAMI_BOMB_DURATION_MS). */
+   ui-konami-* scoped so hosts cannot collide. Timeline: 0-900ms drop (fuse
+   glow/spark loop only for the finite 900ms drop), 900ms impact with
+   flash/shockwaves/fireball/debris/smoke, overlay unmounts at 2700ms
+   (KONAMI_BOMB_DURATION_MS). */
 
 .ui-konami-overlay {
   position: fixed;
@@ -293,13 +294,15 @@
   fill: hsl(var(--warning-500) / 0.32);
   transform-box: fill-box;
   transform-origin: center;
-  animation: ui-konami-fuse-glow 180ms ease-in-out infinite alternate;
+  /* Finite loop: 180ms x 5 = 900ms drop, so it stops at impact. */
+  animation: ui-konami-fuse-glow 180ms ease-in-out 5 alternate both;
 }
 
 .ui-konami-fuse-spark {
   transform-box: fill-box;
   transform-origin: center;
-  animation: ui-konami-spark 110ms ease-in-out infinite alternate;
+  /* Finite loop: 90ms x 10 = 900ms drop, so it stops at impact. */
+  animation: ui-konami-spark 90ms ease-in-out 10 alternate both;
 }
 
 .ui-konami-fuse-spark-star {
@@ -311,6 +314,10 @@
   fill: hsl(var(--overlay-fg));
 }
 
+/* Brief impact shake: a decaying root transform for 360ms. `html` is the only
+   cross-host target available to a shared overlay, and the component removes
+   this class at 1260ms and on unmount/retrigger/reduced motion, so the
+   temporary containing block for fixed descendants cannot outlive the impact. */
 html.ui-konami-screen-shake {
   animation: ui-konami-screen-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
