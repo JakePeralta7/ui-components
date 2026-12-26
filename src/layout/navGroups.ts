@@ -1,5 +1,38 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import type { NavItem } from './Nav';
+import type { LucideIcon } from 'lucide-react';
+import {
+  type ComponentType,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
+
+type NavIcon = LucideIcon | ComponentType<{ className?: string; size?: number }>;
+
+export interface NavSubItem {
+  path: string;
+  label: string;
+  icon?: NavIcon;
+}
+
+export interface NavItem {
+  path: string;
+  label: string;
+  icon: NavIcon;
+  sub?: NavSubItem[];
+  /** Optional section label rendered above the first item of a group. */
+  group?: string;
+}
+
+export interface NavFooterLink {
+  href: string;
+  label: string;
+  icon?: ReactNode;
+  title?: string;
+  /** Route through the UI adapter instead of opening a new browser tab. */
+  internal?: boolean;
+}
 
 /** A collapsible sidebar section: the visible heading plus the links it owns. */
 export interface NavGroup {
@@ -59,7 +92,8 @@ export function serializeExpandedGroups(ids: Iterable<string>): string {
   return JSON.stringify([...new Set(ids)].sort());
 }
 
-function readStored(key: string): string | null {
+/** Safe localStorage read; returns null when storage is missing or unavailable. */
+export function readStoredValue(key: string): string | null {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
   } catch {
@@ -67,11 +101,12 @@ function readStored(key: string): string | null {
   }
 }
 
-function persist(key: string, value: string): void {
+/** Safe localStorage write; storage can be unavailable (private mode, disabled cookies). */
+export function writeStoredValue(key: string, value: string): void {
   try {
     if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
   } catch {
-    // Storage can be unavailable (private mode, disabled cookies); the nav still works.
+    // Storage failure must never break the nav.
   }
 }
 
@@ -108,7 +143,7 @@ export function useNavGroupExpansion(
   const groupIdsKey = JSON.stringify(groups.map((group) => group.id));
   const activeGroupId = activeNavGroupId(groups, pathname);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => {
-    const stored = parseExpandedGroups(readStored(storageKey));
+    const stored = parseExpandedGroups(readStoredValue(storageKey));
     const initial = new Set(stored ?? []);
     // Only trust the current groups once role data is resolved; before that
     // a root '/' item could make its group active on an unrelated route.
@@ -138,7 +173,10 @@ export function useNavGroupExpansion(
   useEffect(() => {
     if (!ready) return;
     const known = new Set(JSON.parse(groupIdsKey) as string[]);
-    persist(storageKey, serializeExpandedGroups([...expanded].filter((id) => known.has(id))));
+    writeStoredValue(
+      storageKey,
+      serializeExpandedGroups([...expanded].filter((id) => known.has(id))),
+    );
   }, [expanded, ready, groupIdsKey, storageKey]);
 
   const toggleGroup = useCallback((groupId: string) => {

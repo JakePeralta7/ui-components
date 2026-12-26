@@ -1,14 +1,5 @@
+import { ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import {
-  ChevronDown,
-  LogOut,
-  type LucideIcon,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  X,
-} from 'lucide-react';
-import {
-  type ComponentType,
   type Dispatch,
   Fragment,
   type MouseEvent,
@@ -27,8 +18,17 @@ import {
   useUiRouter,
   useUiRouterHasProvider,
 } from '../router';
-import { DEFAULT_NAV_GROUP_STORAGE_KEY, type NavGroup, useNavGroupExpansion } from './navGroups';
+import {
+  DEFAULT_NAV_GROUP_STORAGE_KEY,
+  type NavFooterLink,
+  type NavGroup,
+  type NavItem,
+  readStoredValue,
+  useNavGroupExpansion,
+  writeStoredValue,
+} from './navGroups';
 
+export type { NavFooterLink, NavItem, NavSubItem } from './navGroups';
 export {
   activeNavGroupId,
   DEFAULT_NAV_GROUP_STORAGE_KEY,
@@ -38,32 +38,6 @@ export {
   serializeExpandedGroups,
   useNavGroupExpansion,
 } from './navGroups';
-
-type NavIcon = LucideIcon | ComponentType<{ className?: string; size?: number }>;
-
-export interface NavSubItem {
-  path: string;
-  label: string;
-  icon?: NavIcon;
-}
-
-export interface NavItem {
-  path: string;
-  label: string;
-  icon: NavIcon;
-  sub?: NavSubItem[];
-  /** Optional section label rendered above the first item of a group. */
-  group?: string;
-}
-
-export interface NavFooterLink {
-  href: string;
-  label: string;
-  icon?: ReactNode;
-  title?: string;
-  /** Route through the UI adapter instead of opening a new browser tab. */
-  internal?: boolean;
-}
 
 export interface NavState {
   collapsed: boolean;
@@ -78,21 +52,11 @@ export const DEFAULT_NAV_STORAGE_KEY = 'ui-components:sidebar-collapsed';
 
 /** Sidebar collapse (persisted) and mobile drawer state, usable independently. */
 export function useNavState(storageKey: string = DEFAULT_NAV_STORAGE_KEY): NavState {
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(storageKey) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [collapsed, setCollapsed] = useState(() => readStoredValue(storageKey) === '1');
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, collapsed ? '1' : '0');
-    } catch {
-      // storage disabled
-    }
+    writeStoredValue(storageKey, collapsed ? '1' : '0');
   }, [collapsed, storageKey]);
 
   const toggleCollapsed = useCallback(() => setCollapsed((c) => !c), []);

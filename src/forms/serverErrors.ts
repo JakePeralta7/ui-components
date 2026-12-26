@@ -1,5 +1,5 @@
 import type { FieldErrors, FieldPath, FieldValues, UseFormReturn } from 'react-hook-form';
-import type { ErrorSummaryItem } from '../layout/ErrorSummary';
+import { type ErrorSummaryItem, fieldErrorsToSummaryItems } from '../layout/ErrorSummary';
 
 /**
  * Server field errors in the estate API shape: a 422 validation body carries
@@ -34,27 +34,6 @@ export function rhfFieldId(name: string): string {
   return sanitized.length > 0 ? sanitized : 'field';
 }
 
-function orderedFieldNames(
-  keys: readonly string[],
-  order: readonly string[] | undefined,
-): string[] {
-  if (!order || order.length === 0) return [...keys];
-  const present = new Set(keys);
-  const prioritized: string[] = [];
-  for (const name of order) {
-    if (present.has(name) && !prioritized.includes(name)) prioritized.push(name);
-  }
-  return [...prioritized, ...keys.filter((key) => !prioritized.includes(key))];
-}
-
-function normalizeServerMessage(value: string | readonly string[]): string {
-  const messages = typeof value === 'string' ? [value] : value;
-  return messages
-    .filter((message) => message.trim().length > 0)
-    .join(' ')
-    .trim();
-}
-
 /**
  * Apply server field errors to a React Hook Form instance via `setError`
  * (type `server`), then focus the first errored field and return its name.
@@ -79,22 +58,27 @@ export function applyServerFieldErrors<TFieldValues extends FieldValues>(
   fields: ServerFieldErrors,
   options?: ApplyServerFieldErrorsOptions,
 ): string | null {
-  const messagesByName = new Map<string, string>();
-  for (const [name, value] of Object.entries(fields)) {
-    const message = normalizeServerMessage(value);
-    if (message.length > 0) messagesByName.set(name, message);
-  }
-  if (messagesByName.size === 0) return null;
+  // Map every field name to itself so the shared summary adapter preserves
+  // field names as item ids after ordering and message normalization.
+  const fieldIdByName = Object.fromEntries(
+    Object.keys(fields).map((name) => [name, name] as const),
+  );
+  const items = fieldErrorsToSummaryItems(fields, {
+    fieldIdByName,
+    ...(options?.order !== undefined ? { order: options.order } : {}),
+  });
+  if (items.length === 0) return null;
 
-  const orderedNames = orderedFieldNames([...messagesByName.keys()], options?.order);
-  for (const name of orderedNames) {
-    const message = messagesByName.get(name);
-    if (message !== undefined) {
-      form.setError(name as FieldPath<TFieldValues>, { type: 'server', message });
+  for (const item of items) {
+    if (item.fieldId !== undefined) {
+      form.setError(item.fieldId as FieldPath<TFieldValues>, {
+        type: 'server',
+        message: item.message,
+      });
     }
   }
 
-  const firstField = orderedNames[0] ?? null;
+  const firstField = items[0]?.fieldId ?? null;
   if (firstField !== null && options?.focusFirst !== false) {
     form.setFocus(firstField as FieldPath<TFieldValues>);
   }
@@ -137,8 +121,12 @@ export function formErrorsToSummaryItems<TFieldValues extends FieldValues>(
 ): ErrorSummaryItem[] {
   const messagesByName = new Map<string, string>();
   collectFieldMessages(errors, '', messagesByName);
-  return orderedFieldNames([...messagesByName.keys()], options?.order).map((name) => ({
-    fieldId: options?.fieldIdByName?.[name] ?? rhfFieldId(name),
-    message: messagesByName.get(name) ?? '',
-  }));
+  const fieldIdByName: Record<string, string> = {};
+  for (const name of messagesByName.keys()) {
+    fieldIdByName[name] = options?.fieldIdByName?.[name] ?? rhfFieldId(name);
+  }
+  return fieldErrorsToSummaryItems(Object.fromEntries(messagesByName), {
+    fieldIdByName,
+    ...(options?.order !== undefined ? { order: options.order } : {}),
+  });
 }

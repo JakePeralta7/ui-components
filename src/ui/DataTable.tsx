@@ -189,7 +189,7 @@ function normalizePageSize(pageSize: number | undefined): number {
 const SKELETON_WIDTHS = ['w-2/5', 'w-3/5', 'w-1/2', 'w-4/5', 'w-1/4', 'w-3/4'] as const;
 
 function SkeletonCell({ widthClass }: { widthClass: string }) {
-  return <div className={`dt-shimmer h-4 rounded ${widthClass}`} />;
+  return <div className={`shimmer h-4 rounded ${widthClass}`} />;
 }
 
 function SkeletonRow({

@@ -157,9 +157,9 @@ describe('DataTable', () => {
     const { container } = renderTable({ loading: true, loadingRows: 3 });
 
     expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
-    expect(container.querySelectorAll('tbody .dt-shimmer')).toHaveLength(3);
+    expect(container.querySelectorAll('tbody .shimmer')).toHaveLength(3);
     // Deterministic widths rotate per row instead of one uniform block.
-    const widths = Array.from(container.querySelectorAll('tbody .dt-shimmer')).map((cell) =>
+    const widths = Array.from(container.querySelectorAll('tbody .shimmer')).map((cell) =>
       cell.className.split(' ').find((name) => name.startsWith('w-')),
     );
     expect(widths).toEqual(['w-2/5', 'w-3/5', 'w-1/2']);
@@ -627,11 +627,12 @@ describe('DataTable', () => {
     expect(screen.queryByText('No results match your filters')).not.toBeInTheDocument();
   });
 
-  it('disables shimmer and progress motion under prefers-reduced-motion', () => {
+  it('disables progress motion under prefers-reduced-motion and defers shimmer to the shared utility', () => {
     const css = readFileSync('src/ui/DataTable.css', 'utf8');
     const reducedMotion = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-    expect(reducedMotion).toMatch(/\.dt-shimmer\s*\{[^}]*animation:\s*none/);
     expect(reducedMotion).toMatch(/\.dt-progress-bar\s*\{[^}]*animation:\s*none/);
+    // The global `shimmer` utility (and its reduced-motion rule) owns skeleton motion.
+    expect(css).not.toContain('dt-shimmer');
   });
 });
 

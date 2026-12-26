@@ -1,28 +1,8 @@
 /* DataTable-local motion and row accents.
    Kept beside the component (like flow.css) so the table can evolve without
    touching the shared theme utilities; every color comes from a shared token
-   and every animation is disabled under prefers-reduced-motion. */
-
-@keyframes dt-shimmer {
-  from {
-    background-position: 100% 0;
-  }
-
-  to {
-    background-position: -100% 0;
-  }
-}
-
-.dt-shimmer {
-  background-image: linear-gradient(
-    90deg,
-    hsl(var(--bg-muted)) 0%,
-    hsl(var(--bg-inset)) 50%,
-    hsl(var(--bg-muted)) 100%
-  );
-  background-size: 200% 100%;
-  animation: dt-shimmer 1.6s ease-in-out infinite;
-}
+   and every animation is disabled under prefers-reduced-motion. Skeleton
+   rows use the shared `shimmer` utility from styles/theme.css. */
 
 @keyframes dt-progress-slide {
   from {
@@ -50,12 +30,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dt-shimmer {
-    animation: none;
-    background-image: none;
-    background-color: hsl(var(--bg-muted));
-  }
-
   .dt-progress-bar {
     animation: none;
     width: 100%;

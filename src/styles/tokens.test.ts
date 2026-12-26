@@ -234,7 +234,13 @@ describe('shared token mapping', () => {
     // The reduced-motion block is the last block in theme.css; slice from its
     // start so these assertions only pass for rules inside that block.
     const reducedMotionBlock = themeCss.slice(reducedMotionStart);
-    for (const selector of ['.animate-spin', '.animate-pulse', '.animate-in', '.animate-out']) {
+    for (const selector of [
+      '.animate-spin',
+      '.animate-pulse',
+      '.shimmer',
+      '.animate-in',
+      '.animate-out',
+    ]) {
       expect(reducedMotionBlock).toContain(selector);
     }
     expect(reducedMotionBlock).toContain('transition-duration: var(--motion-reduced)');
