@@ -3,10 +3,16 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useUiNavigate, useUiPathname, useUiRouter } from '../router';
 import { CommandPalette, CommandPaletteTrigger, type PaletteItem } from '../ui/CommandPalette';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
-import { Nav, type NavFooterLink, type NavItem } from './Nav';
+import { Nav, type NavFooterLink, type NavGroup, type NavItem } from './Nav';
 
 export interface AppLayoutProps {
-  items: NavItem[];
+  items?: NavItem[];
+  /** Collapsible nav sections; when provided, takes precedence over flat `items`. */
+  groups?: NavGroup[];
+  /** localStorage key for expanded group ids. */
+  groupStorageKey?: string;
+  /** False while role-dependent groups load; defers pruning/persisting group state. */
+  groupExpansionReady?: boolean;
   brand?: ReactNode;
   title?: string;
   subtitle?: ReactNode;
@@ -18,9 +24,20 @@ export interface AppLayoutProps {
   storageKey?: string;
   paletteItems?: PaletteItem[];
   /**
-   * Render a visible command-palette trigger (with the ⌘K shortcut hint)
-   * above the page content. Default: `false` — the palette then opens only
-   * via the keyboard shortcut.
+   * Render a custom command palette while AppLayout still owns the header
+   * trigger and Ctrl/Cmd+K shortcut. Use this for palettes that search live
+   * server data; when omitted, the built-in `CommandPalette` renders from
+   * `paletteItems` (or derived nav items).
+   */
+  renderPalette?: (state: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onClose: () => void;
+  }) => ReactNode;
+  /**
+   * Render a visible command-palette trigger (with the ⌘K shortcut hint) in
+   * the unified header. Default: `false` — the palette then opens only via
+   * the keyboard shortcut.
    */
   showCommandPaletteTrigger?: boolean;
   toaster?: ReactNode;
@@ -30,8 +47,8 @@ export interface AppLayoutProps {
   /** Overrides the navigation function supplied by the router adapter. */
   onNavigate?: (to: string) => void;
   /**
-   * Optional content rendered in the same header row as the command-palette
-   * trigger (to its start side), above the routed page content. With
+   * Optional content rendered in the unified header row (to the start side of
+   * the command-palette trigger), above the routed page content. With
    * `showCommandPaletteTrigger` off, this renders alone in that row.
    */
   header?: ReactNode;
@@ -39,8 +56,31 @@ export interface AppLayoutProps {
   resetScrollOnNavigate?: boolean;
 }
 
+function derivePaletteItems(navItems: NavItem[], parentLabel?: string): PaletteItem[] {
+  return navItems.flatMap((item) =>
+    item.sub
+      ? item.sub.map((sub) => ({
+          to: sub.path,
+          label: sub.label,
+          icon: sub.icon ?? ChevronRight,
+          parentLabel: item.label,
+        }))
+      : [
+          {
+            to: item.path,
+            label: item.label,
+            icon: item.icon,
+            ...(parentLabel ? { parentLabel } : {}),
+          },
+        ],
+  );
+}
+
 export function AppLayout({
-  items,
+  items = [],
+  groups,
+  groupStorageKey,
+  groupExpansionReady,
   brand,
   title,
   subtitle,
@@ -51,6 +91,7 @@ export function AppLayout({
   hideNavOn,
   storageKey,
   paletteItems,
+  renderPalette,
   showCommandPaletteTrigger = false,
   toaster,
   children,
@@ -104,20 +145,16 @@ export function AppLayout({
     [navigate],
   );
 
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
+
   const commandItems: PaletteItem[] =
     paletteItems ??
-    items.flatMap((item) =>
-      item.sub
-        ? item.sub.map((sub) => ({
-            to: sub.path,
-            label: sub.label,
-            icon: sub.icon ?? ChevronRight,
-            parentLabel: item.label,
-          }))
-        : [{ to: item.path, label: item.label, icon: item.icon }],
-    );
+    (groups !== undefined
+      ? groups.flatMap((group) => derivePaletteItems(group.items, group.label))
+      : derivePaletteItems(items));
 
   const hideNav = hideNavOn?.includes(pathname) ?? false;
+  const hasHeaderRow = Boolean(header) || showCommandPaletteTrigger;
 
   return (
     <div className="flex h-dvh bg-bg-app">
@@ -130,6 +167,9 @@ export function AppLayout({
       {hideNav ? null : (
         <Nav
           items={items}
+          {...(groups !== undefined ? { groups } : {})}
+          {...(groupStorageKey !== undefined ? { groupStorageKey } : {})}
+          {...(groupExpansionReady !== undefined ? { groupExpansionReady } : {})}
           brand={brand}
           {...(title !== undefined ? { title } : {})}
           subtitle={subtitle}
@@ -148,22 +188,26 @@ export function AppLayout({
         id="main-content"
         className={`scrollbar-thin flex min-w-0 flex-1 flex-col overflow-y-auto ${hideNav ? '' : 'pt-12 sm:pt-0'}`}
       >
-        {showCommandPaletteTrigger || header ? (
-          <div className="flex items-center justify-end gap-2 px-4 pt-3">
+        {hasHeaderRow ? (
+          <header className="flex h-16 shrink-0 items-center justify-end gap-2 border-b border-border/60 bg-bg-app/80 px-4 backdrop-blur-md">
             {header}
             {showCommandPaletteTrigger ? (
               <CommandPaletteTrigger onOpen={() => setPaletteOpen(true)} />
             ) : null}
-          </div>
+          </header>
         ) : null}
         <ErrorBoundary>{children}</ErrorBoundary>
       </main>
-      <CommandPalette
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-        items={commandItems}
-        onNavigate={handleNavigate}
-      />
+      {renderPalette ? (
+        renderPalette({ open: paletteOpen, onOpenChange: setPaletteOpen, onClose: closePalette })
+      ) : (
+        <CommandPalette
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+          items={commandItems}
+          onNavigate={handleNavigate}
+        />
+      )}
       {toaster}
     </div>
   );

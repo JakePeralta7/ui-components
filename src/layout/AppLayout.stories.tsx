@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { BookOpen, Cog, ExternalLink, LayoutDashboard, Radio, Users } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
 import { ReactRouterUiProvider } from '../adapters/react-router';
+import { Button } from '../ui/Button';
 import { AppLayout } from './AppLayout';
 import { PageLayout } from './PageLayout';
 
@@ -116,6 +117,52 @@ export const WithGroupedNavigationAndInternalFooter: Story = {
 
 export const WithCommandPaletteTrigger: Story = {
   args: { showCommandPaletteTrigger: true },
+};
+
+export const WithUnifiedHeader: Story = {
+  args: {
+    showCommandPaletteTrigger: true,
+    header: (
+      <Button variant="ghost" size="sm">
+        Theme
+      </Button>
+    ),
+  },
+};
+
+export const WithCollapsibleGroupedNavigation: Story = {
+  parameters: { initialEntry: '/goals' },
+  args: {
+    items: [],
+    groups: [
+      {
+        id: 'work',
+        label: 'Work',
+        items: [
+          { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+          { path: '/sources', label: 'Sources', icon: Radio },
+        ],
+      },
+      {
+        id: 'planning',
+        label: 'Planning',
+        items: [{ path: '/goals', label: 'Goals', icon: Users }],
+      },
+      {
+        id: 'account',
+        label: 'Account',
+        items: [{ path: '/settings', label: 'Settings', icon: Cog }],
+      },
+    ],
+    showCommandPaletteTrigger: true,
+    children: (
+      <PageLayout title="Goals" subtitle="Collapsible navigation is scoped to the shared layout">
+        <p className="text-sm text-fg-muted">
+          The Planning group is expanded automatically on /goals.
+        </p>
+      </PageLayout>
+    ),
+  },
 };
 
 export const HiddenNav: Story = {

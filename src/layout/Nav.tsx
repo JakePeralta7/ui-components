@@ -1,4 +1,12 @@
-import { LogOut, type LucideIcon, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import {
+  ChevronDown,
+  LogOut,
+  type LucideIcon,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
+} from 'lucide-react';
 import {
   type ComponentType,
   type Dispatch,
@@ -8,6 +16,7 @@ import {
   type SetStateAction,
   useCallback,
   useEffect,
+  useId,
   useState,
 } from 'react';
 import {
@@ -18,6 +27,17 @@ import {
   useUiRouter,
   useUiRouterHasProvider,
 } from '../router';
+import { DEFAULT_NAV_GROUP_STORAGE_KEY, type NavGroup, useNavGroupExpansion } from './navGroups';
+
+export {
+  activeNavGroupId,
+  DEFAULT_NAV_GROUP_STORAGE_KEY,
+  type NavGroup,
+  type NavGroupExpansionOptions,
+  parseExpandedGroups,
+  serializeExpandedGroups,
+  useNavGroupExpansion,
+} from './navGroups';
 
 type NavIcon = LucideIcon | ComponentType<{ className?: string; size?: number }>;
 
@@ -89,7 +109,20 @@ export function useNavState(storageKey: string = DEFAULT_NAV_STORAGE_KEY): NavSt
 }
 
 export interface NavProps {
-  items: NavItem[];
+  items?: NavItem[];
+  /**
+   * Collapsible nav sections. When provided, renders disclosure groups and
+   * ignores the flat `items` list; when omitted, flat `items` render exactly
+   * as before. Collapsed mode flattens group items without group toggles.
+   */
+  groups?: NavGroup[];
+  /** localStorage key for expanded group ids. */
+  groupStorageKey?: string;
+  /**
+   * False while role-dependent groups are still loading: stored expansion
+   * state is neither pruned nor persisted until this becomes true.
+   */
+  groupExpansionReady?: boolean;
   brand?: ReactNode;
   title?: string;
   subtitle?: ReactNode;
@@ -108,8 +141,13 @@ export interface NavProps {
   renderLink?: (props: RouterLinkProps, DefaultLink: RouterLinkComponent) => ReactNode;
 }
 
+const EMPTY_GROUPS: NavGroup[] = [];
+
 export function Nav({
-  items,
+  items = [],
+  groups,
+  groupStorageKey = DEFAULT_NAV_GROUP_STORAGE_KEY,
+  groupExpansionReady = true,
   brand,
   title = 'App',
   subtitle,
@@ -133,6 +171,15 @@ export function Nav({
   const LinkComponent = linkComponent ?? router.Link;
   const { collapsed, toggleCollapsed, mobileOpen, setMobileOpen, closeMobile } =
     useNavState(storageKey);
+  const { expanded: expandedGroups, toggleGroup } = useNavGroupExpansion(
+    groups ?? EMPTY_GROUPS,
+    currentPath,
+    {
+      // Flat nav has no groups to persist; never touch group storage for it.
+      ready: groups !== undefined && groupExpansionReady,
+      storageKey: groupStorageKey,
+    },
+  );
 
   const renderNavLink = useCallback(
     (props: RouterLinkProps) =>
@@ -188,6 +235,62 @@ export function Nav({
       .filter(Boolean)
       .join(' ');
 
+  const renderItem = (item: NavItem, groupLabel?: ReactNode) => {
+    const Icon = item.icon;
+    const parentActive = item.sub
+      ? isSectionActive(item.path) || item.sub.some((sub) => isSectionActive(sub.path))
+      : isActive(item.path);
+    return (
+      <div key={item.path}>
+        {groupLabel && !collapsed ? (
+          <div className="px-2.5 pb-1 pt-2 text-caption font-medium uppercase tracking-caps text-fg-faint">
+            {groupLabel}
+          </div>
+        ) : null}
+        {renderNavLink(
+          linkProps(
+            item.path,
+            linkClass(item.path, parentActive),
+            <>
+              <Icon className="h-4 w-4 shrink-0" aria-hidden />
+              {collapsed ? <span className="sr-only">{item.label}</span> : item.label}
+            </>,
+            parentActive,
+            collapsed ? item.label : undefined,
+          ),
+        )}
+        {item.sub && !collapsed && parentActive ? (
+          <div className="ms-2 mt-1 flex flex-col gap-0.5 border-s border-border/60 ps-3">
+            {item.sub.map((sub) => {
+              const SubIcon = sub.icon;
+              const subActive = isSectionActive(sub.path);
+              return (
+                <Fragment key={sub.path}>
+                  {renderNavLink(
+                    linkProps(
+                      sub.path,
+                      [
+                        'focus-ring flex items-center gap-2 rounded-md px-2.5 py-1.5 text-small transition-colors duration-fast max-sm:min-h-11',
+                        subActive
+                          ? 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-100/40'
+                          : 'text-fg-faint hover:bg-bg-muted hover:text-fg',
+                      ].join(' '),
+                      <>
+                        {SubIcon ? <SubIcon className="h-3.5 w-3.5 shrink-0" aria-hidden /> : null}
+                        <span>{sub.label}</span>
+                      </>,
+                      subActive,
+                    ),
+                  )}
+                </Fragment>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
   const sidebarContent = (
     <>
       <div
@@ -206,65 +309,23 @@ export function Nav({
       </div>
 
       <nav className="flex flex-col gap-1 px-2" aria-label="Main navigation">
-        {items.map((item, index) => {
-          const Icon = item.icon;
-          const parentActive = item.sub
-            ? isSectionActive(item.path) || item.sub.some((sub) => isSectionActive(sub.path))
-            : isActive(item.path);
-          const groupLabel =
-            item.group && item.group !== items[index - 1]?.group ? item.group : null;
-          return (
-            <div key={item.path}>
-              {groupLabel && !collapsed ? (
-                <div className="px-2.5 pb-1 pt-2 text-caption font-medium uppercase tracking-caps text-fg-faint">
-                  {groupLabel}
-                </div>
-              ) : null}
-              {renderNavLink(
-                linkProps(
-                  item.path,
-                  linkClass(item.path, parentActive),
-                  <>
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                    {collapsed ? <span className="sr-only">{item.label}</span> : item.label}
-                  </>,
-                  parentActive,
-                  collapsed ? item.label : undefined,
-                ),
-              )}
-              {item.sub && !collapsed && parentActive ? (
-                <div className="ms-2 mt-1 flex flex-col gap-0.5 border-s border-border/60 ps-3">
-                  {item.sub.map((sub) => {
-                    const SubIcon = sub.icon;
-                    const subActive = isSectionActive(sub.path);
-                    return (
-                      <Fragment key={sub.path}>
-                        {renderNavLink(
-                          linkProps(
-                            sub.path,
-                            [
-                              'focus-ring flex items-center gap-2 rounded-md px-2.5 py-1.5 text-small transition-colors duration-fast max-sm:min-h-11',
-                              subActive
-                                ? 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-100/40'
-                                : 'text-fg-faint hover:bg-bg-muted hover:text-fg',
-                            ].join(' '),
-                            <>
-                              {SubIcon ? (
-                                <SubIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                              ) : null}
-                              <span>{sub.label}</span>
-                            </>,
-                            subActive,
-                          ),
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
+        {groups !== undefined
+          ? groups.map((group) => (
+              <NavGroupSection
+                key={group.id}
+                group={group}
+                collapsed={collapsed}
+                expanded={expandedGroups}
+                onToggleGroup={toggleGroup}
+                renderItem={renderItem}
+              />
+            ))
+          : items.map((item, index) =>
+              renderItem(
+                item,
+                item.group && item.group !== items[index - 1]?.group ? item.group : null,
+              ),
+            )}
       </nav>
 
       <div className="flex-1" />
@@ -414,5 +475,56 @@ export function Nav({
         {sidebarContent}
       </aside>
     </>
+  );
+}
+
+interface NavGroupSectionProps {
+  group: NavGroup;
+  collapsed: boolean;
+  expanded: ReadonlySet<string>;
+  onToggleGroup: (groupId: string) => void;
+  renderItem: (item: NavItem) => ReactNode;
+}
+
+function NavGroupSection({
+  group,
+  collapsed,
+  expanded,
+  onToggleGroup,
+  renderItem,
+}: NavGroupSectionProps) {
+  // One id scope per rendered section instance: the desktop aside and the open
+  // mobile drawer each get distinct toggle/panel ids.
+  const baseId = useId();
+  if (collapsed) {
+    // Collapsed mode shows every link icon-only, without group toggles/labels.
+    return <>{group.items.map((item) => renderItem(item))}</>;
+  }
+  const toggleId = `${baseId}-toggle`;
+  const panelId = `${baseId}-panel`;
+  const isExpanded = expanded.has(group.id);
+  return (
+    <div>
+      <button
+        type="button"
+        id={toggleId}
+        aria-label={`${group.label} section`}
+        aria-expanded={isExpanded}
+        aria-controls={panelId}
+        onClick={() => onToggleGroup(group.id)}
+        className="focus-ring flex w-full items-center gap-1.5 rounded-md px-2.5 pb-1 pt-2 text-left text-caption font-medium uppercase tracking-caps text-fg-faint transition-colors duration-fast hover:bg-bg-muted hover:text-fg max-sm:min-h-11"
+      >
+        <ChevronDown
+          aria-hidden
+          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-fast motion-reduce:transition-none ${
+            isExpanded ? '' : '-rotate-90'
+          }`}
+        />
+        <span className="truncate">{group.label}</span>
+      </button>
+      <div id={panelId} hidden={!isExpanded} className="flex flex-col gap-1">
+        {group.items.map((item) => renderItem(item))}
+      </div>
+    </div>
   );
 }

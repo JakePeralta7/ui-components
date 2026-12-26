@@ -212,6 +212,130 @@ describe('app chrome pathnames', () => {
     expect(toggle.parentElement).toBe(trigger.parentElement);
   });
 
+  it('renders a unified header aligned with the sidebar header and no detached padding strip', () => {
+    render(
+      <AppLayout
+        items={items}
+        currentPath="/home"
+        onNavigate={vi.fn()}
+        showCommandPaletteTrigger
+        header={<button type="button">Toggle theme</button>}
+      >
+        <p>page body</p>
+      </AppLayout>,
+    );
+
+    const main = screen.getByRole('main');
+    const mainHeader = main.querySelector('header');
+    const sidebarHeader = document.querySelector('aside')?.firstElementChild;
+    expect(mainHeader).not.toBeNull();
+    expect(sidebarHeader).not.toBeNull();
+    for (const headerEl of [mainHeader, sidebarHeader]) {
+      expect(headerEl).toHaveClass(
+        'h-16',
+        'border-b',
+        'border-border/60',
+        'bg-bg-app/80',
+        'backdrop-blur-md',
+      );
+    }
+    expect(mainHeader).not.toHaveClass('pt-3');
+    // The unified header leads the main column, with content starting below it.
+    expect(main.firstElementChild).toBe(mainHeader);
+    // Mobile menu offset stays on the main scroll container.
+    expect(main).toHaveClass('pt-12', 'sm:pt-0');
+    expect(mainHeader).toContainElement(screen.getByRole('button', { name: 'Toggle theme' }));
+    expect(mainHeader).toContainElement(screen.getByRole('button', { name: /Search/ }));
+  });
+
+  it('omits the unified header when neither header content nor the palette trigger is provided', () => {
+    render(
+      <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()}>
+        <p>page body</p>
+      </AppLayout>,
+    );
+    expect(screen.getByRole('main').querySelector('header')).not.toBeInTheDocument();
+    expect(screen.getByText('page body')).toBeInTheDocument();
+  });
+
+  it('supports a custom palette through the shared trigger and a single Ctrl+K handler', () => {
+    render(
+      <AppLayout
+        items={items}
+        currentPath="/home"
+        onNavigate={vi.fn()}
+        showCommandPaletteTrigger
+        paletteItems={[{ to: '/built-in', label: 'Built-in only', icon: House }]}
+        renderPalette={({ open, onClose }) =>
+          open ? (
+            <div role="dialog" aria-label="Task search">
+              <button type="button" onClick={onClose}>
+                Close tasks
+              </button>
+            </div>
+          ) : null
+        }
+      >
+        <p>page body</p>
+      </AppLayout>,
+    );
+
+    expect(screen.queryByRole('dialog', { name: 'Task search' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Search/ }));
+    expect(screen.getByRole('dialog', { name: 'Task search' })).toBeInTheDocument();
+    // The built-in static palette is not rendered when a custom one is supplied.
+    expect(screen.queryByLabelText('Search commands')).not.toBeInTheDocument();
+
+    // One Ctrl+K listener owns toggling: open -> closed -> open, no double toggle.
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    expect(screen.queryByRole('dialog', { name: 'Task search' })).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    expect(screen.getByRole('dialog', { name: 'Task search' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close tasks' }));
+    expect(screen.queryByRole('dialog', { name: 'Task search' })).not.toBeInTheDocument();
+  });
+
+  it('renders collapsible groups and uses them for derived palette entries', () => {
+    const onNavigate = vi.fn();
+    render(
+      <AppLayout
+        groups={[
+          {
+            id: 'work',
+            label: 'Work',
+            items: [{ path: '/home', label: 'Home', icon: House }],
+          },
+          {
+            id: 'planning',
+            label: 'Planning',
+            items: [{ path: '/goals', label: 'Goals', icon: Settings }],
+          },
+        ]}
+        currentPath="/goals"
+        onNavigate={onNavigate}
+      >
+        <p>page body</p>
+      </AppLayout>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Planning section' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Work section' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(screen.getByRole('link', { name: 'Goals' })).toHaveAttribute('aria-current', 'page');
+
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    const options = screen.getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['Work→Home', 'Planning→Goals']);
+    fireEvent.mouseDown(screen.getByRole('option', { name: /Goals/ }));
+    expect(onNavigate).toHaveBeenCalledWith('/goals');
+  });
+
   it('renders a skip link targeting main and a live navigation announcement', () => {
     render(
       <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()}>

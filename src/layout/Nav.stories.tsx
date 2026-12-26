@@ -72,6 +72,28 @@ export const Grouped: Story = {
   },
 };
 
+export const CollapsibleGroups: Story = {
+  parameters: { initialEntry: '/sources' },
+  args: {
+    items: [],
+    groups: [
+      {
+        id: 'workspace',
+        label: 'Workspace',
+        items: [
+          { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+          { path: '/sources', label: 'Sources', icon: Radio },
+        ],
+      },
+      {
+        id: 'administration',
+        label: 'Administration',
+        items: [{ path: '/settings', label: 'Settings', icon: Cog }],
+      },
+    ],
+  },
+};
+
 export const WithAvatarAndFooterLinks: Story = {
   args: {
     userAvatar: avatarUrl,

@@ -26,13 +26,20 @@ export {
 } from './layout/ErrorSummary';
 export { FirstRunShell, type FirstRunShellProps } from './layout/FirstRunShell';
 export {
+  activeNavGroupId,
+  DEFAULT_NAV_GROUP_STORAGE_KEY,
   DEFAULT_NAV_STORAGE_KEY,
   Nav,
   type NavFooterLink,
+  type NavGroup,
+  type NavGroupExpansionOptions,
   type NavItem,
   type NavProps,
   type NavState,
   type NavSubItem,
+  parseExpandedGroups,
+  serializeExpandedGroups,
+  useNavGroupExpansion,
   useNavState,
 } from './layout/Nav';
 export { PageLayout, type PageLayoutProps } from './layout/PageLayout';
