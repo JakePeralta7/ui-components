@@ -16,7 +16,7 @@ submodule pinning remains in effect until each host migrates to the registry.
 
 ### Fixed
 
-- `AppLayout` now lazy-loads the `KonamiBomb` listener/trigger chunk in addition to the lazy overlay so host main bundles do not pay for the listener; it attaches as soon as the tiny async chunk resolves and `konamiBomb={false}` still skips loading it entirely.
+- `AppLayout` now lazy-loads the `KonamiBomb` listener/trigger chunk in addition to the lazy overlay so host main bundles do not pay for the listener; it attaches as soon as the tiny async chunk resolves, `konamiBomb={false}` still skips loading it entirely, and a failed dynamic import degrades to a no-op listener that retries on a later render instead of breaking the layout.
 
 ### Added
 

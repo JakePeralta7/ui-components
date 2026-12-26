@@ -762,7 +762,7 @@ describe('KonamiBomb', () => {
     expect(layoutSource).not.toContain('KonamiBomb.css');
     expect(layoutSource).not.toContain('<svg');
     expect(layoutSource).toContain("import('../ui/KonamiBomb')");
-    expect(layoutSource).toContain('lazy(');
+    expect(layoutSource).toMatch(/\blazy</);
     expect(layoutSource).toContain('Suspense');
 
     const triggerSource = readFileSync('src/ui/KonamiBomb.tsx', 'utf8');
