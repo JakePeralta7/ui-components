@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { House, Settings } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -429,7 +429,7 @@ describe('app chrome pathnames', () => {
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('mounts the shared Konami bomb easter egg without interfering with Ctrl+K', () => {
+  it('mounts the shared Konami bomb easter egg without interfering with Ctrl+K', async () => {
     const { container } = render(
       <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()}>
         <p>page body</p>
@@ -451,6 +451,9 @@ describe('app chrome pathnames', () => {
     ]) {
       fireEvent.keyDown(document, { key });
     }
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
     expect(container.querySelector('.ui-konami-overlay')).not.toBeNull();
     expect(container.querySelectorAll('.ui-konami-overlay')).toHaveLength(1);
 
@@ -459,7 +462,7 @@ describe('app chrome pathnames', () => {
     expect(screen.getByLabelText('Search commands')).toBeInTheDocument();
   });
 
-  it('opts out of the Konami bomb with konamiBomb={false} and mounts one instance by default', () => {
+  it('opts out of the Konami bomb with konamiBomb={false} and mounts one instance by default', async () => {
     const keys = [
       'ArrowUp',
       'ArrowUp',
@@ -486,6 +489,9 @@ describe('app chrome pathnames', () => {
       </AppLayout>,
     );
     for (const key of keys) fireEvent.keyDown(document, { key });
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
     expect(view.container.querySelectorAll('.ui-konami-overlay')).toHaveLength(1);
   });
 });

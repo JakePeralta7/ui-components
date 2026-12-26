@@ -14,6 +14,10 @@ submodule pinning remains in effect until each host migrates to the registry.
 
 ## [Unreleased]
 
+### Changed
+
+- `KonamiBomb` pacing and payload rework: re-timed to a ~4.8s cinematic sequence (150ms/300ms anticipation peek, separate outer easeInQuad gravity fall and inner sway/rotation/scale layer, 1450ms impact with squash/ignition, moderate 450ms screen flash, 950ms fireball/core, fixed-border shockwaves, arc/gravity debris, slow embers and smoke through 4650ms cleanup before the 4800ms unmount), replaced the CSS `ui-konami-screen-shake` class with a deterministic 900ms WAAPI multi-frequency transform/rotate vibration on `<html>` starting at 1450ms (viewport-clamped, no scale, reduced-motion aware, cancelled on unmount/retrigger/disable and preference changes), and split the CSS/SVG/particle overlay into a lazy `KonamiBombOverlay` async chunk prefetched once the `↑↑↓↓` prefix matches so host main-chunk bundle budgets do not grow. Public exports (`KonamiBomb`, `KonamiBombProps`, `KONAMI_SEQUENCE`, `KONAMI_BOMB_DURATION_MS`) and the `AppLayout` `konamiBomb` opt-out are unchanged.
+
 ### Added
 
 - Bi-directional manifest/export checks (P0): `scripts/generate-barrel.mjs --check` now fails when a manifest `story` file is missing, when `package.json` `exports` has an undeclared extra subpath or misses a manifest-derived subpath (with a documented allowlist for `.`, `./package.json`, and intentional source/tooling patterns), or when a manifest-declared export name is absent/type-mismatched in its entry module. Entry exports are parsed with the pinned `oxc-parser` devDependency (TS 7-safe, no TypeScript compiler API). Added the `check:presentational` guard (`scripts/check-presentational-layer.mjs`) preventing `src/ui/**` and `src/layout/**` production modules from importing `lib/http`, `lib/query-client`, `lib/openapi`, router/optional-peer adapters, or `flow/`, wired into package scripts and CI; focused negative/positive tests cover each case.
