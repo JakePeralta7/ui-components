@@ -79,6 +79,6 @@ describe('package shape', () => {
     expect(packageJson.exports['./lib/*']).toBe('./src/lib/*');
     expect(packageJson.exports['./test/*']).toBe('./src/test/*');
     expect(packageJson.files).toContain('src');
-    expect(packageJson.version).toBe('2.5.0');
+    expect(packageJson.version).toBe('2.5.1');
   });
 });
