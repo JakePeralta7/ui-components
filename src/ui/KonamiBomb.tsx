@@ -19,6 +19,7 @@
  */
 import {
   type ComponentType,
+  type LazyExoticComponent,
   lazy,
   type ReactNode,
   Suspense,
@@ -84,7 +85,7 @@ function loadOverlayModule(): Promise<OverlayModule> {
 }
 
 function prefetchOverlay(): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || prefersReducedMotion()) return;
   // Prefetch is best-effort; a failure is retried by the lazy render below.
   void loadOverlayModule().catch(() => {});
 }
@@ -93,9 +94,22 @@ function EmptyOverlay(): ReactNode {
   return null;
 }
 
-const LazyKonamiBombOverlay = lazy<ComponentType>(() =>
-  loadOverlayModule().catch(() => ({ default: EmptyOverlay })),
-);
+/**
+ * React.lazy caches its resolved component for the lifetime of the lazy
+ * object, so a caught load failure must also replace the lazy object. That way
+ * the next trigger gets a fresh lazy component and retries the dynamic import
+ * instead of being pinned to `EmptyOverlay` forever.
+ */
+function createLazyOverlay(): LazyExoticComponent<ComponentType> {
+  return lazy<ComponentType>(() =>
+    loadOverlayModule().catch(() => {
+      LazyKonamiBombOverlay = createLazyOverlay();
+      return { default: EmptyOverlay };
+    }),
+  );
+}
+
+let LazyKonamiBombOverlay = createLazyOverlay();
 
 function normalizeKonamiKey(key: string): KonamiToken | null {
   switch (key.toLowerCase()) {
@@ -312,8 +326,8 @@ export function KonamiBomb({ enabled = true, onTrigger }: KonamiBombProps) {
     const handleMotionChange = (event: MediaQueryListEvent) => {
       if (event.matches) setRun(0);
     };
-    media.addEventListener('change', handleMotionChange);
-    return () => media.removeEventListener('change', handleMotionChange);
+    media.addEventListener?.('change', handleMotionChange);
+    return () => media.removeEventListener?.('change', handleMotionChange);
   }, [run]);
 
   if (!enabled || run === 0) return null;

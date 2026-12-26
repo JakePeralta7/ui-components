@@ -147,7 +147,7 @@ export default function KonamiBombOverlay() {
 
     const detachMotionListener = () => {
       if (media !== null && handleMotionChange !== null) {
-        media.removeEventListener('change', handleMotionChange);
+        media.removeEventListener?.('change', handleMotionChange);
       }
       media = null;
       handleMotionChange = null;
@@ -186,7 +186,7 @@ export default function KonamiBombOverlay() {
       handleMotionChange = (event: MediaQueryListEvent) => {
         if (event.matches || media?.matches) cancelShake();
       };
-      media.addEventListener('change', handleMotionChange);
+      media.addEventListener?.('change', handleMotionChange);
     }
 
     cleanupTimer = window.setTimeout(() => {
