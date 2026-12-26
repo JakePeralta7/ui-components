@@ -185,6 +185,12 @@ export {
   useFieldId,
 } from './ui/FormField';
 export {
+  KONAMI_BOMB_DURATION_MS,
+  KONAMI_SEQUENCE,
+  KonamiBomb,
+  type KonamiBombProps,
+} from './ui/KonamiBomb';
+export {
   Loading,
   type LoadingProps,
   LoadingSpinner,

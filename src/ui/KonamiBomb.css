@@ -1,0 +1,598 @@
+/* KonamiBomb — self-contained easter-egg overlay.
+   All colors come from shared semantic tokens (overlay-scrim/overlay-fg stay
+   dark/light in both themes; warning/danger adapt) and every class/keyframe is
+   ui-konami-* scoped so hosts cannot collide. Timeline: 0-900ms drop, 900ms
+   impact with flash/shockwaves/fireball/debris/smoke, overlay unmounts at
+   2700ms (KONAMI_BOMB_DURATION_MS). */
+
+.ui-konami-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-tooltip);
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: layout paint;
+}
+
+.ui-konami-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.ui-konami-stage > * {
+  grid-area: 1 / 1;
+  pointer-events: none;
+}
+
+.ui-konami-screen-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    hsl(var(--warning-300) / 0.3) 0%,
+    hsl(var(--warning-500) / 0.12) 38%,
+    transparent 72%
+  );
+  opacity: 0;
+  animation: ui-konami-screen-flash 440ms ease-out 900ms both;
+}
+
+.ui-konami-flash {
+  width: 82vmin;
+  height: 82vmin;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    hsl(var(--overlay-fg) / 0.95) 0%,
+    hsl(var(--warning-300) / 0.85) 18%,
+    hsl(var(--warning-500) / 0.55) 38%,
+    hsl(var(--danger-500) / 0.28) 58%,
+    transparent 72%
+  );
+  opacity: 0;
+  animation: ui-konami-flash 360ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both;
+}
+
+.ui-konami-shockwave {
+  width: 12vmin;
+  height: 12vmin;
+  border: 0.55vmin solid hsl(var(--warning-300) / 0.85);
+  border-radius: 9999px;
+  box-shadow:
+    0 0 1.5rem hsl(var(--warning-500) / 0.55),
+    inset 0 0 1rem hsl(var(--warning-500) / 0.45);
+  opacity: 0;
+}
+
+.ui-konami-shockwave--1 {
+  animation: ui-konami-shockwave 720ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both;
+}
+
+.ui-konami-shockwave--2 {
+  border-color: hsl(var(--overlay-fg) / 0.7);
+  box-shadow: 0 0 1rem hsl(var(--warning-500) / 0.35);
+  animation: ui-konami-shockwave 860ms cubic-bezier(0.22, 1, 0.36, 1) 1000ms both;
+}
+
+.ui-konami-fireball {
+  position: relative;
+  width: 30vmin;
+  height: 30vmin;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 42% 38%,
+    hsl(var(--overlay-fg) / 0.98) 0%,
+    hsl(var(--warning-300) / 0.98) 16%,
+    hsl(var(--warning-500) / 0.95) 36%,
+    hsl(var(--danger-500) / 0.85) 58%,
+    hsl(var(--danger-700) / 0.4) 74%,
+    transparent 82%
+  );
+  filter: blur(0.1vmin) drop-shadow(0 0 2vmin hsl(var(--warning-500) / 0.6));
+  animation: ui-konami-fireball 880ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both;
+}
+
+.ui-konami-fireball-core {
+  position: absolute;
+  inset: 26%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    hsl(var(--overlay-fg)) 0%,
+    hsl(var(--warning-300) / 0.95) 45%,
+    transparent 72%
+  );
+  filter: blur(0.35vmin);
+  animation: ui-konami-core 700ms ease-out 900ms both;
+}
+
+.ui-konami-smoke-arm,
+.ui-konami-debris-arm,
+.ui-konami-ember-arm {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+.ui-konami-smoke {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 45% 40%,
+    hsl(var(--fg-muted) / 0.62) 0%,
+    hsl(var(--fg-subtle) / 0.35) 48%,
+    transparent 72%
+  );
+  filter: blur(0.5vmin);
+  opacity: 0;
+  animation: ui-konami-smoke 1450ms cubic-bezier(0.16, 0.84, 0.44, 1) 960ms both;
+}
+
+.ui-konami-smoke--sm {
+  width: 4.5rem;
+  height: 4.5rem;
+  animation-delay: 1040ms;
+}
+
+.ui-konami-smoke--md {
+  width: 6.5rem;
+  height: 6.5rem;
+  animation-delay: 1120ms;
+}
+
+.ui-konami-smoke--lg {
+  width: 8.5rem;
+  height: 8.5rem;
+  animation-delay: 960ms;
+}
+
+.ui-konami-debris {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  animation: ui-konami-debris-near 920ms cubic-bezier(0.17, 0.67, 0.35, 1) 900ms both;
+}
+
+.ui-konami-debris--rock {
+  width: 1.35rem;
+  height: 1.05rem;
+  border-radius: 0.3rem;
+  background: hsl(var(--overlay-scrim));
+  border: 1px solid hsl(var(--overlay-fg) / 0.5);
+  box-shadow: 0 0 0.6rem hsl(var(--warning-500) / 0.4);
+}
+
+.ui-konami-debris--shard {
+  width: 1.5rem;
+  height: 0.45rem;
+  border-radius: 0.2rem;
+  background: hsl(var(--border-strong));
+  border: 1px solid hsl(var(--warning-500) / 0.7);
+}
+
+.ui-konami-debris--spark {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 9999px;
+  background: hsl(var(--warning-300));
+  box-shadow: 0 0 0.75rem hsl(var(--warning-500) / 0.9);
+}
+
+.ui-konami-debris--far {
+  animation-name: ui-konami-debris-far;
+}
+
+.ui-konami-debris--delay-a {
+  animation-delay: 900ms;
+}
+
+.ui-konami-debris--delay-b {
+  animation-delay: 940ms;
+}
+
+.ui-konami-ember {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  background: hsl(var(--warning-300));
+  box-shadow: 0 0 0.7rem hsl(var(--warning-500) / 0.85);
+  opacity: 0;
+  animation: ui-konami-ember 1150ms cubic-bezier(0.22, 0.61, 0.36, 1) 940ms both;
+}
+
+.ui-konami-ember--delay-a {
+  animation-delay: 940ms;
+}
+
+.ui-konami-ember--delay-b {
+  animation-delay: 1020ms;
+}
+
+.ui-konami-bomb {
+  width: 9.5rem;
+  aspect-ratio: 4 / 5;
+  transform-origin: 50% 60%;
+  filter: drop-shadow(0 0.65rem 1.1rem hsl(var(--overlay-scrim) / 0.35))
+    drop-shadow(0 0 0.9rem hsl(var(--warning-500) / 0.25));
+  animation: ui-konami-drop 900ms cubic-bezier(0.45, 0.05, 0.85, 0.45) both;
+  will-change: transform, opacity;
+}
+
+.ui-konami-bomb-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ui-konami-bomb-shade-1 {
+  stop-color: hsl(var(--border-strong));
+}
+
+.ui-konami-bomb-shade-2 {
+  stop-color: hsl(var(--overlay-scrim));
+}
+
+.ui-konami-bomb-shade-3 {
+  stop-color: hsl(var(--overlay-scrim));
+}
+
+.ui-konami-bomb-body {
+  stroke: hsl(var(--overlay-fg) / 0.55);
+  stroke-width: 2.5;
+}
+
+.ui-konami-bomb-underlight {
+  stroke: hsl(var(--warning-500) / 0.55);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ui-konami-bomb-highlight {
+  fill: hsl(var(--overlay-fg) / 0.34);
+}
+
+.ui-konami-bomb-specular {
+  fill: hsl(var(--overlay-fg) / 0.9);
+}
+
+.ui-konami-bomb-cap {
+  fill: hsl(var(--border-strong));
+  stroke: hsl(var(--overlay-fg) / 0.55);
+  stroke-width: 2;
+}
+
+.ui-konami-bomb-cap-top {
+  fill: hsl(var(--overlay-scrim));
+  stroke: hsl(var(--overlay-fg) / 0.45);
+  stroke-width: 1.5;
+}
+
+.ui-konami-bomb-band {
+  fill: hsl(var(--overlay-fg) / 0.3);
+}
+
+.ui-konami-bomb-fuse {
+  fill: none;
+  stroke: hsl(var(--warning-600));
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.ui-konami-bomb-fuse-glow {
+  fill: hsl(var(--warning-500) / 0.32);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ui-konami-fuse-glow 180ms ease-in-out infinite alternate;
+}
+
+.ui-konami-fuse-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ui-konami-spark 110ms ease-in-out infinite alternate;
+}
+
+.ui-konami-fuse-spark-star {
+  fill: hsl(var(--warning-300));
+  filter: drop-shadow(0 0 3px hsl(var(--warning-500) / 0.9));
+}
+
+.ui-konami-fuse-spark-dot {
+  fill: hsl(var(--overlay-fg));
+}
+
+html.ui-konami-screen-shake {
+  animation: ui-konami-screen-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes ui-konami-drop {
+  0% {
+    opacity: 0;
+    transform: translate3d(4.5rem, -92vh, 0) rotate(-34deg) scale(0.78);
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  32% {
+    transform: translate3d(-1.75rem, -56vh, 0) rotate(18deg) scale(0.9);
+  }
+
+  58% {
+    transform: translate3d(1rem, -24vh, 0) rotate(-12deg) scale(0.98);
+  }
+
+  78% {
+    transform: translate3d(-0.4rem, -7vh, 0) rotate(7deg) scale(1.02);
+  }
+
+  90% {
+    opacity: 1;
+    transform: translate3d(0, -1vh, 0) rotate(-3deg) scale(1.04);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.08);
+  }
+}
+
+@keyframes ui-konami-fuse-glow {
+  from {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+
+  to {
+    opacity: 0.95;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes ui-konami-spark {
+  from {
+    opacity: 0.55;
+    transform: scale(0.72) rotate(-12deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.3) rotate(18deg);
+  }
+}
+
+@keyframes ui-konami-screen-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  10% {
+    transform: translate3d(-0.32rem, 0.18rem, 0);
+  }
+
+  25% {
+    transform: translate3d(0.36rem, -0.22rem, 0);
+  }
+
+  40% {
+    transform: translate3d(-0.28rem, 0.16rem, 0);
+  }
+
+  55% {
+    transform: translate3d(0.24rem, -0.12rem, 0);
+  }
+
+  70% {
+    transform: translate3d(-0.15rem, 0.09rem, 0);
+  }
+
+  85% {
+    transform: translate3d(0.09rem, -0.05rem, 0);
+  }
+}
+
+@keyframes ui-konami-screen-flash {
+  0% {
+    opacity: 0;
+  }
+
+  14% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-konami-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+
+  12% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@keyframes ui-konami-shockwave {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+    border-width: 1.1vmin;
+  }
+
+  10% {
+    opacity: 0.95;
+  }
+
+  60% {
+    opacity: 0.55;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(8.5);
+    border-width: 0.1vmin;
+  }
+}
+
+@keyframes ui-konami-fireball {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-20deg);
+  }
+
+  12% {
+    opacity: 1;
+    transform: scale(0.9) rotate(4deg);
+  }
+
+  28% {
+    opacity: 0.95;
+    transform: scale(1.35) rotate(12deg);
+  }
+
+  55% {
+    opacity: 0.75;
+    transform: scale(1.55) rotate(18deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.9) rotate(24deg);
+  }
+}
+
+@keyframes ui-konami-core {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+
+  18% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@keyframes ui-konami-smoke {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.35);
+  }
+
+  16% {
+    opacity: 0.8;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + 5.5rem), calc(-50% - 2.25rem), 0) scale(1.75);
+  }
+}
+
+@keyframes ui-konami-debris-near {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.3) rotate(0deg);
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + 8.5rem), calc(-50% + 1.25rem), 0) scale(0.85) rotate(480deg);
+  }
+}
+
+@keyframes ui-konami-debris-far {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.3) rotate(0deg);
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + 13.5rem), calc(-50% + 2.25rem), 0) scale(0.8) rotate(620deg);
+  }
+}
+
+@keyframes ui-konami-ember {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.4);
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  55% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + 10.5rem), calc(-50% - 1.5rem), 0) scale(0.35);
+  }
+}
+
+/* Defensive reduced-motion block: the component already skips rendering the
+   overlay under reduced motion, and hosts that force the class off leave no
+   vestigial animated overlay if a stylesheet is reused directly. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-konami-overlay {
+    display: none;
+  }
+
+  .ui-konami-overlay *,
+  html.ui-konami-screen-shake {
+    animation: none;
+  }
+
+  html.ui-konami-screen-shake {
+    transform: none;
+  }
+}

@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useUiNavigate, useUiPathname, useUiRouter } from '../router';
 import { CommandPalette, CommandPaletteTrigger, type PaletteItem } from '../ui/CommandPalette';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { KonamiBomb } from '../ui/KonamiBomb';
 import { Nav, type NavFooterLink, type NavGroup, type NavItem } from './Nav';
 
 export interface AppLayoutProps {
@@ -209,6 +210,7 @@ export function AppLayout({
         />
       )}
       {toaster}
+      <KonamiBomb />
     </div>
   );
 }

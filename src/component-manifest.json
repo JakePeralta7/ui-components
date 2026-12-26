@@ -343,6 +343,17 @@
       "story": "ui/FormField.stories.tsx"
     },
     {
+      "name": "KonamiBomb",
+      "entry": "./ui/KonamiBomb",
+      "exports": [
+        "KONAMI_BOMB_DURATION_MS",
+        "KONAMI_SEQUENCE",
+        "KonamiBomb",
+        "type KonamiBombProps"
+      ],
+      "story": "ui/KonamiBomb.stories.tsx"
+    },
+    {
       "name": "LoadingSpinner",
       "entry": "./ui/LoadingSpinner",
       "exports": [

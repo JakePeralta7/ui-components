@@ -428,4 +428,33 @@ describe('app chrome pathnames', () => {
     );
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   });
+
+  it('mounts the shared Konami bomb easter egg without interfering with Ctrl+K', () => {
+    const { container } = render(
+      <AppLayout items={items} currentPath="/home" onNavigate={vi.fn()}>
+        <p>page body</p>
+      </AppLayout>,
+    );
+    expect(container.querySelector('.ui-konami-overlay')).toBeNull();
+
+    for (const key of [
+      'ArrowUp',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowLeft',
+      'ArrowRight',
+      'b',
+      'a',
+    ]) {
+      fireEvent.keyDown(document, { key });
+    }
+    expect(container.querySelector('.ui-konami-overlay')).not.toBeNull();
+
+    // The easter egg listener ignores modified chords, so the palette shortcut still works.
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    expect(screen.getByLabelText('Search commands')).toBeInTheDocument();
+  });
 });
