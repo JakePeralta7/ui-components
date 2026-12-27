@@ -4,20 +4,9 @@
  * focus restore is captured manually (Radix only restores to a Trigger, and
  * controlled overlays have none) — mirroring Dialog.
  */
-import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
-import { type ReactNode, useRef } from 'react';
-import {
-  OVERLAY_BACKDROP_CLASS,
-  OVERLAY_BODY_CLASS,
-  OVERLAY_CLOSE_CLASS,
-  OVERLAY_DESCRIPTION_CLASS,
-  OVERLAY_FOOTER_CLASS,
-  OVERLAY_HEADER_CLASS,
-  OVERLAY_TITLE_CLASS,
-  type OverlaySize,
-  overlayPanelClass,
-} from './overlayStyles';
+import type { ReactNode } from 'react';
+import { DialogShell } from './DialogShell';
+import { type OverlaySize, overlayPanelClass } from './overlayStyles';
 
 export interface OverlayProps {
   isOpen: boolean;
@@ -54,56 +43,24 @@ export function Overlay({
   hideClose = false,
   zIndex,
 }: OverlayProps) {
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
   const backdropStyle = zIndex === undefined ? undefined : { zIndex };
   const panelStyle = zIndex === undefined ? undefined : { zIndex: zIndex + 1 };
 
   return (
-    <DialogPrimitive.Root
+    <DialogShell
       open={isOpen}
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
+      title={title}
+      description={description ?? subtitle}
+      footer={footer}
+      hideClose={hideClose}
+      contentClassName={`${panelClassName ?? overlayPanelClass(placement, size)}${zIndex === undefined ? ' z-modal' : ''}`}
+      contentStyle={panelStyle}
+      backdropStyle={backdropStyle}
     >
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className={OVERLAY_BACKDROP_CLASS} style={backdropStyle} />
-        <DialogPrimitive.Content
-          onOpenAutoFocus={() => {
-            restoreFocusRef.current = document.activeElement as HTMLElement | null;
-          }}
-          onCloseAutoFocus={(event) => {
-            const opener = restoreFocusRef.current;
-            restoreFocusRef.current = null;
-            // Radix has no Trigger here, so restore the opener ourselves.
-            if (opener?.isConnected) {
-              event.preventDefault();
-              opener.focus();
-            }
-          }}
-          className={`${panelClassName ?? overlayPanelClass(placement, size)}${zIndex === undefined ? ' z-modal' : ''}`}
-          style={panelStyle}
-        >
-          <div className={OVERLAY_HEADER_CLASS}>
-            <div className="min-w-0">
-              <DialogPrimitive.Title className={OVERLAY_TITLE_CLASS}>{title}</DialogPrimitive.Title>
-              {(description ?? subtitle) ? (
-                <DialogPrimitive.Description className={OVERLAY_DESCRIPTION_CLASS}>
-                  {description ?? subtitle}
-                </DialogPrimitive.Description>
-              ) : null}
-            </div>
-            {hideClose ? null : (
-              <DialogPrimitive.Close asChild>
-                <button type="button" aria-label="Close" className={OVERLAY_CLOSE_CLASS}>
-                  <X className="size-4" />
-                </button>
-              </DialogPrimitive.Close>
-            )}
-          </div>
-          <div className={OVERLAY_BODY_CLASS}>{children}</div>
-          {footer ? <div className={OVERLAY_FOOTER_CLASS}>{footer}</div> : null}
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+      {children}
+    </DialogShell>
   );
 }

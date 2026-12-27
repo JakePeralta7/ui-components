@@ -160,7 +160,7 @@ export function RhfTextField<
           onChange={api.onChange}
           onBlur={api.onBlur}
           {...inputProps}
-          aria-invalid={api.invalid || undefined}
+          aria-invalid={api.invalid}
           aria-describedby={api.describedBy}
         />
       )}
@@ -212,7 +212,7 @@ export function RhfSelectField<
           onChange={api.onChange}
           onBlur={api.onBlur}
           {...selectProps}
-          aria-invalid={api.invalid || undefined}
+          aria-invalid={api.invalid}
           aria-describedby={api.describedBy}
         >
           {options.map((option) => (
@@ -262,7 +262,7 @@ export function RhfTextareaField<
           onChange={api.onChange}
           onBlur={api.onBlur}
           {...textareaProps}
-          aria-invalid={api.invalid || undefined}
+          aria-invalid={api.invalid}
           aria-describedby={api.describedBy}
         />
       )}

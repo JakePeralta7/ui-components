@@ -5,6 +5,7 @@ import {
   CheckboxField,
   CheckboxGroup,
   Field,
+  FormField,
   RadioField,
   RadioGroup,
   SelectField,
@@ -66,8 +67,8 @@ describe('FormField exports', () => {
     );
 
     const checkbox = screen.getByRole('checkbox', { name: 'Email me' });
-    expect(checkbox).toHaveAttribute('aria-describedby', 'notify-hint');
-    expect(screen.getByText('Weekly digest')).toHaveAttribute('id', 'notify-hint');
+    expect(checkbox).toHaveAttribute('aria-describedby', 'notify-description');
+    expect(screen.getByText('Weekly digest')).toHaveAttribute('id', 'notify-description');
 
     rerender(<CheckboxField id="notify" label="Email me" checked={false} onChange={() => {}} />);
     expect(screen.getByRole('checkbox', { name: 'Email me' })).not.toHaveAttribute(
@@ -258,12 +259,86 @@ describe('FormField exports', () => {
       'accent-accent-500',
       'focus-ring',
     );
-    expect(radio).toHaveAttribute('aria-describedby', 'delivery-hint');
+    expect(radio).toHaveAttribute('aria-describedby', 'delivery-description');
     expect(screen.getByText('Daily digest')).toHaveClass('text-caption');
   });
 
   it('renders the RadioGroup empty message', () => {
     render(<RadioGroup legend="Delivery" options={[]} value="" onChange={() => {}} />);
     expect(screen.getByText('No options available.')).toBeInTheDocument();
+  });
+
+  it('masks an unset saved secret until focus and restores masking on blur', () => {
+    const { rerender } = render(
+      <FormField id="token" label="Token" type="password" secretSet value="" onChange={() => {}} />,
+    );
+
+    const masked = screen.getByLabelText('Token');
+    expect(masked).toHaveAttribute('type', 'text');
+    expect(masked).toHaveValue('••••••••••••••••••••');
+    expect(masked).toHaveClass('text-fg-subtle');
+
+    fireEvent.focus(masked);
+    expect(masked).toHaveAttribute('type', 'password');
+    expect(masked).toHaveValue('');
+
+    fireEvent.blur(masked);
+    expect(masked).toHaveAttribute('type', 'text');
+    expect(masked).toHaveValue('••••••••••••••••••••');
+
+    rerender(
+      <FormField
+        id="token"
+        label="Token"
+        type="password"
+        secretSet
+        value="saved-secret"
+        onChange={() => {}}
+      />,
+    );
+    const populated = screen.getByLabelText('Token');
+    expect(populated).toHaveAttribute('type', 'password');
+    expect(populated).toHaveValue('saved-secret');
+    expect(populated).not.toHaveClass('text-fg-subtle');
+  });
+
+  it('renders FormField textarea through Field with hint and error wiring', () => {
+    render(
+      <FormField
+        id="notes"
+        label="Notes"
+        type="textarea"
+        rows={5}
+        value="Too long"
+        onChange={() => {}}
+        hint="Short"
+        error="Too long"
+      />,
+    );
+
+    const textarea = screen.getByLabelText('Notes');
+    expect(textarea.tagName).toBe('TEXTAREA');
+    expect(textarea).toHaveAttribute('rows', '5');
+    expect(textarea).toHaveClass('font-mono');
+    expect(textarea).toHaveAttribute('aria-describedby', 'notes-description notes-error');
+    expect(textarea).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Short')).toHaveAttribute('id', 'notes-description');
+    expect(screen.getByRole('alert')).toHaveAttribute('id', 'notes-error');
+  });
+
+  it('renders the SelectField chevron through the shared Select primitive', () => {
+    render(
+      <SelectField
+        id="tone"
+        label="Tone"
+        value="info"
+        onChange={() => {}}
+        options={[{ value: 'info', label: 'Info' }]}
+      />,
+    );
+
+    const select = screen.getByLabelText('Tone');
+    expect(select).toHaveClass('appearance-none', 'pe-9');
+    expect(select.parentElement?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 });

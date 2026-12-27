@@ -45,12 +45,12 @@ describe('form control affordances', () => {
     );
 
     const formFieldInput = screen.getByLabelText('Email');
-    expect(formFieldInput).toHaveAttribute('aria-describedby', 'email-hint email-error');
+    expect(formFieldInput).toHaveAttribute('aria-describedby', 'email-description email-error');
     expect(formFieldInput).toHaveAttribute('aria-invalid', 'true');
     for (const token of (formFieldInput.getAttribute('aria-describedby') ?? '').split(' ')) {
       expect(document.getElementById(token)).toBeInTheDocument();
     }
-    expect(screen.getByText('We never share it.')).toHaveAttribute('id', 'email-hint');
+    expect(screen.getByText('We never share it.')).toHaveAttribute('id', 'email-description');
     expect(screen.getByRole('alert')).toHaveAttribute('id', 'email-error');
     formField.unmount();
 
@@ -86,8 +86,8 @@ describe('form control affordances', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     const hintOnlyFormField = screen.getByLabelText('Nickname');
-    expect(hintOnlyFormField).toHaveAttribute('aria-describedby', 'nickname-hint');
-    expect(screen.getByText('Optional.')).toHaveAttribute('id', 'nickname-hint');
+    expect(hintOnlyFormField).toHaveAttribute('aria-describedby', 'nickname-description');
+    expect(screen.getByText('Optional.')).toHaveAttribute('id', 'nickname-description');
     expect(hintOnlyFormField).not.toHaveAttribute('aria-invalid');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     hintOnly.unmount();

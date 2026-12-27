@@ -150,7 +150,7 @@ export function Input({
       ref={ref}
       id={field.id}
       aria-describedby={ariaDescribedBy ?? field.describedBy}
-      aria-invalid={ariaInvalid ?? field.invalid}
+      aria-invalid={ariaInvalid ?? (field.invalid ? true : undefined)}
       className={cn(INPUT_STYLES, className)}
       {...props}
     />
@@ -172,7 +172,7 @@ export function Select({
         ref={ref}
         id={field.id}
         aria-describedby={ariaDescribedBy ?? field.describedBy}
-        aria-invalid={ariaInvalid ?? field.invalid}
+        aria-invalid={ariaInvalid ?? (field.invalid ? true : undefined)}
         className={cn(SELECT_STYLES, className)}
         {...props}
       />
@@ -200,7 +200,7 @@ export function Textarea({
       ref={ref}
       id={field.id}
       aria-describedby={ariaDescribedBy ?? field.describedBy}
-      aria-invalid={ariaInvalid ?? field.invalid}
+      aria-invalid={ariaInvalid ?? (field.invalid ? true : undefined)}
       className={cn(TEXTAREA_STYLES, className)}
       {...props}
     />
@@ -255,12 +255,7 @@ export function FormField({
 }: FormFieldProps) {
   const [focused, setFocused] = useState(false);
   const masked = Boolean(secretSet) && !value && !focused;
-  const hintId = hint ? `${id}-hint` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
-
-  const inputProps = {
-    id,
+  const controlProps = {
     value: masked ? '••••••••••••••••••••' : value,
     onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(e.target.value),
     onFocus: () => setFocused(true),
@@ -270,47 +265,23 @@ export function FormField({
     required,
     autoComplete,
     minLength,
-    'aria-describedby': describedBy,
-    'aria-invalid': error ? true : undefined,
-    className: cn(
-      type === 'textarea' ? TEXTAREA_STYLES : INPUT_STYLES,
-      type === 'textarea' && 'font-mono',
-      masked && 'text-fg-subtle',
-    ),
+    className: cn(type === 'textarea' && 'font-mono', masked && 'text-fg-subtle'),
   };
 
   return (
-    <div className={`space-y-1.5 ${className}`}>
-      <label htmlFor={id} className="block text-label font-medium text-fg-muted">
-        {label}
-      </label>
+    <Field id={id} label={label} hint={hint} error={error} className={className}>
       {type === 'textarea' ? (
-        <textarea {...inputProps} rows={rows} />
+        <Textarea {...controlProps} rows={rows} />
       ) : (
-        <input
-          ref={inputRef}
+        <Input
+          {...(inputRef ? { ref: inputRef } : {})}
           type={type === 'password' ? (masked ? 'text' : 'password') : type}
           min={min}
           step={step}
-          {...inputProps}
+          {...controlProps}
         />
       )}
-      {hint ? (
-        <p id={hintId} className="text-caption text-fg-faint">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p
-          id={errorId}
-          role="alert"
-          className="flex items-start gap-1 text-caption text-danger-700"
-        >
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-          {error}
-        </p>
-      ) : null}
-    </div>
+    </Field>
   );
 }
 
@@ -325,28 +296,62 @@ interface SelectFieldProps {
 
 export function SelectField({ id, label, value, onChange, options, disabled }: SelectFieldProps) {
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-label font-medium text-fg-muted">
-        {label}
-      </label>
-      <div className="relative">
-        <select
-          id={id}
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-          className={SELECT_STYLES}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          aria-hidden
-          className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted"
-        />
+    <Field id={id} label={label}>
+      <Select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+}
+
+interface ChoiceFieldProps {
+  controlType: 'checkbox' | 'radio';
+  id: string;
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  hint?: string;
+  name?: string;
+  disabled?: boolean;
+}
+
+function ChoiceField({
+  controlType,
+  id,
+  label,
+  checked,
+  onChange,
+  hint,
+  name,
+  disabled,
+}: ChoiceFieldProps) {
+  const field = useFieldId(id);
+  const hintId = hint ? field.descriptionId : undefined;
+  return (
+    <div className="flex items-start gap-2">
+      <input
+        id={field.id}
+        type={controlType}
+        name={name}
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-describedby={hintId}
+        className={cn(CHOICE_STYLES, controlType === 'checkbox' ? 'rounded-sm' : 'rounded-full')}
+      />
+      <div>
+        <Label htmlFor={field.id} className="inline cursor-pointer font-normal text-small text-fg">
+          {label}
+        </Label>
+        {hint ? (
+          <p id={hintId} className="text-caption text-fg-faint">
+            {hint}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -360,30 +365,8 @@ interface CheckboxFieldProps {
   hint?: string;
 }
 
-export function CheckboxField({ id, label, checked, onChange, hint }: CheckboxFieldProps) {
-  const hintId = hint ? `${id}-hint` : undefined;
-  return (
-    <div className="flex items-start gap-2">
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        aria-describedby={hintId}
-        className={cn(CHOICE_STYLES, 'rounded-sm')}
-      />
-      <div>
-        <label htmlFor={id} className="cursor-pointer text-small text-fg">
-          {label}
-        </label>
-        {hint ? (
-          <p id={hintId} className="text-caption text-fg-faint">
-            {hint}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
+export function CheckboxField(props: CheckboxFieldProps) {
+  return <ChoiceField controlType="checkbox" {...props} />;
 }
 
 interface CheckboxGroupProps {
@@ -438,40 +421,8 @@ interface RadioFieldProps {
 }
 
 /** Single radio control with the shared control-system treatment. */
-export function RadioField({
-  id,
-  label,
-  checked,
-  onChange,
-  hint,
-  name,
-  disabled,
-}: RadioFieldProps) {
-  const hintId = hint ? `${id}-hint` : undefined;
-  return (
-    <div className="flex items-start gap-2">
-      <input
-        id={id}
-        type="radio"
-        name={name}
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-        aria-describedby={hintId}
-        className={cn(CHOICE_STYLES, 'rounded-full')}
-      />
-      <div>
-        <label htmlFor={id} className="cursor-pointer text-small text-fg">
-          {label}
-        </label>
-        {hint ? (
-          <p id={hintId} className="text-caption text-fg-faint">
-            {hint}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
+export function RadioField(props: RadioFieldProps) {
+  return <ChoiceField controlType="radio" {...props} />;
 }
 
 interface RadioGroupProps {
