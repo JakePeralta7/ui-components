@@ -27,6 +27,14 @@ submodule pinning remains in effect until each host migrates to the registry.
 
 - Documentation: slimmed the root `AGENTS.md` for token efficiency by moving verbose module/manifest/script/host-consumption reference detail into the new `docs/web.md`; commands, verification gates, invariants, publication/versioning gates and secret/no-publish boundaries remain in `AGENTS.md` with links.
 
+## [2.5.3] - 2026-12-30
+
+### Changed
+
+- Refactored internal navigation, form-field, dialog/overlay and command-palette helpers into shared pieces (including `DialogShell` and `navGroups`), keeping the public component APIs additive and unchanged.
+- Documentation: slimmed the root `AGENTS.md` and moved web implementation detail into `docs/web.md`.
+- Tooling: refreshed the Dependabot npm dev-dependency group and GitHub Actions pins.
+
 ## [2.5.2] - 2026-12-26
 
 ### Fixed

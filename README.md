@@ -1,13 +1,13 @@
 # UI Components
 
-[![Socket Badge](https://badge.socket.dev/npm/package/@jakeperalta7/ui-components/2.5.2)](https://socket.dev/npm/package/%40jakeperalta7%2Fui-components)
+[![Socket Badge](https://badge.socket.dev/npm/package/@jakeperalta7/ui-components/2.5.3)](https://socket.dev/npm/package/%40jakeperalta7%2Fui-components)
 
 Shared React primitives, layouts, and design tokens for the ui-components product family. Install the public package; consuming apps compile its source with Vite and Tailwind CSS.
 
 ## Install
 
 ```sh
-pnpm add @jakeperalta7/ui-components@2.5.2
+pnpm add @jakeperalta7/ui-components@2.5.3
 ```
 
 Required peers: React and React DOM 19, `lucide-react`, `tailwind-merge`, Radix UI (`dialog`, `dropdown-menu`, `popover`, `slot`, `switch`), and Tailwind CSS 4 with `@tailwindcss/vite` and `tw-animate-css`. The package is public and installs without authentication.
