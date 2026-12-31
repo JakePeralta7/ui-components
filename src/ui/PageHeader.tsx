@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '../lib/cn';
 
 export interface PageHeaderProps {
   title?: ReactNode;
@@ -23,7 +24,7 @@ export function PageHeader({
   id,
 }: PageHeaderProps) {
   return (
-    <div className={`flex items-center justify-between gap-4 ${className}`}>
+    <div className={cn('flex items-center justify-between gap-4', className)}>
       <div className="min-w-0">
         {title ? (
           <Heading id={id} className="text-section-title text-fg">

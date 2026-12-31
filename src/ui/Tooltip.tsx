@@ -14,6 +14,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { cn } from '../lib/cn';
 
 type Position = 'top' | 'bottom' | 'left' | 'right';
 
@@ -200,7 +201,10 @@ export function Tooltip({ content, children, position = 'top', delay = 300 }: To
               id={tooltipId}
               role="tooltip"
               style={{ top: coords.top, left: coords.left }}
-              className={`pointer-events-none fixed z-tooltip max-w-80 rounded-md border border-border/70 bg-bg-surface px-2.5 py-1.5 text-caption text-fg shadow-md ${positionStyles[position]}`}
+              className={cn(
+                'pointer-events-none fixed z-tooltip max-w-80 rounded-md border border-border/70 bg-bg-surface px-2.5 py-1.5 text-caption text-fg shadow-md',
+                positionStyles[position],
+              )}
             >
               {content}
             </div>,

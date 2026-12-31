@@ -189,7 +189,7 @@ function normalizePageSize(pageSize: number | undefined): number {
 const SKELETON_WIDTHS = ['w-2/5', 'w-3/5', 'w-1/2', 'w-4/5', 'w-1/4', 'w-3/4'] as const;
 
 function SkeletonCell({ widthClass }: { widthClass: string }) {
-  return <div className={`shimmer h-4 rounded ${widthClass}`} />;
+  return <div className={cn('shimmer h-4 rounded', widthClass)} />;
 }
 
 function SkeletonRow({
@@ -498,7 +498,7 @@ export function DataTable<T>({
           <thead className="bg-bg-muted/60">
             <tr>
               {selectionEnabled ? (
-                <th scope="col" className={`${stickyHeaderClass} w-10`}>
+                <th scope="col" className={cn(stickyHeaderClass, 'w-10')}>
                   <input
                     ref={selectAllRef}
                     type="checkbox"
@@ -511,7 +511,7 @@ export function DataTable<T>({
                 </th>
               ) : null}
               {expandable ? (
-                <th scope="col" className={`${stickyHeaderClass} w-10`}>
+                <th scope="col" className={cn(stickyHeaderClass, 'w-10')}>
                   <span className="sr-only">Details</span>
                 </th>
               ) : null}
@@ -578,16 +578,16 @@ export function DataTable<T>({
             {filtersVisible ? (
               <tr>
                 {selectionEnabled ? (
-                  <th scope="col" className={`${filterCellClass} bg-bg-muted/40`} />
+                  <th scope="col" className={cn(filterCellClass, 'bg-bg-muted/40')} />
                 ) : null}
                 {expandable ? (
-                  <th scope="col" className={`${filterCellClass} bg-bg-muted/40`} />
+                  <th scope="col" className={cn(filterCellClass, 'bg-bg-muted/40')} />
                 ) : null}
                 {normalizedColumns.map((col) => (
                   <th
                     key={col.id}
                     scope="col"
-                    className={`${filterCellClass} bg-bg-muted/40 text-start font-normal`}
+                    className={cn(filterCellClass, 'bg-bg-muted/40 text-start font-normal')}
                   >
                     {col.filterable ? (
                       <div className="relative">
@@ -732,7 +732,7 @@ export function DataTable<T>({
                       {normalizedColumns.map((col) => {
                         const content = col.cell(item);
                         return (
-                          <td key={col.id} className={`${bodyCellClass} ${col.className || ''}`}>
+                          <td key={col.id} className={cn(bodyCellClass, col.className)}>
                             {content}
                           </td>
                         );

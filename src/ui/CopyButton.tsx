@@ -1,6 +1,7 @@
 import { Check, Copy, TriangleExclamationPoint } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { cn } from '../lib/cn';
 
 export interface CopyButtonProps {
   value: string;
@@ -79,9 +80,12 @@ export function CopyButton({
       title={status === 'error' ? 'Copy failed — select and copy manually' : `Copy ${label}`}
       aria-label={`${label}: ${message}`}
       data-status={status}
-      className={`focus-ring inline-flex shrink-0 items-center gap-1 rounded-sm text-small transition-colors duration-fast ${
-        status === 'error' ? 'text-danger-500' : 'text-fg-faint hover:text-fg'
-      } ${showLabel || status !== 'idle' ? '' : 'opacity-75 group-hover:opacity-100'} ${className}`}
+      className={cn(
+        'focus-ring inline-flex shrink-0 items-center gap-1 rounded-sm text-small transition-colors duration-fast',
+        status === 'error' ? 'text-danger-500' : 'text-fg-faint hover:text-fg',
+        showLabel || status !== 'idle' ? '' : 'opacity-75 group-hover:opacity-100',
+        className,
+      )}
     >
       {status === 'copied' ? (
         <Check size={14} className="text-success-500" aria-hidden />

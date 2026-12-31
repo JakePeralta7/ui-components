@@ -1,4 +1,5 @@
 import { LoaderCircle } from 'lucide-react';
+import { cn } from '../lib/cn';
 
 export interface LoadingSpinnerProps {
   fullPage?: boolean;
@@ -24,7 +25,11 @@ function SpinnerIcon({ size, className = '' }: { size: SpinnerSize; className?: 
   return (
     <LoaderCircle
       data-size={size}
-      className={`${SPINNER_SIZE_CLASSES[size]} animate-spin motion-reduce:animate-none ${className}`}
+      className={cn(
+        SPINNER_SIZE_CLASSES[size],
+        'animate-spin motion-reduce:animate-none',
+        className,
+      )}
     />
   );
 }
@@ -71,5 +76,5 @@ export interface LoadingProps {
 }
 
 export function Spinner({ className = '' }: { className?: string }) {
-  return <SpinnerIcon size="md" className={`text-fg-muted ${className}`} />;
+  return <SpinnerIcon size="md" className={cn('text-fg-muted', className)} />;
 }

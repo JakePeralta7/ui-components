@@ -1,6 +1,7 @@
 import { type LucideIcon, Search, SearchX } from 'lucide-react';
 import type { ComponentType, KeyboardEvent, ReactNode } from 'react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { cn } from '../lib/cn';
 import { Button } from './Button';
 import { DialogShell } from './DialogShell';
 
@@ -244,11 +245,12 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
                       e.preventDefault();
                       handleNavigate(item.to);
                     }}
-                    className={`relative mx-2 flex h-10 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+                    className={cn(
+                      'relative mx-2 flex h-10 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors',
                       isSelected
                         ? 'bg-accent-50 text-accent-700'
-                        : 'text-fg-muted hover:bg-bg-muted/70 hover:text-fg'
-                    }`}
+                        : 'text-fg-muted hover:bg-bg-muted/70 hover:text-fg',
+                    )}
                   >
                     {isSelected ? (
                       <span
@@ -258,7 +260,7 @@ export function CommandPalette({ open, onOpenChange, items, onNavigate }: Comman
                     ) : null}
                     <Icon
                       size={16}
-                      className={`shrink-0 ${isSelected ? 'text-accent-600' : 'text-fg-muted'}`}
+                      className={cn('shrink-0', isSelected ? 'text-accent-600' : 'text-fg-muted')}
                     />
                     {item.parentLabel ? <span className="sr-only">{item.parentLabel}→</span> : null}
                     <span className="truncate">{item.label}</span>
