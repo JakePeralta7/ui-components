@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '../lib/cn';
 
 export interface EmptyStateProps {
   title: string;
@@ -22,7 +23,10 @@ export function EmptyState({
   const mediaSlot = media ?? icon;
   return (
     <div
-      className={`flex flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border/70 px-6 py-10 text-center ${className}`}
+      className={cn(
+        'flex flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border/70 px-6 py-10 text-center',
+        className,
+      )}
     >
       {mediaSlot ? (
         <div className="flex size-10 items-center justify-center rounded-card bg-bg-muted text-fg-muted">

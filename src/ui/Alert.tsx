@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '../lib/cn';
 import { normalizeTone, type SemanticTone, toneSurfaceStyles } from './toneStyles';
 
 export type AlertVariant = SemanticTone | 'error' | 'warn';
@@ -25,7 +26,12 @@ export function Alert({
     <div
       role={role}
       data-tone={resolved}
-      className={`${flush ? 'w-full border-b px-page-x py-3' : 'rounded-md border p-3'} text-small ${toneSurfaceStyles[resolved]} ${className}`}
+      className={cn(
+        flush ? 'w-full border-b px-page-x py-3' : 'rounded-md border p-3',
+        'text-small',
+        toneSurfaceStyles[resolved],
+        className,
+      )}
     >
       {children}
     </div>

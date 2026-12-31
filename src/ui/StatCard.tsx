@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '../lib/cn';
 import { useUiRouter } from '../router';
 import { Card } from './Card';
 import { ErrorState } from './ErrorState';
@@ -53,7 +54,7 @@ export function StatCard({
   } else {
     content = (
       <div className="flex items-center gap-3">
-        {icon ? <div className={`p-2 rounded-lg ${iconClassName}`}>{icon}</div> : null}
+        {icon ? <div className={cn('p-2 rounded-lg', iconClassName)}>{icon}</div> : null}
         <div>
           <p className="text-sm text-fg-muted">{label}</p>
           <p className={valueClassName}>{value ?? children}</p>

@@ -20,9 +20,9 @@
  *
  * Usage: node scripts/check-deprecated-aliases.mjs [--root <dir>]
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isMain, repoRootFromMeta, walkFiles } from './_lib.mjs';
 
 export const DEPRECATED_ALIASES = [
   {
@@ -95,29 +95,21 @@ export function collectViolations(files, aliases = DEPRECATED_ALIASES) {
   return violations;
 }
 
-function walk(dir, root, out) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, root, out);
-    else if (entry.isFile())
-      out.push({ path: path.relative(root, full), content: readFileSync(full, 'utf8') });
-  }
-  return out;
-}
-
 export function main(argv = process.argv.slice(2)) {
   const rootIndex = argv.indexOf('--root');
   const root =
-    rootIndex >= 0
-      ? path.resolve(argv[rootIndex + 1])
-      : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+    rootIndex >= 0 ? path.resolve(argv[rootIndex + 1]) : repoRootFromMeta(import.meta.url);
   const srcDir = path.join(root, 'src');
   if (!existsSync(srcDir)) {
     console.error(`check-deprecated-aliases: no src/ directory under ${root}`);
     process.exitCode = 1;
     return;
   }
-  const violations = collectViolations(walk(srcDir, root, []));
+  const files = walkFiles(srcDir).map((full) => ({
+    path: path.relative(root, full),
+    content: readFileSync(full, 'utf8'),
+  }));
+  const violations = collectViolations(files);
   for (const violation of violations) {
     console.error(`${violation.path}:${violation.line} [${violation.rule}] ${violation.detail}.`);
   }
@@ -131,6 +123,4 @@ export function main(argv = process.argv.slice(2)) {
   );
 }
 
-const isMain =
-  process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
-if (isMain) main();
+if (isMain(import.meta.url)) main();

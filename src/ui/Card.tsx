@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode } from 'react';
+import { cn } from '../lib/cn';
 
 type Padding = 'none' | 'sm' | 'md' | 'lg';
 type Variant = 'default' | 'bordered';
@@ -33,7 +34,7 @@ export function Card({
   ...props
 }: CardProps) {
   return (
-    <div {...props} className={`${variantStyles[variant]} ${paddingStyles[padding]} ${className}`}>
+    <div {...props} className={cn(variantStyles[variant], paddingStyles[padding], className)}>
       {children}
     </div>
   );
@@ -57,7 +58,10 @@ export function CardHeader({
   return (
     <div
       {...props}
-      className={`flex flex-wrap items-start justify-between gap-4 border-b border-border/60 px-5 py-4 ${className}`}
+      className={cn(
+        'flex flex-wrap items-start justify-between gap-4 border-b border-border/60 px-5 py-4',
+        className,
+      )}
     >
       <div className="min-w-0 flex-1">
         {title ? (
@@ -77,7 +81,7 @@ export function CardHeader({
 
 export function CardBody({ className = '', children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...props} className={`px-5 pb-5 pt-0 ${className}`}>
+    <div {...props} className={cn('px-5 pb-5 pt-0', className)}>
       {children}
     </div>
   );
@@ -85,7 +89,7 @@ export function CardBody({ className = '', children, ...props }: HTMLAttributes<
 
 export function CardFooter({ className = '', children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...props} className={`flex items-center px-5 pb-5 pt-0 ${className}`}>
+    <div {...props} className={cn('flex items-center px-5 pb-5 pt-0', className)}>
       {children}
     </div>
   );

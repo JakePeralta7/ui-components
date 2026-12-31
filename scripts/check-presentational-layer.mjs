@@ -17,10 +17,10 @@
  *   node scripts/check-presentational-layer.mjs
  *   node scripts/check-presentational-layer.mjs --root <dir>
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseSync } from 'oxc-parser';
+import { isMain, parseRootArg, repoRootFromMeta, walkFiles } from './_lib.mjs';
 
 export const PRESENTATIONAL_DIRS = ['src/ui', 'src/layout'];
 
@@ -115,19 +115,10 @@ function collectModuleRequests(source, filePath) {
 }
 
 function listSourceFiles(dir) {
-  const files = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...listSourceFiles(full));
-    } else if (
-      /\.(?:ts|tsx)$/.test(entry.name) &&
-      !/\.(?:test|stories)\.(?:ts|tsx)$/.test(entry.name)
-    ) {
-      files.push(full);
-    }
-  }
-  return files;
+  return walkFiles(
+    dir,
+    (_full, name) => /\.(?:ts|tsx)$/.test(name) && !/\.(?:test|stories)\.(?:ts|tsx)$/.test(name),
+  );
 }
 
 /**
@@ -164,24 +155,14 @@ export function checkPresentationalLayer(root = path.resolve(process.cwd())) {
   return { problems, filesChecked };
 }
 
-function parseArgs(argv) {
-  const args = { root: undefined };
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--root' && argv[i + 1]) args.root = argv[++i];
-    else return { error: `unknown or incomplete argument: ${argv[i]}` };
-  }
-  return args;
-}
-
 export function main(argv = process.argv.slice(2)) {
-  const args = parseArgs(argv);
+  const args = parseRootArg(argv);
   if (args.error) {
     console.error('Usage: check-presentational-layer.mjs [--root <dir>]');
     console.error(args.error);
     return 2;
   }
-  const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-  const root = args.root ? path.resolve(args.root) : path.resolve(scriptDir, '..');
+  const root = args.root ? path.resolve(args.root) : repoRootFromMeta(import.meta.url);
   let result;
   try {
     result = checkPresentationalLayer(root);
@@ -201,9 +182,6 @@ export function main(argv = process.argv.slice(2)) {
   return 0;
 }
 
-const isMain =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
-if (isMain) {
+if (isMain(import.meta.url)) {
   process.exit(main());
 }

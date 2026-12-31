@@ -1,4 +1,6 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: skeleton placeholders are positional and never reorder
+import { cn } from '../lib/cn';
+
 interface SkeletonProps {
   lines?: number;
   height?: string;
@@ -16,17 +18,17 @@ export function Skeleton({
   className = '',
 }: SkeletonProps) {
   if (variant === 'circle') {
-    return <div aria-hidden="true" className={`shimmer size-10 rounded-full ${className}`} />;
+    return <div aria-hidden="true" className={cn('shimmer size-10 rounded-full', className)} />;
   }
 
   if (variant === 'text') {
     const count = Math.max(lines, 1);
     return (
-      <div aria-hidden="true" className={`space-y-2 ${className}`}>
+      <div aria-hidden="true" className={cn('space-y-2', className)}>
         {Array.from({ length: count }, (_, i) => (
           <div
             key={i}
-            className={`shimmer h-3 rounded-sm ${TEXT_WIDTHS[i % TEXT_WIDTHS.length]}`}
+            className={cn('shimmer h-3 rounded-sm', TEXT_WIDTHS[i % TEXT_WIDTHS.length])}
           />
         ))}
       </div>
@@ -34,8 +36,8 @@ export function Skeleton({
   }
 
   return (
-    <div aria-hidden="true" className={`space-y-4 ${className}`}>
-      <div className={`shimmer ${height} w-48 rounded-md`} />
+    <div aria-hidden="true" className={cn('space-y-4', className)}>
+      <div className={cn('shimmer w-48 rounded-md', height)} />
       {lines > 0
         ? Array.from({ length: lines }, (_, i) => (
             <div key={i} className="shimmer h-32 rounded-card" />
