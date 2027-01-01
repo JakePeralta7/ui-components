@@ -787,6 +787,50 @@ describe('DataTable shift-range selection', () => {
     expect(selectedIds()).toBe('3');
   });
 
+  it('does not keep a stale self-clear anchor when a parent rejects our clear and later replaces selection', () => {
+    function RejectingParentHarness() {
+      const [selected, setSelected] = useState<ReadonlySet<string | number>>(new Set(['1']));
+      return (
+        <>
+          <output data-testid="selected-ids">{[...selected].map(String).sort().join(',')}</output>
+          <button type="button" onClick={() => setSelected(new Set(['2']))}>
+            Replace selection
+          </button>
+          <button type="button" onClick={() => setSelected(new Set())}>
+            External clear
+          </button>
+          <DataTable
+            columns={columns}
+            data={fourRows}
+            keyExtractor={(row) => row.id}
+            selectedKeys={selected}
+            onSelectionChange={(next) => {
+              // Simulate a controlled parent that rejects our clear-to-empty update.
+              if (next.size === 0) return;
+              setSelected(next);
+            }}
+            selectionLabel={(row) => `Select ${row.name}`}
+          />
+        </>
+      );
+    }
+    render(<RejectingParentHarness />);
+
+    // Our clear-to-empty (Alpha off) is rejected, so the empty boolean never flips.
+    fireEvent.click(checkbox('Alpha'));
+    expect(selectedIds()).toBe('1');
+
+    // Later the parent replaces selection non-empty; the stale marker must clear.
+    fireEvent.click(screen.getByRole('button', { name: 'Replace selection' }));
+    expect(selectedIds()).toBe('2');
+
+    // External clear now resets the anchor, so shift-click only toggles Gamma.
+    fireEvent.click(screen.getByRole('button', { name: 'External clear' }));
+    expect(selectedIds()).toBe('');
+    shiftClick('Gamma');
+    expect(selectedIds()).toBe('3');
+  });
+
   it('keeps the anchor when the last selected row is toggled off from the checkbox', () => {
     render(<SelectionHarness />);
 

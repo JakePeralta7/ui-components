@@ -433,14 +433,20 @@ export function DataTable<T>({
     }
   }, [someProcessedSelected, allProcessedSelected]);
 
+  const selectionEmpty = selectedKeySet.size === 0;
+  // Clear a self-clear marker whenever a new selection is observed non-empty,
+  // even if a controlled parent rejected/coalesced our empty update so the
+  // empty boolean never flipped.
+  useEffect(() => {
+    if (selectedKeySet.size > 0) {
+      selfClearedSelectionRef.current = false;
+    }
+  }, [selectedKeySet]);
+
   // Reset the range anchor when selection is cleared externally, but keep the
   // anchor set by our own toggle when clearing the final selected row.
-  const selectionEmpty = selectedKeySet.size === 0;
   useEffect(() => {
-    if (!selectionEmpty) {
-      selfClearedSelectionRef.current = false;
-      return;
-    }
+    if (!selectionEmpty) return;
     if (selfClearedSelectionRef.current) {
       selfClearedSelectionRef.current = false;
       return;
