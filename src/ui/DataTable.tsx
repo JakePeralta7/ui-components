@@ -52,6 +52,11 @@ export interface Column<T> {
   headerClassName?: string;
 }
 
+interface DataTableCardSelection {
+  selected: boolean;
+  toggle: (shiftKey?: boolean) => void;
+}
+
 export interface DataTableProps<T> {
   columns: Column<T>[];
   data?: T[];
@@ -79,8 +84,11 @@ export interface DataTableProps<T> {
   /**
    * Optional mobile card renderer. When provided, the table is hidden below
    * `md` and each visible row is rendered through this function instead.
+   * When controlled selection is enabled, the renderer also receives an
+   * optional selection context (`selected` plus `toggle(shiftKey?)`) that
+   * shares the table checkboxes' anchor and shift-range behavior.
    */
-  renderCard?: (item: T) => ReactNode;
+  renderCard?: (item: T, selection?: DataTableCardSelection) => ReactNode;
   /** Rows per page; use `Infinity` to render every row at once. */
   pageSize?: number;
   /**
@@ -126,7 +134,9 @@ export interface DataTableProps<T> {
    * rows (provide a stable `keyExtractor` — index keys shift under filtering).
    * When `selectedKeys` or `onSelectionChange` is provided, a checkbox column
    * is prepended, with a select-all header checkbox scoped to the currently
-   * filtered rows.
+   * filtered rows. Plain checkbox clicks toggle one row; shift-click toggles
+   * the inclusive range from the last plain-toggled anchor in the current
+   * processed (filtered/sorted, pre-pagination) order.
    */
   selectedKeys?: ReadonlySet<string | number>;
   /** Called with the next selected-key set when a row or select-all checkbox changes. */
@@ -174,6 +184,12 @@ function rawValue<T>(item: T, col: NormalizedColumn<T>): string {
   if (col.filterValue) return col.filterValue(item);
   if (col.sortValue) return String(col.sortValue(item));
   return String(item[col.id as keyof T] ?? '');
+}
+
+function hasShiftKey(event: { nativeEvent: Event }): boolean {
+  // React's ChangeEvent typing omits modifier keys, but checkbox change events
+  // originate from a native MouseEvent/click that carries `shiftKey`.
+  return (event.nativeEvent as unknown as { shiftKey?: boolean }).shiftKey === true;
 }
 
 function normalizePageSize(pageSize: number | undefined): number {
@@ -268,6 +284,8 @@ export function DataTable<T>({
   const [internalExpandedKeys, setInternalExpandedKeys] =
     useState<ReadonlySet<string | number>>(EMPTY_SELECTION);
   const selectAllRef = useRef<HTMLInputElement>(null);
+  const selectionAnchorRef = useRef<string | number | null>(null);
+  const selfClearedSelectionRef = useRef(false);
   const expandedIdPrefix = useId().replace(/:/g, '');
 
   const normalizedColumns = useMemo(() => columns.map(normalizeColumn), [columns]);
@@ -415,25 +433,69 @@ export function DataTable<T>({
     }
   }, [someProcessedSelected, allProcessedSelected]);
 
-  const toggleRowSelection = (key: string | number) => {
+  // Reset the range anchor when selection is cleared externally, but keep the
+  // anchor set by our own toggle when clearing the final selected row.
+  const selectionEmpty = selectedKeySet.size === 0;
+  useEffect(() => {
+    if (!selectionEmpty) {
+      selfClearedSelectionRef.current = false;
+      return;
+    }
+    if (selfClearedSelectionRef.current) {
+      selfClearedSelectionRef.current = false;
+      return;
+    }
+    selectionAnchorRef.current = null;
+  }, [selectionEmpty]);
+
+  const toggleRowSelection = (key: string | number, shiftKey = false) => {
     if (!onSelectionChange) return;
     const next = new Set(selectedKeySet);
-    if (next.has(key)) {
-      next.delete(key);
+    const clickedIndex = processedRowKeys.indexOf(key);
+    const anchorKey = selectionAnchorRef.current;
+    const anchorIndex = anchorKey === null ? -1 : processedRowKeys.indexOf(anchorKey);
+
+    if (!shiftKey || anchorIndex === -1 || clickedIndex === -1) {
+      // Plain toggle, or shift-click with a missing/stale anchor: toggle the
+      // clicked row and move the anchor to it.
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      selectionAnchorRef.current = key;
     } else {
-      next.add(key);
+      // Inclusive range in current processed order (filtered/sorted, before
+      // pagination). If the target is selected, deselect the whole range;
+      // otherwise select it. Shift-click keeps the existing anchor.
+      const start = Math.min(anchorIndex, clickedIndex);
+      const end = Math.max(anchorIndex, clickedIndex);
+      const shouldSelect = !selectedKeySet.has(key);
+      for (let index = start; index <= end; index++) {
+        const rangeKey = processedRowKeys[index];
+        if (rangeKey === undefined) continue;
+        if (shouldSelect) {
+          next.add(rangeKey);
+        } else {
+          next.delete(rangeKey);
+        }
+      }
     }
+
+    if (next.size === 0) selfClearedSelectionRef.current = true;
     onSelectionChange(next);
   };
 
   const toggleSelectAllRows = () => {
     if (!onSelectionChange) return;
+    selectionAnchorRef.current = null;
     const next = new Set(selectedKeySet);
     if (allProcessedSelected) {
       for (const key of processedRowKeys) next.delete(key);
     } else {
       for (const key of processedRowKeys) next.add(key);
     }
+    if (next.size === 0) selfClearedSelectionRef.current = true;
     onSelectionChange(next);
   };
 
@@ -710,7 +772,7 @@ export function DataTable<T>({
                             aria-label={selectionLabel?.(item) ?? 'Select row'}
                             checked={selectedKeySet.has(rowKey)}
                             readOnly={onSelectionChange === undefined}
-                            onChange={() => toggleRowSelection(rowKey)}
+                            onChange={(event) => toggleRowSelection(rowKey, hasShiftKey(event))}
                             className={checkboxClassName}
                           />
                         </td>
@@ -755,9 +817,18 @@ export function DataTable<T>({
 
       {showCards ? (
         <ul className="divide-y divide-border md:hidden">
-          {visibleRows.map((item, index) => (
-            <li key={getRowKey(item, startIndex + index)}>{renderCard?.(item)}</li>
-          ))}
+          {visibleRows.map((item, index) => {
+            const rowKey = getRowKey(item, startIndex + index);
+            const selection = selectionEnabled
+              ? {
+                  selected: selectedKeySet.has(rowKey),
+                  toggle: (shiftKey?: boolean) => toggleRowSelection(rowKey, shiftKey),
+                }
+              : undefined;
+            return (
+              <li key={rowKey}>{selection ? renderCard?.(item, selection) : renderCard?.(item)}</li>
+            );
+          })}
         </ul>
       ) : null}
 

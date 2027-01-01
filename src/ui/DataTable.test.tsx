@@ -636,6 +636,231 @@ describe('DataTable', () => {
   });
 });
 
+describe('DataTable shift-range selection', () => {
+  const fourRows: Row[] = [
+    { id: '1', name: 'Alpha' },
+    { id: '2', name: 'Beta' },
+    { id: '3', name: 'Gamma' },
+    { id: '4', name: 'Delta' },
+  ];
+
+  function SelectionHarness({
+    data = fourRows,
+    initialSelected = [],
+    ...props
+  }: Partial<DataTableProps<Row>> & { initialSelected?: string[] }) {
+    const [selected, setSelected] = useState<ReadonlySet<string | number>>(
+      new Set(initialSelected),
+    );
+    return (
+      <>
+        <output data-testid="selected-ids">{[...selected].map(String).sort().join(',')}</output>
+        <button type="button" onClick={() => setSelected(new Set())}>
+          Clear selection
+        </button>
+        <DataTable
+          columns={columns}
+          data={data}
+          keyExtractor={(row) => row.id}
+          selectedKeys={selected}
+          onSelectionChange={setSelected}
+          selectionLabel={(row) => `Select ${row.name}`}
+          {...props}
+        />
+      </>
+    );
+  }
+
+  const selectedIds = () => screen.getByTestId('selected-ids').textContent;
+  const checkbox = (name: string) => screen.getByRole('checkbox', { name: `Select ${name}` });
+  const shiftClick = (name: string) => fireEvent.click(checkbox(name), { shiftKey: true });
+
+  it('selects a forward inclusive range and unselects a selected target range without moving the anchor', () => {
+    render(<SelectionHarness />);
+
+    fireEvent.click(checkbox('Beta'));
+    expect(selectedIds()).toBe('2');
+
+    shiftClick('Delta');
+    expect(selectedIds()).toBe('2,3,4');
+
+    // Anchor stayed on Beta: unselecting Gamma removes Beta..Gamma, leaving Delta.
+    shiftClick('Gamma');
+    expect(selectedIds()).toBe('4');
+  });
+
+  it('selects a backward inclusive range from the anchor', () => {
+    render(<SelectionHarness />);
+
+    fireEvent.click(checkbox('Delta'));
+    expect(selectedIds()).toBe('4');
+
+    shiftClick('Beta');
+    expect(selectedIds()).toBe('2,3,4');
+  });
+
+  it('falls back to a plain toggle when the anchor is missing or stale', () => {
+    render(<SelectionHarness initialSelected={['4']} />);
+
+    // No anchor yet: shift-click toggles Beta and sets it as the anchor.
+    shiftClick('Beta');
+    expect(selectedIds()).toBe('2,4');
+
+    // The new anchor is valid: unselecting Delta removes the Beta..Delta range.
+    shiftClick('Delta');
+    expect(selectedIds()).toBe('');
+  });
+
+  it('falls back to a plain toggle and re-anchors when the anchor is filtered out', () => {
+    render(<SelectionHarness />);
+
+    fireEvent.click(checkbox('Delta'));
+    expect(selectedIds()).toBe('4');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
+      target: { value: 'Alpha' },
+    });
+    // Delta is filtered out, so the anchor is stale: toggle Alpha and anchor it.
+    shiftClick('Alpha');
+    expect(selectedIds()).toBe('1,4');
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
+      target: { value: '' },
+    });
+    // Range now starts at Alpha (not the stale Delta), so Gamma stays unselected.
+    shiftClick('Beta');
+    expect(selectedIds()).toBe('1,2,4');
+  });
+
+  it('uses the current filtered order for ranges', () => {
+    render(<SelectionHarness />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show filters' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Filter Name' }), {
+      target: { value: 'ta' },
+    });
+    // Filtered order is Beta, Delta; Gamma (which sits between them in data order) is excluded.
+    fireEvent.click(checkbox('Beta'));
+    shiftClick('Delta');
+    expect(selectedIds()).toBe('2,4');
+  });
+
+  it('uses the current sorted order for ranges', () => {
+    render(<SelectionHarness />);
+
+    const sort = screen.getByRole('button', { name: 'Sort by Name' });
+    fireEvent.click(sort);
+    fireEvent.click(sort);
+    // Descending processed order is Gamma, Delta, Beta, Alpha.
+    fireEvent.click(checkbox('Gamma'));
+    shiftClick('Beta');
+    expect(selectedIds()).toBe('2,3,4');
+  });
+
+  it('ranges across pages using processed order before pagination', () => {
+    render(<SelectionHarness pageSize={2} />);
+
+    fireEvent.click(checkbox('Alpha'));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    shiftClick('Delta');
+    expect(selectedIds()).toBe('1,2,3,4');
+  });
+
+  it('resets the anchor on select-all and external clearing', () => {
+    const { unmount } = render(<SelectionHarness />);
+
+    fireEvent.click(checkbox('Alpha'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
+    expect(selectedIds()).toBe('1,2,3,4');
+    // Anchor reset: shift-clicking Beta simply toggles Beta off instead of a range.
+    shiftClick('Beta');
+    expect(selectedIds()).toBe('1,3,4');
+    unmount();
+
+    render(<SelectionHarness />);
+    fireEvent.click(checkbox('Alpha'));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(selectedIds()).toBe('');
+    // Anchor reset by external clear: shift-clicking Gamma toggles only Gamma.
+    shiftClick('Gamma');
+    expect(selectedIds()).toBe('3');
+  });
+
+  it('keeps the anchor when the last selected row is toggled off from the checkbox', () => {
+    render(<SelectionHarness />);
+
+    fireEvent.click(checkbox('Alpha'));
+    fireEvent.click(checkbox('Alpha'));
+    expect(selectedIds()).toBe('');
+
+    // The plain toggle anchored Alpha, so shift-clicking Gamma selects Alpha..Gamma.
+    shiftClick('Gamma');
+    expect(selectedIds()).toBe('1,2,3');
+  });
+
+  it('passes an additive shift-aware selection context to renderCard', () => {
+    render(
+      <SelectionHarness
+        renderCard={(row, selection) => (
+          <label>
+            <input
+              type="checkbox"
+              aria-label={`Card ${row.name}`}
+              checked={selection?.selected ?? false}
+              onChange={(event) =>
+                selection?.toggle(
+                  (event.nativeEvent as unknown as { shiftKey?: boolean }).shiftKey === true,
+                )
+              }
+            />
+            {row.name}
+          </label>
+        )}
+      />,
+    );
+
+    const cardCheckbox = (name: string) => screen.getByRole('checkbox', { name: `Card ${name}` });
+
+    fireEvent.click(cardCheckbox('Alpha'));
+    expect(selectedIds()).toBe('1');
+    expect(cardCheckbox('Alpha')).toBeChecked();
+    expect(checkbox('Alpha')).toBeChecked();
+
+    fireEvent.click(cardCheckbox('Gamma'), { shiftKey: true });
+    expect(selectedIds()).toBe('1,2,3');
+    expect(cardCheckbox('Gamma')).toBeChecked();
+    expect(checkbox('Beta')).toBeChecked();
+    expect(cardCheckbox('Delta')).not.toBeChecked();
+
+    // Card clicks and table clicks share the same anchor; the anchor is still Alpha.
+    shiftClick('Delta');
+    expect(selectedIds()).toBe('1,2,3,4');
+  });
+
+  it('omits the renderCard selection context when selection is not enabled', () => {
+    const contexts: unknown[] = [];
+    renderTable({
+      renderCard: (row, selection) => {
+        contexts.push(selection);
+        return <span>{row.name}</span>;
+      },
+    });
+    expect(contexts.length).toBeGreaterThan(0);
+    expect(contexts.every((context) => context === undefined)).toBe(true);
+  });
+
+  it('does not activate the row when shift-clicking a selection checkbox', () => {
+    const onRowClick = vi.fn();
+    render(<SelectionHarness onRowClick={onRowClick} />);
+
+    fireEvent.click(checkbox('Alpha'));
+    shiftClick('Gamma');
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(selectedIds()).toBe('1,2,3');
+  });
+});
+
 // The row-activation contract is load-bearing for every consumer: a whole-row
 // click activates, except when it starts on an interactive descendant, and
 // Enter/Space activate only when the row itself owns the event target.

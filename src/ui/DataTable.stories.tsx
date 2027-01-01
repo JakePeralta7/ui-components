@@ -134,7 +134,7 @@ function SelectableTable() {
         columns={columns}
         data={data}
         keyExtractor={(r) => r.id}
-        caption="Sources (selectable)"
+        caption="Sources (selectable — shift-click selects a range)"
         selectedKeys={selected}
         onSelectionChange={setSelected}
         selectionLabel={(r) => `Select ${r.name}`}
