@@ -50,15 +50,16 @@ const EXPORT_SPEC_RE = /^type [A-Za-z_$][\w$]*$|^[A-Za-z_$][\w$]*$/;
 export const ALLOWED_EXTRA_EXPORTS = Object.freeze({
   '.': 'generated root barrel',
   './package.json': 'package metadata',
-  './adapters/*': 'optional-peer adapter source',
-  './flow/*': 'flow source and css assets',
+  './adapters/*': 'optional-peer adapter source (compatibility wildcard)',
+  './flow/*': 'flow source and css assets (compatibility wildcard)',
+  './flow/flow.css': 'flow stylesheet deep import',
   './styles/*': 'published token/theme stylesheets',
-  './test/*': 'shared host test helpers',
+  './test/*': 'shared host test helpers (compatibility wildcard)',
   './tooling/*': 'shared host tooling',
-  './ui/*': 'ui source deep imports',
-  './layout/*': 'layout source deep imports',
-  './hooks/*': 'hooks source deep imports',
-  './lib/*': 'lib source deep imports',
+  './ui/*': 'ui source deep imports (compatibility wildcard)',
+  './layout/*': 'layout source deep imports (compatibility wildcard)',
+  './hooks/*': 'hooks source deep imports (compatibility wildcard)',
+  './lib/*': 'lib source deep imports (compatibility wildcard)',
 });
 
 function bareName(spec) {

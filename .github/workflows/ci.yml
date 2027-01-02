@@ -35,6 +35,7 @@ jobs:
       - run: pnpm run check:contrast
       - run: pnpm run check:icons
       - run: pnpm run check:manifest
+      - run: pnpm run check:exports-surface
       - run: pnpm run check:storybook-themes
       - run: pnpm run check:deprecated-aliases
       - run: pnpm run check:presentational

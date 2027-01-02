@@ -99,6 +99,18 @@ to Maven Central through the human-gated `android-v<kitVersion>` release flow
 contract, and [android/README.md](android/README.md) / [android/AGENTS.md](android/AGENTS.md)
 for the package-local layout and commands.
 
+## Public API and export surface
+
+The package root (`@jakeperalta7/ui-components`) is the supported barrel for components, layouts, hooks, and utilities declared in `src/component-manifest.json`. Explicit subpath exports in `package.json` are the supported deep-import surface (for example `@ui/lib/http`, `@ui/lib/query-client`, `@ui/test/axe`, `@ui/layout/PageLayout`, `@ui/ui/Button`, `@ui/adapters/react-router`, `@ui/flow/model`).
+
+### Deprecation policy (wildcard deep imports)
+
+Wildcard exports (`./adapters/*`, `./flow/*`, `./hooks/*`, `./layout/*`, `./lib/*`, `./test/*`, `./ui/*`) remain temporarily for compatibility with existing consumers. New consumer imports should use the package root or an explicit documented subpath.
+
+Wildcard deep-import removal will be announced in a minor release, kept for at least one minor release window after that announcement, and removed only in the next major semver release. During the deprecation window, `pnpm run check:exports-surface` and `pnpm run check:manifest` enforce that explicit exports stay aligned with the manifest and that public modules are not added without an explicit export declaration.
+
+This policy does not change the source-distributed model (`src/` + `tooling/`) or the CSS-only `sideEffects` contract.
+
 ## Development
 
 Use Node `^20.19.0 || >=22.12.0` and pnpm. From the repository root:
@@ -110,6 +122,7 @@ pnpm test
 pnpm run lint
 pnpm run check:tokens
 pnpm run check:manifest
+pnpm run check:exports-surface
 pnpm run check:presentational
 pnpm run check:contrast
 pnpm run build-storybook

@@ -5,19 +5,25 @@
       "name": "useTheme",
       "entry": "./hooks/useTheme",
       "exports": ["type ResolvedTheme", "type UseThemeResult", "useIsDark", "useTheme"],
-      "multiline": true
+      "multiline": true,
+      "subpath": "./hooks/useTheme",
+      "target": "./src/hooks/useTheme.ts"
     },
     {
       "name": "AppLayout",
       "entry": "./layout/AppLayout",
       "exports": ["AppLayout", "type AppLayoutProps"],
-      "story": "layout/AppLayout.stories.tsx"
+      "story": "layout/AppLayout.stories.tsx",
+      "subpath": "./layout/AppLayout",
+      "target": "./src/layout/AppLayout.tsx"
     },
     {
       "name": "CompletionPanel",
       "entry": "./layout/CompletionPanel",
       "exports": ["CompletionPanel", "type CompletionPanelProps", "type CompletionSummaryItem"],
-      "story": "layout/CompletionPanel.stories.tsx"
+      "story": "layout/CompletionPanel.stories.tsx",
+      "subpath": "./layout/CompletionPanel",
+      "target": "./src/layout/CompletionPanel.tsx"
     },
     {
       "name": "ErrorSummary",
@@ -33,13 +39,17 @@
         "fieldErrorsToSummaryItems",
         "useErrorDocumentTitle"
       ],
-      "story": "layout/ErrorSummary.stories.tsx"
+      "story": "layout/ErrorSummary.stories.tsx",
+      "subpath": "./layout/ErrorSummary",
+      "target": "./src/layout/ErrorSummary.tsx"
     },
     {
       "name": "FirstRunShell",
       "entry": "./layout/FirstRunShell",
       "exports": ["FirstRunShell", "type FirstRunShellProps"],
-      "story": "layout/FirstRunShell.stories.tsx"
+      "story": "layout/FirstRunShell.stories.tsx",
+      "subpath": "./layout/FirstRunShell",
+      "target": "./src/layout/FirstRunShell.tsx"
     },
     {
       "name": "Nav",
@@ -61,13 +71,17 @@
         "useNavGroupExpansion",
         "useNavState"
       ],
-      "story": "layout/Nav.stories.tsx"
+      "story": "layout/Nav.stories.tsx",
+      "subpath": "./layout/Nav",
+      "target": "./src/layout/Nav.tsx"
     },
     {
       "name": "PageLayout",
       "entry": "./layout/PageLayout",
       "exports": ["PageLayout", "type PageLayoutProps"],
-      "story": "layout/PageLayout.stories.tsx"
+      "story": "layout/PageLayout.stories.tsx",
+      "subpath": "./layout/PageLayout",
+      "target": "./src/layout/PageLayout.tsx"
     },
     {
       "name": "SettingsGroup",
@@ -78,7 +92,9 @@
         "type SettingsGroupProps",
         "type SettingsGroupVariant"
       ],
-      "story": "layout/SettingsGroup.stories.tsx"
+      "story": "layout/SettingsGroup.stories.tsx",
+      "subpath": "./layout/SettingsGroup",
+      "target": "./src/layout/SettingsGroup.tsx"
     },
     {
       "name": "SettingsNavSelect",
@@ -88,19 +104,25 @@
         "type SettingsNavSelectOption",
         "type SettingsNavSelectProps"
       ],
-      "story": "layout/SettingsNavSelect.stories.tsx"
+      "story": "layout/SettingsNavSelect.stories.tsx",
+      "subpath": "./layout/SettingsNavSelect",
+      "target": "./src/layout/SettingsNavSelect.tsx"
     },
     {
       "name": "SettingsSaveBar",
       "entry": "./layout/SettingsSaveBar",
       "exports": ["SettingsSaveBar", "type SettingsSaveBarProps"],
-      "story": "layout/SettingsSaveBar.stories.tsx"
+      "story": "layout/SettingsSaveBar.stories.tsx",
+      "subpath": "./layout/SettingsSaveBar",
+      "target": "./src/layout/SettingsSaveBar.tsx"
     },
     {
       "name": "SetupStep",
       "entry": "./layout/SetupStep",
       "exports": ["SetupStep", "type SetupStepProps"],
-      "story": "layout/SetupStep.stories.tsx"
+      "story": "layout/SetupStep.stories.tsx",
+      "subpath": "./layout/SetupStep",
+      "target": "./src/layout/SetupStep.tsx"
     },
     {
       "name": "SetupWizard",
@@ -112,7 +134,9 @@
         "type SetupWizardProps",
         "type SetupWizardStep"
       ],
-      "story": "layout/SetupWizard.stories.tsx"
+      "story": "layout/SetupWizard.stories.tsx",
+      "subpath": "./layout/SetupWizard",
+      "target": "./src/layout/SetupWizard.tsx"
     },
     {
       "name": "cn",
@@ -171,26 +195,34 @@
       "name": "Alert",
       "entry": "./ui/Alert",
       "exports": ["Alert", "type AlertProps", "type AlertVariant"],
-      "story": "ui/Alert.stories.tsx"
+      "story": "ui/Alert.stories.tsx",
+      "subpath": "./ui/Alert",
+      "target": "./src/ui/Alert.tsx"
     },
     {
       "name": "Badge",
       "entry": "./ui/Badge",
       "exports": ["Badge", "type BadgeTone", "type BadgeVariant"],
-      "story": "ui/Badge.stories.tsx"
+      "story": "ui/Badge.stories.tsx",
+      "subpath": "./ui/Badge",
+      "target": "./src/ui/Badge.tsx"
     },
     {
       "name": "Breadcrumbs",
       "entry": "./ui/Breadcrumbs",
       "exports": ["type BreadcrumbItem", "Breadcrumbs", "type BreadcrumbsProps"],
       "multiline": true,
-      "story": "ui/Breadcrumbs.stories.tsx"
+      "story": "ui/Breadcrumbs.stories.tsx",
+      "subpath": "./ui/Breadcrumbs",
+      "target": "./src/ui/Breadcrumbs.tsx"
     },
     {
       "name": "BreakdownBar",
       "entry": "./ui/BreakdownBar",
       "exports": ["BreakdownBar", "type BreakdownBarProps", "type BreakdownBarSegment"],
-      "story": "ui/BreakdownBar.stories.tsx"
+      "story": "ui/BreakdownBar.stories.tsx",
+      "subpath": "./ui/BreakdownBar",
+      "target": "./src/ui/BreakdownBar.tsx"
     },
     {
       "name": "Button",
@@ -203,7 +235,9 @@
         "type ButtonVariantsOptions",
         "buttonVariants"
       ],
-      "story": "ui/Button.stories.tsx"
+      "story": "ui/Button.stories.tsx",
+      "subpath": "./ui/Button",
+      "target": "./src/ui/Button.tsx"
     },
     {
       "name": "Card",
@@ -216,7 +250,9 @@
         "type CardProps",
         "type CardSectionProps"
       ],
-      "story": "ui/Card.stories.tsx"
+      "story": "ui/Card.stories.tsx",
+      "subpath": "./ui/Card",
+      "target": "./src/ui/Card.tsx"
     },
     {
       "name": "Combobox",
@@ -230,7 +266,9 @@
         "type MultiSelectProps",
         "type SingleComboboxProps"
       ],
-      "story": "ui/Combobox.stories.tsx"
+      "story": "ui/Combobox.stories.tsx",
+      "subpath": "./ui/Combobox",
+      "target": "./src/ui/Combobox.tsx"
     },
     {
       "name": "CommandPalette",
@@ -241,44 +279,58 @@
         "type CommandPaletteTriggerProps",
         "type PaletteItem"
       ],
-      "story": "ui/CommandPalette.stories.tsx"
+      "story": "ui/CommandPalette.stories.tsx",
+      "subpath": "./ui/CommandPalette",
+      "target": "./src/ui/CommandPalette.tsx"
     },
     {
       "name": "ConfirmDialog",
       "entry": "./ui/ConfirmDialog",
       "exports": ["ConfirmDialog", "type ConfirmDialogProps"],
-      "story": "ui/ConfirmDialog.stories.tsx"
+      "story": "ui/ConfirmDialog.stories.tsx",
+      "subpath": "./ui/ConfirmDialog",
+      "target": "./src/ui/ConfirmDialog.tsx"
     },
     {
       "name": "CopyButton",
       "entry": "./ui/CopyButton",
       "exports": ["CopyButton", "type CopyButtonProps"],
-      "story": "ui/CopyButton.stories.tsx"
+      "story": "ui/CopyButton.stories.tsx",
+      "subpath": "./ui/CopyButton",
+      "target": "./src/ui/CopyButton.tsx"
     },
     {
       "name": "DataTable",
       "entry": "./ui/DataTable",
       "exports": ["type Column", "DataTable", "type DataTableProps"],
       "multiline": true,
-      "story": "ui/DataTable.stories.tsx"
+      "story": "ui/DataTable.stories.tsx",
+      "subpath": "./ui/DataTable",
+      "target": "./src/ui/DataTable.tsx"
     },
     {
       "name": "Dialog",
       "entry": "./ui/Dialog",
       "exports": ["Dialog", "type DialogProps"],
-      "story": "ui/GatewayPrimitives.stories.tsx"
+      "story": "ui/GatewayPrimitives.stories.tsx",
+      "subpath": "./ui/Dialog",
+      "target": "./src/ui/Dialog.tsx"
     },
     {
       "name": "EmptyState",
       "entry": "./ui/EmptyState",
       "exports": ["EmptyState", "type EmptyStateProps"],
-      "story": "ui/EmptyState.stories.tsx"
+      "story": "ui/EmptyState.stories.tsx",
+      "subpath": "./ui/EmptyState",
+      "target": "./src/ui/EmptyState.tsx"
     },
     {
       "name": "ErrorBoundary",
       "entry": "./ui/ErrorBoundary",
       "exports": ["ErrorBoundary"],
-      "story": "ui/ErrorBoundary.stories.tsx"
+      "story": "ui/ErrorBoundary.stories.tsx",
+      "subpath": "./ui/ErrorBoundary",
+      "target": "./src/ui/ErrorBoundary.tsx"
     },
     {
       "name": "ErrorState",
@@ -292,20 +344,26 @@
         "type FormattedApiError",
         "formatApiError"
       ],
-      "story": "ui/States.stories.tsx"
+      "story": "ui/States.stories.tsx",
+      "subpath": "./ui/ErrorState",
+      "target": "./src/ui/ErrorState.tsx"
     },
     {
       "name": "FileDropZone",
       "entry": "./ui/FileDropZone",
       "exports": ["FileDropZone", "type FileDropZoneProps"],
-      "story": "ui/FileDropZone.stories.tsx"
+      "story": "ui/FileDropZone.stories.tsx",
+      "subpath": "./ui/FileDropZone",
+      "target": "./src/ui/FileDropZone.tsx"
     },
     {
       "name": "FileTree",
       "entry": "./ui/FileTree",
       "exports": ["FileTree", "type FileTreeFile", "type FileTreeProps", "formatFileSize"],
       "multiline": true,
-      "story": "ui/FileTree.stories.tsx"
+      "story": "ui/FileTree.stories.tsx",
+      "subpath": "./ui/FileTree",
+      "target": "./src/ui/FileTree.tsx"
     },
     {
       "name": "Form",
@@ -318,7 +376,9 @@
         "RemoveButton",
         "type RemoveButtonProps"
       ],
-      "story": "ui/Form.stories.tsx"
+      "story": "ui/Form.stories.tsx",
+      "subpath": "./ui/Form",
+      "target": "./src/ui/Form.tsx"
     },
     {
       "name": "FormField",
@@ -340,7 +400,9 @@
         "Textarea",
         "useFieldId"
       ],
-      "story": "ui/FormField.stories.tsx"
+      "story": "ui/FormField.stories.tsx",
+      "subpath": "./ui/FormField",
+      "target": "./src/ui/FormField.tsx"
     },
     {
       "name": "KonamiBomb",
@@ -351,7 +413,9 @@
         "KonamiBomb",
         "type KonamiBombProps"
       ],
-      "story": "ui/KonamiBomb.stories.tsx"
+      "story": "ui/KonamiBomb.stories.tsx",
+      "subpath": "./ui/KonamiBomb",
+      "target": "./src/ui/KonamiBomb.tsx"
     },
     {
       "name": "LoadingSpinner",
@@ -363,7 +427,9 @@
         "type LoadingSpinnerProps",
         "Spinner"
       ],
-      "story": "ui/LoadingSpinner.stories.tsx"
+      "story": "ui/LoadingSpinner.stories.tsx",
+      "subpath": "./ui/LoadingSpinner",
+      "target": "./src/ui/LoadingSpinner.tsx"
     },
     {
       "name": "Menu",
@@ -381,31 +447,41 @@
         "MenuShortcut",
         "MenuTrigger"
       ],
-      "story": "ui/Menu.stories.tsx"
+      "story": "ui/Menu.stories.tsx",
+      "subpath": "./ui/Menu",
+      "target": "./src/ui/Menu.tsx"
     },
     {
       "name": "Meter",
       "entry": "./ui/Meter",
       "exports": ["Meter", "type MeterProps", "type MeterSegment"],
-      "story": "ui/Meter.stories.tsx"
+      "story": "ui/Meter.stories.tsx",
+      "subpath": "./ui/Meter",
+      "target": "./src/ui/Meter.tsx"
     },
     {
       "name": "Modal",
       "entry": "./ui/Modal",
       "exports": ["Modal", "type ModalProps"],
-      "story": "ui/Modal.stories.tsx"
+      "story": "ui/Modal.stories.tsx",
+      "subpath": "./ui/Modal",
+      "target": "./src/ui/Modal.tsx"
     },
     {
       "name": "Overlay",
       "entry": "./ui/Overlay",
       "exports": ["Overlay", "type OverlayProps"],
-      "story": "ui/Overlays.stories.tsx"
+      "story": "ui/Overlays.stories.tsx",
+      "subpath": "./ui/Overlay",
+      "target": "./src/ui/Overlay.tsx"
     },
     {
       "name": "PageHeader",
       "entry": "./ui/PageHeader",
       "exports": ["PageHeader", "type PageHeaderProps"],
-      "story": "ui/PageHeader.stories.tsx"
+      "story": "ui/PageHeader.stories.tsx",
+      "subpath": "./ui/PageHeader",
+      "target": "./src/ui/PageHeader.tsx"
     },
     {
       "name": "Popover",
@@ -420,43 +496,57 @@
         "PopoverTitle",
         "PopoverTrigger"
       ],
-      "story": "ui/Primitives.stories.tsx"
+      "story": "ui/Primitives.stories.tsx",
+      "subpath": "./ui/Popover",
+      "target": "./src/ui/Popover.tsx"
     },
     {
       "name": "ScrollRow",
       "entry": "./ui/ScrollRow",
       "exports": ["ScrollRow", "type ScrollRowGap", "type ScrollRowProps"],
-      "story": "ui/ScrollRow.stories.tsx"
+      "story": "ui/ScrollRow.stories.tsx",
+      "subpath": "./ui/ScrollRow",
+      "target": "./src/ui/ScrollRow.tsx"
     },
     {
       "name": "SectionCard",
       "entry": "./ui/SectionCard",
       "exports": ["SectionCard"],
-      "story": "ui/SectionCard.stories.tsx"
+      "story": "ui/SectionCard.stories.tsx",
+      "subpath": "./ui/SectionCard",
+      "target": "./src/ui/SectionCard.tsx"
     },
     {
       "name": "Skeleton",
       "entry": "./ui/Skeleton",
       "exports": ["Skeleton"],
-      "story": "ui/Skeleton.stories.tsx"
+      "story": "ui/Skeleton.stories.tsx",
+      "subpath": "./ui/Skeleton",
+      "target": "./src/ui/Skeleton.tsx"
     },
     {
       "name": "Slideover",
       "entry": "./ui/Slideover",
       "exports": ["Slideover", "type SlideoverProps"],
-      "story": "ui/Overlays.stories.tsx"
+      "story": "ui/Overlays.stories.tsx",
+      "subpath": "./ui/Slideover",
+      "target": "./src/ui/Slideover.tsx"
     },
     {
       "name": "Stamp",
       "entry": "./ui/Stamp",
       "exports": ["Stamp", "type StampProps"],
-      "story": "ui/Stamp.stories.tsx"
+      "story": "ui/Stamp.stories.tsx",
+      "subpath": "./ui/Stamp",
+      "target": "./src/ui/Stamp.tsx"
     },
     {
       "name": "StatCard",
       "entry": "./ui/StatCard",
       "exports": ["StatCard", "type StatCardProps"],
-      "story": "ui/StatCard.stories.tsx"
+      "story": "ui/StatCard.stories.tsx",
+      "subpath": "./ui/StatCard",
+      "target": "./src/ui/StatCard.tsx"
     },
     {
       "name": "StatusBadge",
@@ -469,13 +559,17 @@
         "type StatusBadgeProps",
         "statusTone"
       ],
-      "story": "ui/GatewayPrimitives.stories.tsx"
+      "story": "ui/GatewayPrimitives.stories.tsx",
+      "subpath": "./ui/StatusBadge",
+      "target": "./src/ui/StatusBadge.tsx"
     },
     {
       "name": "Switch",
       "entry": "./ui/Switch",
       "exports": ["Switch", "type SwitchProps"],
-      "story": "ui/Switch.stories.tsx"
+      "story": "ui/Switch.stories.tsx",
+      "subpath": "./ui/Switch",
+      "target": "./src/ui/Switch.tsx"
     },
     {
       "name": "Tabs",
@@ -494,24 +588,32 @@
         "type TabsProps",
         "type TabsVariant"
       ],
-      "story": "ui/Tabs.stories.tsx"
+      "story": "ui/Tabs.stories.tsx",
+      "subpath": "./ui/Tabs",
+      "target": "./src/ui/Tabs.tsx"
     },
     {
       "name": "Tooltip",
       "entry": "./ui/Tooltip",
       "exports": ["Tooltip"],
-      "story": "ui/Primitives.stories.tsx"
+      "story": "ui/Primitives.stories.tsx",
+      "subpath": "./ui/Tooltip",
+      "target": "./src/ui/Tooltip.tsx"
     },
     {
       "name": "toneStyles",
       "entry": "./ui/toneStyles",
-      "exports": ["normalizeTone", "SEMANTIC_TONES", "type SemanticTone"]
+      "exports": ["normalizeTone", "SEMANTIC_TONES", "type SemanticTone"],
+      "subpath": "./ui/toneStyles",
+      "target": "./src/ui/toneStyles.ts"
     },
     {
       "name": "UpdateTimestamp",
       "entry": "./ui/UpdateTimestamp",
       "exports": ["UpdateTimestamp"],
-      "story": "ui/UpdateTimestamp.stories.tsx"
+      "story": "ui/UpdateTimestamp.stories.tsx",
+      "subpath": "./ui/UpdateTimestamp",
+      "target": "./src/ui/UpdateTimestamp.tsx"
     },
     {
       "name": "flow",
@@ -561,6 +663,90 @@
       "target": "./src/forms/index.ts",
       "barrel": false,
       "story": "forms/RhfField.stories.tsx"
+    },
+    {
+      "name": "lib-cn",
+      "entry": "./lib/cn",
+      "subpath": "./lib/cn",
+      "target": "./src/lib/cn.ts",
+      "barrel": false
+    },
+    {
+      "name": "lib-graphTokens",
+      "entry": "./lib/graphTokens",
+      "subpath": "./lib/graphTokens",
+      "target": "./src/lib/graphTokens.ts",
+      "barrel": false
+    },
+    {
+      "name": "lib-http",
+      "entry": "./lib/http",
+      "subpath": "./lib/http",
+      "target": "./src/lib/http.ts",
+      "barrel": false
+    },
+    {
+      "name": "lib-openapi",
+      "entry": "./lib/openapi",
+      "subpath": "./lib/openapi",
+      "target": "./src/lib/openapi.ts",
+      "barrel": false
+    },
+    {
+      "name": "lib-preloadError",
+      "entry": "./lib/preloadError",
+      "subpath": "./lib/preloadError",
+      "target": "./src/lib/preloadError.ts",
+      "barrel": false
+    },
+    {
+      "name": "lib-query-client",
+      "entry": "./lib/query-client",
+      "subpath": "./lib/query-client",
+      "target": "./src/lib/query-client.ts",
+      "barrel": false
+    },
+    {
+      "name": "test-axe",
+      "entry": "./test/axe",
+      "subpath": "./test/axe",
+      "target": "./src/test/axe.ts",
+      "barrel": false
+    },
+    {
+      "name": "test-errorEnvelopes",
+      "entry": "./test/errorEnvelopes",
+      "subpath": "./test/errorEnvelopes",
+      "target": "./src/test/errorEnvelopes.ts",
+      "barrel": false
+    },
+    {
+      "name": "test-http-conformance",
+      "entry": "./test/http-conformance",
+      "subpath": "./test/http-conformance",
+      "target": "./src/test/http-conformance.ts",
+      "barrel": false
+    },
+    {
+      "name": "layout/navGroups",
+      "entry": "./layout/navGroups",
+      "subpath": "./layout/navGroups",
+      "target": "./src/layout/navGroups.ts",
+      "barrel": false
+    },
+    {
+      "name": "flow/FlowCanvas",
+      "entry": "./flow/FlowCanvas",
+      "subpath": "./flow/FlowCanvas",
+      "target": "./src/flow/FlowCanvas.tsx",
+      "barrel": false
+    },
+    {
+      "name": "flow-index",
+      "entry": "./flow/index",
+      "subpath": "./flow/index",
+      "target": "./src/flow/index.ts",
+      "barrel": false
     }
   ]
 }
